@@ -67,7 +67,6 @@ class ErrorModal extends ConsumerWidget {
         decoration: BoxDecoration(
           color: colors.card.withValues(alpha: 0.98),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          border: Border.all(color: colors.border, width: 1.5),
         ),
         child: Column(
           children: [
@@ -82,25 +81,7 @@ class ErrorModal extends ConsumerWidget {
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          colors: [
-                            colors.destructive.withValues(alpha: 0.2),
-                            colors.destructive.withValues(alpha: 0.05),
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        border: Border.all(
-                          color: colors.destructive.withValues(alpha: 0.3),
-                          width: 2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: colors.destructive.withValues(alpha: 0.1),
-                            blurRadius: 30,
-                            spreadRadius: 5,
-                          ),
-                        ],
+                        color: colors.destructive.withValues(alpha: 0.1),
                       ),
                       child: Icon(
                         LucideIcons.triangleAlert,
@@ -112,10 +93,11 @@ class ErrorModal extends ConsumerWidget {
                     Text(
                       title,
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontFamily: 'Inter', 
+                      style: TextStyle(
+                        fontFamily: 'Inter',
                         color: colors.foreground,
                         fontSize: 22,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         letterSpacing: -0.5,
                       ),
                     ),
@@ -123,7 +105,8 @@ class ErrorModal extends ConsumerWidget {
                     Text(
                       message,
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontFamily: 'Inter', 
+                      style: TextStyle(
+                        fontFamily: 'Inter',
                         color: colors.mutedForeground,
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
@@ -151,7 +134,8 @@ class ErrorModal extends ConsumerWidget {
                           children: [
                             Text(
                               context.t.common.technicalDetails,
-                              style: TextStyle(fontFamily: 'Inter', 
+                              style: TextStyle(
+                                fontFamily: 'Inter',
                                 color: colors.mutedForeground,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -160,7 +144,9 @@ class ErrorModal extends ConsumerWidget {
                             const SizedBox(height: 8),
                             SelectableText(
                               details!,
-                              style: TextStyle(fontFamily: kMonospaceFontFamily, fontFamilyFallback: kMonospaceFontFallback, 
+                              style: TextStyle(
+                                fontFamily: kMonospaceFontFamily,
+                                fontFamilyFallback: kMonospaceFontFallback,
                                 color: colors.foreground.withValues(alpha: 0.8),
                                 fontSize: 11,
                                 height: 1.4,
@@ -186,14 +172,7 @@ class ErrorModal extends ConsumerWidget {
                 height: 56,
                 decoration: BoxDecoration(
                   color: colors.foreground,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: colors.foreground.withValues(alpha: 0.1),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+                  borderRadius: BorderRadius.circular(28),
                 ),
                 child: Center(
                   child: Text(

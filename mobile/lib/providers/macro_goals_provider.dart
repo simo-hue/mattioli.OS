@@ -1018,6 +1018,18 @@ class MacroGoalsViewNotifier extends Notifier<MacroGoalsViewState> {
           : state.selectedWeek,
     );
   }
+  /// Jump in one update so the pager never renders an intermediate period.
+  void jumpToDate(DateTime date) {
+    final week = weekBucketOf(date);
+    final weekly = state.selectedType == GoalType.weekly;
+    state = state.copyWith(
+      selectedYear: weekly ? week.year : date.year,
+      selectedMonth: weekly ? week.month : date.month,
+      selectedQuarter: _quarter(date.month),
+      selectedWeek: week.week,
+    );
+  }
+
   void setYear(int y) {
     state = state.copyWith(
       selectedYear: y,

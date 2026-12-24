@@ -1,35 +1,35 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  // --- DARK MODE (Original) ---
-  static const Color background = Color(0xFF050608);
-  static const Color card = Color(0xFF090A0F);
-  static const Color cardElevated = Color(0xFF0D0E14);
-  static const Color border = Color(0xFF272730);
+  // --- DARK MODE ---
+  static const Color background = Color(0xFF000000);
+  static const Color card = Color(0xFF151515);
+  static const Color cardElevated = Color(0xFF252525);
+  static const Color border = Color(0xFF2B2B2B);
   static const Color borderSubtle = Color(0x0DFFFFFF);
   static const Color borderHover = Color(0x1AFFFFFF);
   static const Color borderActive = Color(0x33FFFFFF);
   static const Color foreground = Color(0xFFFAFAFA);
-  static const Color mutedForeground = Color(0xFFA1A1AA);
-  static const Color muted = Color(0xFF272730);
+  static const Color mutedForeground = Color(0xFFA3A3A3);
+  static const Color muted = Color(0xFF2B2B2B);
   static const Color primary = Color(0xFFFAFAFA);
   static const Color success = Color(0xFF26C252);
   static const Color destructive = Color(0xFFEF4444);
   static const Color primaryTint = Color(0x33FAFAFA);
 
   // --- LIGHT MODE ---
-  static const Color lightBackground = Color(0xFFF9FAFB); // Slate 50
-  static const Color lightCard = Color(0xFFFFFFFF);
-  static const Color lightCardElevated = Color(0xFFF3F4F6); // Gray 100
-  static const Color lightBorder = Color(0xFFE5E7EB); // Gray 200
+  static const Color lightBackground = Color(0xFFFFFFFF);
+  static const Color lightCard = Color(0xFFF7F7F7);
+  static const Color lightCardElevated = Color(0xFFF0F0F0);
+  static const Color lightBorder = Color(0xFFE8E8E8);
   static const Color lightBorderSubtle = Color(0x0F000000); // black/6
   static const Color lightBorderHover = Color(0x1A000000); // black/10
   static const Color lightBorderActive = Color(0x33000000); // black/20
-  static const Color lightForeground = Color(0xFF0F172A); // Slate 900
-  static const Color lightMutedForeground = Color(0xFF64748B); // Slate 500
-  static const Color lightMuted = Color(0xFFF1F5F9); // Slate 100
-  static const Color lightPrimary = Color(0xFF0F172A);
-  static const Color lightPrimaryTint = Color(0x1A0F172A);
+  static const Color lightForeground = Color(0xFF151515);
+  static const Color lightMutedForeground = Color(0xFF676767);
+  static const Color lightMuted = Color(0xFFF2F2F2);
+  static const Color lightPrimary = Color(0xFF151515);
+  static const Color lightPrimaryTint = Color(0x1A151515);
 }
 
 /// Custom Theme Extension for professional color management
@@ -124,7 +124,8 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
 }
 
 extension AppThemeX on BuildContext {
-  AppColorsExtension get appColors => Theme.of(this).extension<AppColorsExtension>()!;
+  AppColorsExtension get appColors =>
+      Theme.of(this).extension<AppColorsExtension>()!;
 }
 
 class AppTheme {
@@ -157,8 +158,8 @@ class AppTheme {
     mutedForeground: AppColors.lightMutedForeground,
     muted: AppColors.lightMuted,
     primary: AppColors.lightPrimary,
-    success: AppColors.success,
-    destructive: AppColors.destructive,
+    success: Color(0xFF087943),
+    destructive: Color(0xFFC63838),
     primaryTint: AppColors.lightPrimaryTint,
   );
 
@@ -166,15 +167,46 @@ class AppTheme {
     final Color primaryColor = accentColor ?? AppColors.lightPrimary;
     // Inter is bundled (see pubspec `fonts:`), so this is a plain family
     // application — no package, no download. See core/fonts.dart.
-    final baseTextTheme =
-        ThemeData.light().textTheme.apply(fontFamily: 'Inter');
+    final baseTextTheme = ThemeData.light().textTheme.apply(
+      fontFamily: 'Inter',
+    );
 
     return ThemeData(
       brightness: Brightness.light,
       scaffoldBackgroundColor: AppColors.lightBackground,
       primaryColor: primaryColor,
       extensions: [lightColors],
+      fontFamily: 'Inter',
+      splashFactory: NoSplash.splashFactory,
+      dialogTheme: DialogThemeData(
+        backgroundColor: lightColors.card,
+        elevation: 0,
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: lightColors.card,
+        surfaceTintColor: Colors.transparent,
+      ),
+      drawerTheme: DrawerThemeData(
+        backgroundColor: lightColors.background,
+        elevation: 0,
+        shape: const RoundedRectangleBorder(),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(foregroundColor: lightColors.foreground),
+      ),
+      dividerTheme: DividerThemeData(thickness: 0.5, color: lightColors.border),
+      inputDecorationTheme: InputDecorationTheme(
+        hintStyle: TextStyle(color: lightColors.mutedForeground),
+      ),
+
       colorScheme: ColorScheme.light(
+        onPrimary: primaryColor.computeLuminance() > 0.4
+            ? Colors.black
+            : Colors.white,
+        surfaceTint: Colors.transparent,
+        surfaceContainerHighest: lightColors.cardElevated,
+        surfaceContainer: lightColors.card,
+        onSurfaceVariant: lightColors.mutedForeground,
         primary: primaryColor,
         secondary: primaryColor,
         surface: AppColors.lightCard,
@@ -186,7 +218,7 @@ class AppTheme {
         backgroundColor: AppColors.lightBackground,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        centerTitle: false,
+        centerTitle: true,
         iconTheme: IconThemeData(color: AppColors.lightForeground),
         titleTextStyle: TextStyle(
           color: AppColors.lightForeground,
@@ -201,29 +233,74 @@ class AppTheme {
           return AppColors.lightMutedForeground;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return AppColors.success.withValues(alpha: 0.5);
+          if (states.contains(WidgetState.selected)) {
+            return AppColors.success.withValues(alpha: 0.5);
+          }
           return AppColors.lightBorder;
         }),
       ),
       cardTheme: CardThemeData(
         color: AppColors.lightCard,
         elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.lightBorder, width: 1),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       dividerColor: AppColors.lightBorder,
       textTheme: baseTextTheme.copyWith(
-        displayLarge: const TextStyle(fontFamily: 'Inter', color: AppColors.lightForeground, fontWeight: FontWeight.w700, letterSpacing: -1.0),
-        headlineLarge: const TextStyle(fontFamily: 'Inter', color: AppColors.lightForeground, fontWeight: FontWeight.w700, fontSize: 28, letterSpacing: -0.5),
-        headlineMedium: const TextStyle(fontFamily: 'Inter', color: AppColors.lightForeground, fontWeight: FontWeight.w600, fontSize: 22, letterSpacing: -0.3),
-        titleLarge: const TextStyle(fontFamily: 'Inter', color: AppColors.lightForeground, fontWeight: FontWeight.w600, fontSize: 18, letterSpacing: -0.2),
-        titleMedium: const TextStyle(fontFamily: 'Inter', color: AppColors.lightForeground, fontWeight: FontWeight.w500, fontSize: 14),
-        bodyLarge: const TextStyle(fontFamily: 'Inter', color: AppColors.lightForeground, fontSize: 15),
-        bodyMedium: const TextStyle(fontFamily: 'Inter', color: AppColors.lightMutedForeground, fontSize: 13),
-        bodySmall: const TextStyle(fontFamily: 'Inter', color: AppColors.lightMutedForeground, fontSize: 11),
-        labelSmall: const TextStyle(fontFamily: 'Inter', color: AppColors.lightMutedForeground, fontSize: 10, letterSpacing: 0.5, fontWeight: FontWeight.w500),
+        displayLarge: const TextStyle(
+          fontFamily: 'Inter',
+          color: AppColors.lightForeground,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -1.0,
+        ),
+        headlineLarge: const TextStyle(
+          fontFamily: 'Inter',
+          color: AppColors.lightForeground,
+          fontWeight: FontWeight.w700,
+          fontSize: 28,
+          letterSpacing: -0.5,
+        ),
+        headlineMedium: const TextStyle(
+          fontFamily: 'Inter',
+          color: AppColors.lightForeground,
+          fontWeight: FontWeight.w600,
+          fontSize: 22,
+          letterSpacing: -0.3,
+        ),
+        titleLarge: const TextStyle(
+          fontFamily: 'Inter',
+          color: AppColors.lightForeground,
+          fontWeight: FontWeight.w600,
+          fontSize: 18,
+          letterSpacing: -0.2,
+        ),
+        titleMedium: const TextStyle(
+          fontFamily: 'Inter',
+          color: AppColors.lightForeground,
+          fontWeight: FontWeight.w500,
+          fontSize: 14,
+        ),
+        bodyLarge: const TextStyle(
+          fontFamily: 'Inter',
+          color: AppColors.lightForeground,
+          fontSize: 15,
+        ),
+        bodyMedium: const TextStyle(
+          fontFamily: 'Inter',
+          color: AppColors.lightMutedForeground,
+          fontSize: 13,
+        ),
+        bodySmall: const TextStyle(
+          fontFamily: 'Inter',
+          color: AppColors.lightMutedForeground,
+          fontSize: 11,
+        ),
+        labelSmall: const TextStyle(
+          fontFamily: 'Inter',
+          color: AppColors.lightMutedForeground,
+          fontSize: 10,
+          letterSpacing: 0.5,
+          fontWeight: FontWeight.w500,
+        ),
       ),
     );
   }
@@ -232,15 +309,44 @@ class AppTheme {
     final Color primaryColor = accentColor ?? AppColors.primary;
     // Inter is bundled (see pubspec `fonts:`), so this is a plain family
     // application — no package, no download. See core/fonts.dart.
-    final baseTextTheme =
-        ThemeData.dark().textTheme.apply(fontFamily: 'Inter');
+    final baseTextTheme = ThemeData.dark().textTheme.apply(fontFamily: 'Inter');
 
     return ThemeData(
       brightness: Brightness.dark,
       scaffoldBackgroundColor: AppColors.background,
       primaryColor: primaryColor,
       extensions: [darkColors],
+      fontFamily: 'Inter',
+      splashFactory: NoSplash.splashFactory,
+      dialogTheme: DialogThemeData(
+        backgroundColor: darkColors.card,
+        elevation: 0,
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: darkColors.card,
+        surfaceTintColor: Colors.transparent,
+      ),
+      drawerTheme: DrawerThemeData(
+        backgroundColor: darkColors.background,
+        elevation: 0,
+        shape: const RoundedRectangleBorder(),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(foregroundColor: darkColors.foreground),
+      ),
+      dividerTheme: DividerThemeData(thickness: 0.5, color: darkColors.border),
+      inputDecorationTheme: InputDecorationTheme(
+        hintStyle: TextStyle(color: darkColors.mutedForeground),
+      ),
+
       colorScheme: ColorScheme.dark(
+        onPrimary: primaryColor.computeLuminance() > 0.4
+            ? Colors.black
+            : Colors.white,
+        surfaceTint: Colors.transparent,
+        surfaceContainerHighest: darkColors.cardElevated,
+        surfaceContainer: darkColors.card,
+        onSurfaceVariant: darkColors.mutedForeground,
         primary: primaryColor,
         secondary: primaryColor,
         surface: AppColors.card,
@@ -252,7 +358,7 @@ class AppTheme {
         backgroundColor: AppColors.background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        centerTitle: false,
+        centerTitle: true,
         iconTheme: IconThemeData(color: AppColors.foreground),
         titleTextStyle: TextStyle(
           color: AppColors.foreground,
@@ -267,50 +373,99 @@ class AppTheme {
           return AppColors.mutedForeground;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return AppColors.success.withValues(alpha: 0.5);
+          if (states.contains(WidgetState.selected)) {
+            return AppColors.success.withValues(alpha: 0.5);
+          }
           return AppColors.border;
         }),
       ),
       cardTheme: CardThemeData(
         color: AppColors.card,
         elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.border, width: 1),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       dividerColor: AppColors.border,
       textTheme: baseTextTheme.copyWith(
-        displayLarge: const TextStyle(fontFamily: 'Inter', color: AppColors.foreground, fontWeight: FontWeight.w700, letterSpacing: -1.0),
-        headlineLarge: const TextStyle(fontFamily: 'Inter', color: AppColors.foreground, fontWeight: FontWeight.w700, fontSize: 28, letterSpacing: -0.5),
-        headlineMedium: const TextStyle(fontFamily: 'Inter', color: AppColors.foreground, fontWeight: FontWeight.w600, fontSize: 22, letterSpacing: -0.3),
-        titleLarge: const TextStyle(fontFamily: 'Inter', color: AppColors.foreground, fontWeight: FontWeight.w600, fontSize: 18, letterSpacing: -0.2),
-        titleMedium: const TextStyle(fontFamily: 'Inter', color: AppColors.foreground, fontWeight: FontWeight.w500, fontSize: 14),
-        bodyLarge: const TextStyle(fontFamily: 'Inter', color: AppColors.foreground, fontSize: 15),
-        bodyMedium: const TextStyle(fontFamily: 'Inter', color: AppColors.mutedForeground, fontSize: 13),
-        bodySmall: const TextStyle(fontFamily: 'Inter', color: AppColors.mutedForeground, fontSize: 11),
-        labelSmall: const TextStyle(fontFamily: 'Inter', color: AppColors.mutedForeground, fontSize: 10, letterSpacing: 0.5, fontWeight: FontWeight.w500),
+        displayLarge: const TextStyle(
+          fontFamily: 'Inter',
+          color: AppColors.foreground,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -1.0,
+        ),
+        headlineLarge: const TextStyle(
+          fontFamily: 'Inter',
+          color: AppColors.foreground,
+          fontWeight: FontWeight.w700,
+          fontSize: 28,
+          letterSpacing: -0.5,
+        ),
+        headlineMedium: const TextStyle(
+          fontFamily: 'Inter',
+          color: AppColors.foreground,
+          fontWeight: FontWeight.w600,
+          fontSize: 22,
+          letterSpacing: -0.3,
+        ),
+        titleLarge: const TextStyle(
+          fontFamily: 'Inter',
+          color: AppColors.foreground,
+          fontWeight: FontWeight.w600,
+          fontSize: 18,
+          letterSpacing: -0.2,
+        ),
+        titleMedium: const TextStyle(
+          fontFamily: 'Inter',
+          color: AppColors.foreground,
+          fontWeight: FontWeight.w500,
+          fontSize: 14,
+        ),
+        bodyLarge: const TextStyle(
+          fontFamily: 'Inter',
+          color: AppColors.foreground,
+          fontSize: 15,
+        ),
+        bodyMedium: const TextStyle(
+          fontFamily: 'Inter',
+          color: AppColors.mutedForeground,
+          fontSize: 13,
+        ),
+        bodySmall: const TextStyle(
+          fontFamily: 'Inter',
+          color: AppColors.mutedForeground,
+          fontSize: 11,
+        ),
+        labelSmall: const TextStyle(
+          fontFamily: 'Inter',
+          color: AppColors.mutedForeground,
+          fontSize: 10,
+          letterSpacing: 0.5,
+          fontWeight: FontWeight.w500,
+        ),
       ),
     );
   }
 
   // Glass panel decoration
-  static BoxDecoration glassPanelDecoration(BuildContext context, {double radius = 16}) {
+  static BoxDecoration glassPanelDecoration(
+    BuildContext context, {
+    double radius = 16,
+  }) {
     final colors = context.appColors;
     return BoxDecoration(
-      color: colors.card.withValues(alpha: 0.9),
+      color: colors.card,
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: colors.borderHover, width: 1),
     );
   }
 
   // Inner card decoration
-  static BoxDecoration glassCardDecoration(BuildContext context, {double radius = 12}) {
+  static BoxDecoration glassCardDecoration(
+    BuildContext context, {
+    double radius = 12,
+  }) {
     final colors = context.appColors;
     return BoxDecoration(
-      color: colors.card.withValues(alpha: 0.4),
+      color: colors.card,
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: colors.borderHover, width: 1),
     );
   }
 }

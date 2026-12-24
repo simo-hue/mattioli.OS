@@ -149,99 +149,103 @@ class _AddGoalBarState extends ConsumerState<AddGoalBar> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-        children: [
-          // ── Text field ─────────────────────────────────────────────────
-          Expanded(
-            child: Container(
-              height: 44,
-              decoration: BoxDecoration(
-                color: context.appColors.card.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: context.appColors.border, width: 1),
-              ),
-              child: TextField(
-                controller: _controller,
-                style: TextStyle(fontFamily: 'Inter', 
-                  fontSize: 13,
-                  color: context.appColors.foreground,
-                ),
-                decoration: InputDecoration(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  border: InputBorder.none,
-                  hintText: isLimitReached
-                      ? context.t.macroGoals.limitOf100GoalsReached
-                      : _placeholder,
-                  hintStyle: TextStyle(fontFamily: 'Inter', 
-                    fontSize: 13,
-                    color: isLimitReached
-                        ? const Color(0xFFEAB308)
-                        : context.appColors.mutedForeground,
-                  ),
-                ),
-                onSubmitted: (_) => _submit(),
-              ),
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: context.appColors.cardElevated,
+              borderRadius: BorderRadius.circular(28),
             ),
-          ),
-          const SizedBox(width: 8),
+            child: Row(
+              children: [
+                // ── Text field ─────────────────────────────────────────────────
+                Expanded(
+                  child: SizedBox(
+                    height: 44,
 
-          // ── Category color pill ─────────────────────────────────────────
-          GestureDetector(
-            onTap: _showCategoryPicker,
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: context.appColors.card.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: context.appColors.border, width: 1),
-              ),
-              child: Center(
-                child: Container(
-                  width: 16,
-                  height: 16,
-                  decoration: BoxDecoration(
-                    color:
-                        catColor?.withValues(alpha: 0.7) ?? Colors.transparent,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color:
-                          catColor?.withValues(alpha: 0.9) ??
-                          context.appColors.border,
-                      width: 1.5,
+                    child: TextField(
+                      controller: _controller,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 15,
+                        color: context.appColors.foreground,
+                      ),
+                      decoration: InputDecoration(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        border: InputBorder.none,
+                        hintText: isLimitReached
+                            ? context.t.macroGoals.limitOf100GoalsReached
+                            : _placeholder,
+                        hintStyle: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 15,
+                          color: isLimitReached
+                              ? const Color(0xFFEAB308)
+                              : context.appColors.mutedForeground,
+                        ),
+                      ),
+                      onSubmitted: (_) => _submit(),
                     ),
                   ),
                 ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
+                const SizedBox(width: 8),
 
-          // ── Submit button ───────────────────────────────────────────────
-          GestureDetector(
-            onTap: _submit,
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: isLimitReached
-                    ? const Color(0xFFEAB308)
-                    : Theme.of(context).colorScheme.primary,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                isLimitReached ? LucideIcons.sparkles : LucideIcons.plus,
-                color: isLimitReached
-                    ? Colors.black
-                    : context.appColors.background,
-                size: 20,
-              ),
+                // ── Category color pill ─────────────────────────────────────────
+                GestureDetector(
+                  onTap: _showCategoryPicker,
+                  child: SizedBox(
+                    width: 44,
+                    height: 44,
+
+                    child: Center(
+                      child: Container(
+                        width: 16,
+                        height: 16,
+                        decoration: BoxDecoration(
+                          color:
+                              catColor?.withValues(alpha: 0.7) ??
+                              Colors.transparent,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color:
+                                catColor?.withValues(alpha: 0.9) ??
+                                context.appColors.mutedForeground,
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+
+                // ── Submit button ───────────────────────────────────────────────
+                GestureDetector(
+                  onTap: _submit,
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: isLimitReached
+                          ? const Color(0xFFEAB308)
+                          : Theme.of(context).colorScheme.primary,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      isLimitReached
+                          ? LucideIcons.sparkles
+                          : LucideIcons.arrowUp,
+                      color: isLimitReached
+                          ? Colors.black
+                          : Theme.of(context).colorScheme.onPrimary,
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
           ),
           // ── Optional numeric target (dark until MacroTargetsConfig.enabled) ─
           if (MacroTargetsConfig.enabled) ...[

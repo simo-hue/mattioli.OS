@@ -77,7 +77,8 @@ class NotificationSettingsScreen extends ConsumerWidget {
                 // switch is a SYNCED setting, so turning it on here also
                 // silences the Mac (and vice versa). Saying so is what makes the
                 // cross-device silence explainable rather than a mystery.
-                subtitle: '${context.t.notifications.focusModeSubtitle} '
+                subtitle:
+                    '${context.t.notifications.focusModeSubtitle} '
                     '${context.t.notifications.focusModeSyncNote}',
                 value: settings.focusMode,
                 onChanged: (val) {
@@ -225,7 +226,9 @@ class NotificationSettingsScreen extends ConsumerWidget {
                   icon: LucideIcons.triangleAlert,
                   title: context.t.notifications.verificationFailureSummary,
                   subtitle: context
-                      .t.notifications.verificationFailureSummarySubtitle,
+                      .t
+                      .notifications
+                      .verificationFailureSummarySubtitle,
                   value: settings.verificationFailureSummary,
                   onChanged: (val) {
                     if (val) NotificationService().requestPermissions();
@@ -286,7 +289,8 @@ class NotificationSettingsScreen extends ConsumerWidget {
           Expanded(
             child: Text(
               title,
-              style: TextStyle(fontFamily: 'Inter', 
+              style: TextStyle(
+                fontFamily: 'Inter',
                 color: context.appColors.mutedForeground,
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
@@ -301,11 +305,11 @@ class NotificationSettingsScreen extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: context.appColors.background,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: context.appColors.border),
               ),
               child: Text(
                 time,
-                style: TextStyle(fontFamily: 'Inter', 
+                style: TextStyle(
+                  fontFamily: 'Inter',
                   color: Theme.of(context).colorScheme.primary,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -335,14 +339,8 @@ class NotificationSettingsScreen extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: context.appColors.card,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: context.appColors.border),
-            ),
+          SizedBox.square(
+            dimension: 28,
             child: Icon(
               icon,
               size: 18,
@@ -361,7 +359,8 @@ class NotificationSettingsScreen extends ConsumerWidget {
                     Flexible(
                       child: Text(
                         title,
-                        style: TextStyle(fontFamily: 'Inter', 
+                        style: TextStyle(
+                          fontFamily: 'Inter',
                           color: isDisabled
                               ? context.appColors.mutedForeground
                               : context.appColors.foreground,
@@ -387,10 +386,11 @@ class NotificationSettingsScreen extends ConsumerWidget {
                         ),
                         child: const Text(
                           'PRO',
-                          style: TextStyle(fontFamily: 'Inter', 
+                          style: TextStyle(
+                            fontFamily: 'Inter',
                             color: Colors.amber,
                             fontSize: 9,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -401,7 +401,8 @@ class NotificationSettingsScreen extends ConsumerWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: TextStyle(fontFamily: 'Inter', 
+                    style: TextStyle(
+                      fontFamily: 'Inter',
                       color: AppColors.mutedForeground.withValues(alpha: 0.6),
                       fontSize: 12,
                     ),
@@ -447,7 +448,8 @@ class NotificationSettingsScreen extends ConsumerWidget {
           data: CupertinoThemeData(
             brightness: Theme.of(context).brightness,
             textTheme: CupertinoTextThemeData(
-              dateTimePickerTextStyle: TextStyle(fontFamily: 'Inter', 
+              dateTimePickerTextStyle: TextStyle(
+                fontFamily: 'Inter',
                 color: context.appColors.foreground,
                 fontSize: 20,
               ),
@@ -458,9 +460,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
             use24hFormat: use24hFormat,
             initialDateTime: initialDateTime,
             onDateTimeChanged: (DateTime newDateTime) {
-              selectedTime = AppTimeFormatting.serializeDateTime(
-                newDateTime,
-              );
+              selectedTime = AppTimeFormatting.serializeDateTime(newDateTime);
             },
           ),
         ),

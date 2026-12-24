@@ -1,5 +1,7 @@
+import '../kit/row_actions.dart';
 import 'package:evolve_targets/evolve_targets.dart';
-import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator, CupertinoButton;
+import 'package:flutter/cupertino.dart'
+    show CupertinoActivityIndicator, CupertinoButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,7 +50,8 @@ bool _isQuickLogDay(DateTime date) {
 class DayDetailsModal extends ConsumerStatefulWidget {
   final DateTime date;
 
-  const DayDetailsModal({super.key, required this.date});
+  final bool inline;
+  const DayDetailsModal({super.key, required this.date, this.inline = false});
 
   @override
   ConsumerState<DayDetailsModal> createState() => _DayDetailsModalState();
@@ -185,7 +188,9 @@ class _DayDetailsModalState extends ConsumerState<DayDetailsModal> {
         if (target == null) continue;
         // Derives and writes the day's verdict from the number, as a live edit
         // would; the notifier owns its own rollback and error dialog.
-        await ref.read(habitProgressProvider.notifier).setProgress(
+        await ref
+            .read(habitProgressProvider.notifier)
+            .setProgress(
               dateKey: dateKey,
               goalId: entry.key,
               amount: entry.value,
@@ -262,19 +267,288 @@ class _DayDetailsModalState extends ConsumerState<DayDetailsModal> {
         effectiveDay[habitId] = status;
       }
     }
+
     for (final entry in _staged.entries) {
       overlay(entry.key, entry.value);
     }
     for (final entry in _stagedProgress.entries) {
-      final target = habits
-          .where((h) => h.id == entry.key)
-          .firstOrNull
-          ?.target;
+      final target = habits.where((h) => h.id == entry.key).firstOrNull?.target;
       if (target == null) continue;
       overlay(entry.key, _verdictFor(target, entry.value).logStatus);
     }
-    final HabitLogsMap effectiveLogs =
-        _dirty ? {...logs, dateKey: effectiveDay} : logs;
+    final HabitLogsMap effectiveLogs = _dirty
+        ? {...logs, dateKey: effectiveDay}
+        : logs;
+
+    final habitList = activeHabits.isEmpty
+        ? SingleChildScrollView(
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const SizedBox(height: 20),
+                  Icon(
+                    LucideIcons.clipboardList,
+                    size: 64,
+                    color: context.appColors.mutedForeground.withValues(
+                      alpha: 0.5,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    context.t.habits.noHabit,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: context.appColors.foreground,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    context.t.habits.thereAreNoHabitsForThis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 14,
+                      color: context.appColors.mutedForeground,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  EvolveButton(
+                    label: context.t.habits.createHabit,
+                    icon: LucideIcons.plus,
+                    expand: false,
+                    onPressed: () {
+                      if (!widget.inline) Navigator.pop(context);
+                      HabitManagementModal.show(context);
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                ],
+              ),
+            ),
+          )
+        : ListView.separated(
+            shrinkWrap: !widget.inline,
+            itemCount: activeHabits.length,
+            separatorBuilder: (context, index) => const SizedBox(height: 4),
+            itemBuilder: (context, index) {
+              final habit = activeHabits[index];
+              final persisted = dayRecord[habit.id];
+              final isStaged = _staged.containsKey(habit.id);
+              final stagedAmount = _stagedProgress[habit.id];
+
+              // A MANUAL quantitative target: the card shows a
+              // progress ring and opens the entry sheet instead of
+              // cycling a checkbox. Deliberately not
+              // `displayTarget` — a projected verification rule is
+              // measured, its value lives in goal_logs.value not
+              // goal_progress, so its ring would read empty; a
+              // verified habit keeps its checkbox + badge here.
+              final target =
+                  TargetsConfig.enabled &&
+                      (habit.target?.isUserEnterable ?? false)
+                  ? habit.target
+                  : null;
+              final persistedAmount =
+                  (progress[dateKey]?[habit.id] as double?) ?? 0;
+              final progressAmount = stagedAmount ?? persistedAmount;
+              final TargetVerdict? verdict = target == null
+                  ? null
+                  : _verdictFor(target, progressAmount);
+              // What the card SHOWS: a staged status while it has
+              // one; for a staged number, the verdict that number
+              // derives; the persisted status otherwise.
+              final status = stagedAmount != null && verdict != null
+                  ? verdict.logStatus
+                  : isStaged
+                  ? _staged[habit.id]
+                  : persisted;
+              // An unresolved auto-verification for this habit-day:
+              // no terminal status yet + a couldn't-verify marker.
+              final couldNotVerify =
+                  status == null &&
+                  (couldNotVerifyByGoal[habit.id]?.contains(dateMidnight) ??
+                      false);
+
+              // Signed streak via the shared, deterministic helper
+              // (same logic as cloud + Private Mode + the web app),
+              // over the staged overlay so an edit previews its
+              // effect.
+              final streak = computeStreak(
+                habitId: habit.id,
+                date: date,
+                logs: effectiveLogs,
+                startDate: habit.startDate,
+                frequencyDays: habit.frequencyDays,
+              );
+
+              // The user's check-in owns this day, so reconcile
+              // will skip it until they hand it back. Only where
+              // the rule actually governed the day: before its
+              // effective start there was nothing automatic to
+              // take over from, so "hand it back" would name a
+              // sensor that never scored it. Hidden while the row
+              // is staged — the staged value is about to replace
+              // the state the marker describes.
+              final manuallyResolved =
+                  habit.isVerified &&
+                  !isStaged &&
+                  habit.verificationRuleAppliesOn(date) &&
+                  (manuallyResolvedByGoal[habit.id]?.contains(dateMidnight) ??
+                      false);
+
+              final card = GoalLogCard(
+                habit: habit,
+                date: date,
+                status: status,
+                streak: streak,
+                couldNotVerify: couldNotVerify,
+                manuallyResolved: manuallyResolved,
+                onRelease: manuallyResolved
+                    ? () {
+                        // The SAME quick-log guard the card's own
+                        // tap applies, re-evaluated against the
+                        // clock right now: a sheet left open across
+                        // 00:00 must not keep the direct path for a
+                        // day that has aged out of it — and this
+                        // release DELETES a goal_logs row.
+                        if (!_isQuickLogDay(date)) {
+                          if (!_editing) {
+                            _explainEdit();
+                            return;
+                          }
+                          // Staged like any other change: on Save
+                          // a null status is exactly a release —
+                          // the verdict goes and the freeze with it.
+                          _stage(habit.id, persisted, null);
+                          return;
+                        }
+                        ref.hapticLight();
+                        ref
+                            .read(habitLogsProvider.notifier)
+                            .releaseToAutoVerification(date, habit.id);
+                        // Both markers are read from the same store
+                        // and both change on release: the freeze
+                        // goes, and a day that was couldn't-verify
+                        // before the user took it over can
+                        // legitimately come back.
+                        ref.invalidate(manuallyResolvedDaysProvider);
+                        ref.invalidate(couldNotVerifyDaysProvider);
+                      }
+                    : null,
+                target: target,
+                verdict: verdict,
+                progressAmount: progressAmount,
+                onTap: () {
+                  final quickLog = _isQuickLogDay(date);
+                  if (!quickLog && !_editing) {
+                    _explainEdit();
+                    return;
+                  }
+
+                  // A user-enterable target opens the progress
+                  // entry sheet (increment / timer). On a quick-log
+                  // day it commits live; in edit mode it runs in
+                  // draft mode and the number is staged with the
+                  // rest of the day, written on Save. A measured
+                  // target's ring is filled by the verification
+                  // pipeline, so it falls through to the normal
+                  // resolve/toggle path.
+                  if (target != null && target.isUserEnterable) {
+                    TargetEntrySheet.show(
+                      context,
+                      habit: habit,
+                      target: target,
+                      date: date,
+                      initialAmount: quickLog ? null : progressAmount,
+                      onChanged: quickLog
+                          ? null
+                          : (amount) => _stageProgress(
+                              habit.id,
+                              persistedAmount,
+                              amount,
+                            ),
+                    );
+                    return;
+                  }
+
+                  if (!quickLog) {
+                    _stage(habit.id, persisted, nextManualStatus(status));
+                    return;
+                  }
+
+                  ref
+                      .read(habitLogsProvider.notifier)
+                      .cycleStatus(date, habit.id);
+                  // Manually resolving a verified habit clears its
+                  // couldn't-verify marker in the store — refresh
+                  // the "?" source so a later un-resolve doesn't
+                  // resurrect a stale "?" from the cached provider.
+                  //
+                  // And refresh the freeze source, because THIS
+                  // TAP is what creates the freeze. Without it the
+                  // "set by you" marker would not appear until
+                  // something else happened to invalidate the
+                  // provider — so the very feedback that makes the
+                  // freeze visible would arrive too late to connect
+                  // it to the tap that caused it.
+                  if (habit.isVerified) {
+                    ref.invalidate(couldNotVerifyDaysProvider);
+                    ref.invalidate(manuallyResolvedDaysProvider);
+                  }
+                },
+              );
+              if (!widget.inline) return card;
+              return RowActions(
+                onOpen: () => HabitManagementModal.show(context, edit: habit),
+                child: card,
+              );
+            },
+          );
+    if (widget.inline) {
+      final done = activeHabits
+          .where((item) => dayRecord[item.id] == 'done')
+          .length;
+      return Column(
+        children: [
+          if (activeHabits.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      context.t.common.completed,
+                      style: TextStyle(
+                        color: context.appColors.mutedForeground,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '$done / ${activeHabits.length}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: context.appColors.foreground,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            LinearProgressIndicator(
+              value: done / activeHabits.length,
+              minHeight: 3,
+              borderRadius: BorderRadius.circular(4),
+              backgroundColor: context.appColors.muted,
+            ),
+            const SizedBox(height: 12),
+          ],
+          Expanded(child: habitList),
+        ],
+      );
+    }
 
     return PopScope(
       canPop: !(_editing && _dirty),
@@ -365,242 +639,7 @@ class _DayDetailsModalState extends ConsumerState<DayDetailsModal> {
                 ],
               ),
               const SizedBox(height: 24),
-              Flexible(
-                child: activeHabits.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const SizedBox(height: 20),
-                            Icon(
-                              LucideIcons.clipboardList,
-                              size: 64,
-                              color: context.appColors.mutedForeground
-                                  .withValues(alpha: 0.5),
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              context.t.habits.noHabit,
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                                color: context.appColors.foreground,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              context.t.habits.thereAreNoHabitsForThis,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 14,
-                                color: context.appColors.mutedForeground,
-                              ),
-                            ),
-                            const SizedBox(height: 24),
-                            EvolveButton(
-                              label: context.t.habits.createHabit,
-                              icon: LucideIcons.plus,
-                              expand: false,
-                              onPressed: () {
-                                Navigator.pop(context); // Close details modal
-                                HabitManagementModal.show(context);
-                              },
-                            ),
-                            const SizedBox(height: 20),
-                          ],
-                        ),
-                      )
-                    : ListView.separated(
-                        shrinkWrap: true,
-                        itemCount: activeHabits.length,
-                        separatorBuilder: (context, index) =>
-                            const SizedBox(height: 12),
-                        itemBuilder: (context, index) {
-                          final habit = activeHabits[index];
-                          final persisted = dayRecord[habit.id];
-                          final isStaged = _staged.containsKey(habit.id);
-                          final stagedAmount = _stagedProgress[habit.id];
-
-                          // A MANUAL quantitative target: the card shows a
-                          // progress ring and opens the entry sheet instead of
-                          // cycling a checkbox. Deliberately not
-                          // `displayTarget` — a projected verification rule is
-                          // measured, its value lives in goal_logs.value not
-                          // goal_progress, so its ring would read empty; a
-                          // verified habit keeps its checkbox + badge here.
-                          final target =
-                              TargetsConfig.enabled &&
-                                  (habit.target?.isUserEnterable ?? false)
-                              ? habit.target
-                              : null;
-                          final persistedAmount =
-                              (progress[dateKey]?[habit.id] as double?) ?? 0;
-                          final progressAmount =
-                              stagedAmount ?? persistedAmount;
-                          final TargetVerdict? verdict = target == null
-                              ? null
-                              : _verdictFor(target, progressAmount);
-                          // What the card SHOWS: a staged status while it has
-                          // one; for a staged number, the verdict that number
-                          // derives; the persisted status otherwise.
-                          final status =
-                              stagedAmount != null && verdict != null
-                                  ? verdict.logStatus
-                                  : isStaged
-                                      ? _staged[habit.id]
-                                      : persisted;
-                          // An unresolved auto-verification for this habit-day:
-                          // no terminal status yet + a couldn't-verify marker.
-                          final couldNotVerify =
-                              status == null &&
-                              (couldNotVerifyByGoal[habit.id]?.contains(
-                                    dateMidnight,
-                                  ) ??
-                                  false);
-
-                          // Signed streak via the shared, deterministic helper
-                          // (same logic as cloud + Private Mode + the web app),
-                          // over the staged overlay so an edit previews its
-                          // effect.
-                          final streak = computeStreak(
-                            habitId: habit.id,
-                            date: date,
-                            logs: effectiveLogs,
-                            startDate: habit.startDate,
-                            frequencyDays: habit.frequencyDays,
-                          );
-
-                          // The user's check-in owns this day, so reconcile
-                          // will skip it until they hand it back. Only where
-                          // the rule actually governed the day: before its
-                          // effective start there was nothing automatic to
-                          // take over from, so "hand it back" would name a
-                          // sensor that never scored it. Hidden while the row
-                          // is staged — the staged value is about to replace
-                          // the state the marker describes.
-                          final manuallyResolved =
-                              habit.isVerified &&
-                              !isStaged &&
-                              habit.verificationRuleAppliesOn(date) &&
-                              (manuallyResolvedByGoal[habit.id]?.contains(
-                                    dateMidnight,
-                                  ) ??
-                                  false);
-
-                          return GoalLogCard(
-                            habit: habit,
-                            date: date,
-                            status: status,
-                            streak: streak,
-                            couldNotVerify: couldNotVerify,
-                            manuallyResolved: manuallyResolved,
-                            onRelease: manuallyResolved
-                                ? () {
-                                    // The SAME quick-log guard the card's own
-                                    // tap applies, re-evaluated against the
-                                    // clock right now: a sheet left open across
-                                    // 00:00 must not keep the direct path for a
-                                    // day that has aged out of it — and this
-                                    // release DELETES a goal_logs row.
-                                    if (!_isQuickLogDay(date)) {
-                                      if (!_editing) {
-                                        _explainEdit();
-                                        return;
-                                      }
-                                      // Staged like any other change: on Save
-                                      // a null status is exactly a release —
-                                      // the verdict goes and the freeze with it.
-                                      _stage(habit.id, persisted, null);
-                                      return;
-                                    }
-                                    ref.hapticLight();
-                                    ref
-                                        .read(habitLogsProvider.notifier)
-                                        .releaseToAutoVerification(
-                                          date,
-                                          habit.id,
-                                        );
-                                    // Both markers are read from the same store
-                                    // and both change on release: the freeze
-                                    // goes, and a day that was couldn't-verify
-                                    // before the user took it over can
-                                    // legitimately come back.
-                                    ref.invalidate(manuallyResolvedDaysProvider);
-                                    ref.invalidate(couldNotVerifyDaysProvider);
-                                  }
-                                : null,
-                            target: target,
-                            verdict: verdict,
-                            progressAmount: progressAmount,
-                            onTap: () {
-                              final quickLog = _isQuickLogDay(date);
-                              if (!quickLog && !_editing) {
-                                _explainEdit();
-                                return;
-                              }
-
-                              // A user-enterable target opens the progress
-                              // entry sheet (increment / timer). On a quick-log
-                              // day it commits live; in edit mode it runs in
-                              // draft mode and the number is staged with the
-                              // rest of the day, written on Save. A measured
-                              // target's ring is filled by the verification
-                              // pipeline, so it falls through to the normal
-                              // resolve/toggle path.
-                              if (target != null && target.isUserEnterable) {
-                                TargetEntrySheet.show(
-                                  context,
-                                  habit: habit,
-                                  target: target,
-                                  date: date,
-                                  initialAmount:
-                                      quickLog ? null : progressAmount,
-                                  onChanged: quickLog
-                                      ? null
-                                      : (amount) => _stageProgress(
-                                            habit.id,
-                                            persistedAmount,
-                                            amount,
-                                          ),
-                                );
-                                return;
-                              }
-
-                              if (!quickLog) {
-                                _stage(
-                                  habit.id,
-                                  persisted,
-                                  nextManualStatus(status),
-                                );
-                                return;
-                              }
-
-                              ref
-                                  .read(habitLogsProvider.notifier)
-                                  .cycleStatus(date, habit.id);
-                              // Manually resolving a verified habit clears its
-                              // couldn't-verify marker in the store — refresh
-                              // the "?" source so a later un-resolve doesn't
-                              // resurrect a stale "?" from the cached provider.
-                              //
-                              // And refresh the freeze source, because THIS
-                              // TAP is what creates the freeze. Without it the
-                              // "set by you" marker would not appear until
-                              // something else happened to invalidate the
-                              // provider — so the very feedback that makes the
-                              // freeze visible would arrive too late to connect
-                              // it to the tap that caused it.
-                              if (habit.isVerified) {
-                                ref.invalidate(couldNotVerifyDaysProvider);
-                                ref.invalidate(manuallyResolvedDaysProvider);
-                              }
-                            },
-                          );
-                        },
-                      ),
-              ),
+              Flexible(child: habitList),
               const SizedBox(height: 32),
             ],
           ),
@@ -628,8 +667,9 @@ class _SavePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
-    final foreground =
-        accent.computeLuminance() > 0.6 ? Colors.black : Colors.white;
+    final foreground = accent.computeLuminance() > 0.6
+        ? Colors.black
+        : Colors.white;
     return CupertinoButton(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       borderRadius: BorderRadius.circular(999),
@@ -719,38 +759,31 @@ class GoalLogCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final primary = Theme.of(context).colorScheme.primary;
-    Color cardColor = context.appColors.card;
-    Color borderColor = context.appColors.border;
-    Color textColor = context.appColors.foreground;
-    Color iconBgColor = context.appColors.muted;
-    IconData icon = LucideIcons.circle;
-    Color iconColor = context.appColors.mutedForeground;
-    bool hasStrikethrough = false;
-
-    if (status == 'done') {
-      cardColor = context.appColors.success.withValues(alpha: 0.15);
-      borderColor = context.appColors.success.withValues(alpha: 0.4);
-      textColor = context.appColors.success;
-      iconBgColor = context.appColors.success.withValues(alpha: 0.2);
-      iconColor = context.appColors.success;
-      icon = LucideIcons.check;
-    } else if (status == 'missed') {
-      cardColor = const Color(
-        0xFF450A0A,
-      ).withValues(alpha: 0.2); // Very dark red
-      borderColor = const Color(0xFFEF4444).withValues(alpha: 0.4);
-      textColor = context.appColors.mutedForeground;
-      iconBgColor = const Color(0xFF450A0A).withValues(alpha: 0.4);
-      iconColor = const Color(0xFFEF4444);
-      icon = LucideIcons.x;
-      hasStrikethrough = true;
-    } else if (couldNotVerify) {
-      // Actionable "?" state — subtle primary tint (like an editable cell).
-      cardColor = primary.withValues(alpha: 0.06);
-      borderColor = primary.withValues(alpha: 0.3);
-      iconBgColor = primary.withValues(alpha: 0.12);
-      iconColor = primary;
-    }
+    final hasStrikethrough = status == 'missed';
+    final textColor = hasStrikethrough
+        ? context.appColors.mutedForeground
+        : context.appColors.foreground;
+    final iconColor = switch (status) {
+      'done' => context.appColors.success,
+      'missed' => context.appColors.destructive,
+      _ =>
+        couldNotVerify
+            ? primary
+            : (habit.color.computeLuminance() -
+                          context.appColors.background.computeLuminance())
+                      .abs() <
+                  0.1
+            ? context.appColors.mutedForeground
+            : habit.color,
+    };
+    final icon = switch (status) {
+      'done' => LucideIcons.check,
+      'missed' => LucideIcons.x,
+      _ => LucideIcons.circle,
+    };
+    final iconBgColor = status == null && !couldNotVerify
+        ? Colors.transparent
+        : iconColor.withValues(alpha: 0.13);
 
     // For a target habit the spoken status is the progress ("40 of 80"); the
     // ring carries the visual state, so the card's own colour stays neutral
@@ -811,6 +844,7 @@ class GoalLogCard extends ConsumerWidget {
       excludeSemantics: true,
       label: '${habit.title}, $a11yStatus$a11yVerification$a11yManual',
       hint: context.t.a11y.toggleHint,
+      onTap: onTap,
       // The release as a rotor action rather than a reachable button, for the
       // same reason: the excluded subtree cannot expose one. This is the only
       // route by which a VoiceOver user can hand the day back without cycling
@@ -831,12 +865,8 @@ class GoalLogCard extends ConsumerWidget {
         },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: borderColor, width: 1.5),
-          ),
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          color: Colors.transparent,
           child: Row(
             children: [
               if (target != null && verdict != null)
@@ -859,12 +889,12 @@ class GoalLogCard extends ConsumerWidget {
                 )
               else
                 Container(
-                  width: 44,
-                  height: 44,
+                  width: 36,
+                  height: 36,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: iconBgColor,
-                    borderRadius: BorderRadius.circular(12),
+                    shape: BoxShape.circle,
                   ),
                   child: couldNotVerify
                       ? Text(
@@ -897,8 +927,8 @@ class GoalLogCard extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
                         color: textColor,
                         decoration: hasStrikethrough
                             ? TextDecoration.lineThrough
@@ -1038,8 +1068,11 @@ class _ManualOverrideChip extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(LucideIcons.userPen,
-                      size: 12, color: colors.mutedForeground),
+                  Icon(
+                    LucideIcons.userPen,
+                    size: 12,
+                    color: colors.mutedForeground,
+                  ),
                   const SizedBox(width: 4),
                   // Flexible INSIDE each group, Wrap BETWEEN them. The Wrap
                   // moves the action to its own line; this keeps a single line
@@ -1106,27 +1139,14 @@ class StreakBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color bgColor = context.appColors.muted;
-    Color textColor = context.appColors.mutedForeground;
-    IconData icon = LucideIcons.flame;
-    Color iconColor = const Color(0xFFF97316); // Orange
+    final textColor = isMissed
+        ? context.appColors.destructive
+        : context.appColors.mutedForeground;
+    final icon = isMissed ? LucideIcons.heartCrack : LucideIcons.flame;
+    final iconColor = isDone ? context.appColors.success : textColor;
 
-    if (isMissed) {
-      bgColor = const Color(0xFF450A0A).withValues(alpha: 0.5);
-      textColor = const Color(0xFFEF4444);
-      icon = LucideIcons.heartCrack;
-      iconColor = const Color(0xFFEF4444);
-    } else if (isDone) {
-      bgColor = context.appColors.success.withValues(alpha: 0.2);
-      textColor = context.appColors.success;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(20),
-      ),
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 8),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

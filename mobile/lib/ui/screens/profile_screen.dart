@@ -76,14 +76,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
       if (image != null) {
         var selectedFile = File(image.path);
-        
+
         // Let the user crop the image
         if (!mounted) return;
         final Uint8List? croppedBytes = await Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (context) => ProfileImageCropper(
-              image: FileImage(selectedFile),
-            ),
+            builder: (context) =>
+                ProfileImageCropper(image: FileImage(selectedFile)),
           ),
         );
 
@@ -150,11 +149,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final isPro = settings.isPro && !isPrivateMode;
 
     final String dobRaw = context.t.profile.personalInfo.dateOfBirth;
-    final String dobCapitalized = dobRaw.isNotEmpty 
-        ? '${dobRaw[0].toUpperCase()}${dobRaw.substring(1).toLowerCase()}' 
+    final String dobCapitalized = dobRaw.isNotEmpty
+        ? '${dobRaw[0].toUpperCase()}${dobRaw.substring(1).toLowerCase()}'
         : dobRaw;
 
-    final personalInfoSubtitle = '${context.t.profile.personalInfo.firstName}, ${context.t.profile.personalInfo.lastName}, $dobCapitalized';
+    final personalInfoSubtitle =
+        '${context.t.profile.personalInfo.firstName}, ${context.t.profile.personalInfo.lastName}, $dobCapitalized';
 
     return Scaffold(
       backgroundColor: context.appColors.background,
@@ -194,20 +194,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             height: 90,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              gradient: LinearGradient(
-                                colors: [
-                                  primaryColor.withValues(alpha: 0.1),
-                                  primaryColor.withValues(alpha: 0.05),
-                                ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              border: Border.all(
-                                color: isPro
-                                    ? const Color(0xFFEAB308)
-                                    : primaryColor.withValues(alpha: 0.2),
-                                width: 2,
-                              ),
+                              color: context.appColors.cardElevated,
                             ),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(45),
@@ -251,7 +238,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       style: TextStyle(
                         color: context.appColors.foreground,
                         fontSize: 20,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         letterSpacing: -0.8,
                       ),
                     ),
@@ -373,8 +360,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   subtitle: isPrivateMode
                       ? context.t.subscription.privateTitle
                       : (settings.isPro
-                          ? context.t.profile.manageProPlan
-                          : context.t.profile.upgradeToPro),
+                            ? context.t.profile.manageProPlan
+                            : context.t.profile.upgradeToPro),
                   onTap: () {
                     Navigator.push(context, SubscriptionScreen.route());
                   },
@@ -517,7 +504,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 const SizedBox(height: 16),
                 Center(
                   child: Text(
-                    _appVersion != null 
+                    _appVersion != null
                         ? context.t.profile.appVersion(version: _appVersion!)
                         : '',
                     style: TextStyle(

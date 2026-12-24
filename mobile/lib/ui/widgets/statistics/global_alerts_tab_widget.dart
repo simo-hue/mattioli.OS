@@ -475,7 +475,6 @@ class _MiglioramentoCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.appColors.border, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -542,7 +541,7 @@ class _MiglioramentoCard extends StatelessWidget {
                       style: const TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 10,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         color: Color(0xFFEF4444),
                         letterSpacing: 0.5,
                       ),
@@ -730,7 +729,6 @@ class _FailureDetailCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: context.appColors.border, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -855,7 +853,6 @@ class _PatternRecuperoSectionState extends State<_PatternRecuperoSection> {
           decoration: BoxDecoration(
             color: context.appColors.card,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: context.appColors.border, width: 1),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -873,7 +870,7 @@ class _PatternRecuperoSectionState extends State<_PatternRecuperoSection> {
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 14,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: context.appColors.foreground,
                 ),
               ),
@@ -946,7 +943,6 @@ class _RecoveryDetailCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: context.appColors.border, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -982,7 +978,7 @@ class _RecoveryDetailCard extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 14,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w700,
                   color: color,
                 ),
               ),
@@ -1025,7 +1021,7 @@ class _StatMiniItem extends StatelessWidget {
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: 8,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             color: context.appColors.mutedForeground,
             letterSpacing: 0.5,
           ),
@@ -1036,7 +1032,7 @@ class _StatMiniItem extends StatelessWidget {
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: 14,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
             color: color,
           ),
         ),
@@ -1182,7 +1178,6 @@ class _PerformanceComparisonCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: context.appColors.border, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1223,7 +1218,7 @@ class _PerformanceComparisonCard extends StatelessWidget {
                   style: const TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 10,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: Color(0xFFF97316),
                   ),
                 ),
@@ -1258,7 +1253,7 @@ class _PerformanceComparisonCard extends StatelessWidget {
                   text: '${(gap * 100).toInt()}%',
                   style: TextStyle(
                     color: context.appColors.foreground,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -1296,7 +1291,7 @@ class _PerformanceBar extends StatelessWidget {
               style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 9,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: context.appColors.mutedForeground,
                 letterSpacing: 0.5,
               ),
@@ -1306,7 +1301,7 @@ class _PerformanceBar extends StatelessWidget {
               style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 12,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: color,
               ),
             ),

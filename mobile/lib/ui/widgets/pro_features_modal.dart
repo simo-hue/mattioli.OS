@@ -56,176 +56,152 @@ class _ProFeaturesModalState extends ConsumerState<ProFeaturesModal> {
       if (products.isEmpty || !mounted) return;
       setState(() => _monthlyPrice = products.first.priceString);
     } catch (e, stack) {
-      AppLogger.error('[ProFeaturesModal] Monthly price fetch failed', e, stack);
+      AppLogger.error(
+        '[ProFeaturesModal] Monthly price fetch failed',
+        e,
+        stack,
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
       decoration: BoxDecoration(
         color: context.appColors.card.withValues(alpha: 0.98),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border.all(color: context.appColors.border, width: 1.5),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Drag handle
-          const EvolveGrabber(),
-          const SizedBox(height: 32),
-          
-          // Premium Icon Header
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                colors: [
-                  Colors.amber.withValues(alpha: 0.2),
-                  Colors.amber.withValues(alpha: 0.05),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              border: Border.all(color: Colors.amber.withValues(alpha: 0.3), width: 2),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.amber.withValues(alpha: 0.1),
-                  blurRadius: 30,
-                  spreadRadius: 5,
-                )
-              ],
-            ),
-            child: const Icon(
-              LucideIcons.sparkles,
-              size: 40,
-              color: Colors.amber,
-            ),
-          ),
-          const SizedBox(height: 24),
-          
-          Text(
-            context.t.common.unlockEvolvePro,
-            style: TextStyle(fontFamily: 'Inter', 
-              color: context.appColors.foreground,
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -1.0,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            context.t.subscription.takeYourHabitSystemToThe,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontFamily: 'Inter', 
-              color: context.appColors.mutedForeground,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 32),
-          
-          // Features List — ordered by what the subscription ACTUALLY unlocks.
-          //
-          // In account mode the AI Coach is Pro-gated: a signed-in user cannot
-          // bring their own key (that path lives in Private mode), so the
-          // managed coach is a genuine Pro unlock and an accurate paywall line
-          // (Guideline 3.1.2). The habit/stats gates still lead because they are
-          // the ones a free user meets first; the coach follows, describing what
-          // Pro buys it — zero setup, no key.
-          _buildFeatureItem(
-            context: context,
-            icon: LucideIcons.infinity,
-            // The gate every free user actually meets, at five habits.
-            title: context.t.subscription.unlimitedHabits,
-            description: context.t.subscription.createAndTrackAllTheHabits,
-          ),
-          const SizedBox(height: 20),
-          _buildFeatureItem(
-            context: context,
-            icon: LucideIcons.cloud,
-            title: context.t.subscription.habitSpecificStatistics,
-            description: context.t.subscription.keyInsightsToBoostYourProductivity,
-          ),
-          const SizedBox(height: 20),
-          _buildFeatureItem(
-            context: context,
-            icon: LucideIcons.trendingUp,
-            title: context.t.subscription.advancedGoalMetrics,
-            description: context.t.subscription.viewDetailedChartsAndDeepPerformance,
-          ),
-          const SizedBox(height: 20),
-          _buildFeatureItem(
-            context: context,
-            icon: LucideIcons.brainCircuit,
-            title: context.t.subscription.personalizedAiCoach,
-            description: context.t.subscription.advancedTrendAnalysisAndSmartAi,
-          ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Drag handle
+            const EvolveGrabber(),
+            const SizedBox(height: 32),
 
-          const SizedBox(height: 40),
-          
-          // CTA Button
-          GestureDetector(
-            onTap: () {
-              ref.hapticMedium();
-              Navigator.pop(context); // Close the bottom sheet
-              Navigator.push(context, SubscriptionScreen.route()); // Redirect to real subscription flow!
-            },
-            child: Container(
-              width: double.infinity,
-              height: 64,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Colors.amber.shade400,
-                    Colors.amber.shade700,
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.amber.withValues(alpha: 0.3),
-                    blurRadius: 15,
-                    offset: const Offset(0, 5),
-                  )
-                ],
+            Icon(
+              LucideIcons.sparkles,
+              size: 36,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(height: 24),
+
+            Text(
+              context.t.common.unlockEvolvePro,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                color: context.appColors.foreground,
+                fontSize: 24,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -1.0,
               ),
-              child: Center(
-                child: Text(
-                  _monthlyPrice == null
-                      ? context.t.subscription.actions.seePlans
-                      : context.t.subscription.getProAtPrice(
-                          price: _monthlyPrice!,
-                        ),
-                  style: const TextStyle(
-                    color: Colors.black,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              context.t.subscription.takeYourHabitSystemToThe,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                color: context.appColors.mutedForeground,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 32),
+
+            // Features List — ordered by what the subscription ACTUALLY unlocks.
+            //
+            // In account mode the AI Coach is Pro-gated: a signed-in user cannot
+            // bring their own key (that path lives in Private mode), so the
+            // managed coach is a genuine Pro unlock and an accurate paywall line
+            // (Guideline 3.1.2). The habit/stats gates still lead because they are
+            // the ones a free user meets first; the coach follows, describing what
+            // Pro buys it — zero setup, no key.
+            _buildFeatureItem(
+              context: context,
+              icon: LucideIcons.infinity,
+              // The gate every free user actually meets, at five habits.
+              title: context.t.subscription.unlimitedHabits,
+              description: context.t.subscription.createAndTrackAllTheHabits,
+            ),
+            const SizedBox(height: 20),
+            _buildFeatureItem(
+              context: context,
+              icon: LucideIcons.cloud,
+              title: context.t.subscription.habitSpecificStatistics,
+              description:
+                  context.t.subscription.keyInsightsToBoostYourProductivity,
+            ),
+            const SizedBox(height: 20),
+            _buildFeatureItem(
+              context: context,
+              icon: LucideIcons.trendingUp,
+              title: context.t.subscription.advancedGoalMetrics,
+              description:
+                  context.t.subscription.viewDetailedChartsAndDeepPerformance,
+            ),
+            const SizedBox(height: 20),
+            _buildFeatureItem(
+              context: context,
+              icon: LucideIcons.brainCircuit,
+              title: context.t.subscription.personalizedAiCoach,
+              description:
+                  context.t.subscription.advancedTrendAnalysisAndSmartAi,
+            ),
+
+            const SizedBox(height: 40),
+
+            // CTA Button
+            GestureDetector(
+              onTap: () {
+                ref.hapticMedium();
+                Navigator.pop(context); // Close the bottom sheet
+                Navigator.push(
+                  context,
+                  SubscriptionScreen.route(),
+                ); // Redirect to real subscription flow!
+              },
+              child: Container(
+                width: double.infinity,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary,
+                  borderRadius: BorderRadius.circular(28),
+                ),
+                child: Center(
+                  child: Text(
+                    _monthlyPrice == null
+                        ? context.t.subscription.actions.seePlans
+                        : context.t.subscription.getProAtPrice(
+                            price: _monthlyPrice!,
+                          ),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onPrimary,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.2,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(
-              context.t.subscription.maybeLater,
-              style: TextStyle(fontFamily: 'Inter', 
-                color: context.appColors.mutedForeground,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+            const SizedBox(height: 16),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(
+                context.t.subscription.maybeLater,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  color: context.appColors.mutedForeground,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 20),
-        ],
+            const SizedBox(height: 20),
+          ],
+        ),
       ),
     );
   }
@@ -239,15 +215,7 @@ class _ProFeaturesModalState extends ConsumerState<ProFeaturesModal> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: context.appColors.card,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: context.appColors.border),
-          ),
-          child: Icon(icon, size: 20, color: Colors.amber),
-        ),
+        Icon(icon, size: 21, color: Theme.of(context).colorScheme.primary),
         const SizedBox(width: 16),
         Expanded(
           child: Column(
@@ -255,7 +223,8 @@ class _ProFeaturesModalState extends ConsumerState<ProFeaturesModal> {
             children: [
               Text(
                 title,
-                style: TextStyle(fontFamily: 'Inter', 
+                style: TextStyle(
+                  fontFamily: 'Inter',
                   color: context.appColors.foreground,
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
@@ -264,7 +233,8 @@ class _ProFeaturesModalState extends ConsumerState<ProFeaturesModal> {
               const SizedBox(height: 2),
               Text(
                 description,
-                style: TextStyle(fontFamily: 'Inter', 
+                style: TextStyle(
+                  fontFamily: 'Inter',
                   color: context.appColors.mutedForeground,
                   fontSize: 12,
                   height: 1.4,

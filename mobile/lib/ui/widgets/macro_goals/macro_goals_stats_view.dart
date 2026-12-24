@@ -372,7 +372,7 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
         height: 38,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: context.appColors.card.withValues(alpha: 0.5),
+          color: context.appColors.card,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: context.appColors.border.withValues(alpha: 0.5),
@@ -481,14 +481,8 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.05),
+        color: context.appColors.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.2), width: 1.5),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [color.withValues(alpha: 0.1), color.withValues(alpha: 0.02)],
-        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -528,7 +522,7 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
               fontFamily: 'Inter',
               fontSize: 24,
               color: context.appColors.foreground,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               letterSpacing: -0.5,
             ),
           ),
@@ -556,9 +550,8 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
       decoration: BoxDecoration(
-        color: context.appColors.card.withValues(alpha: 0.5),
+        color: context.appColors.card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: context.appColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -606,17 +599,8 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: context.appColors.card.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: context.appColors.border),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            context.appColors.card.withValues(alpha: 0.4),
-            context.appColors.card.withValues(alpha: 0.2),
-          ],
-        ),
+        color: context.appColors.card,
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1284,7 +1268,6 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
                 decoration: BoxDecoration(
                   color: context.appColors.background,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: context.appColors.border),
                 ),
                 child: Row(
                   children: [

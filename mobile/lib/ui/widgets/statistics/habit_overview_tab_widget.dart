@@ -211,7 +211,6 @@ class _StatCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: context.appColors.border, width: 1),
       ),
       padding: const EdgeInsets.all(12),
       child: Column(
@@ -233,7 +232,7 @@ class _StatCard extends StatelessWidget {
             style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 24,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: valueColor,
               letterSpacing: -0.5,
             ),
@@ -264,7 +263,6 @@ class _TrendUltimi30Giorni extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.appColors.border, width: 1),
       ),
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -665,7 +663,6 @@ class _CorrelazioneCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: context.appColors.border, width: 1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.1),

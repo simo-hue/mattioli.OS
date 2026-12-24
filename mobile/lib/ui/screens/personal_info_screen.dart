@@ -177,7 +177,7 @@ class _PersonalInfoScreenState extends ConsumerState<PersonalInfoScreen> {
                 context.t.profile.yourDataHeader,
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: context.appColors.mutedForeground,
                   letterSpacing: 1.5,
                 ),
@@ -244,7 +244,7 @@ class _PersonalInfoScreenState extends ConsumerState<PersonalInfoScreen> {
                     context.t.common.actions.save,
                     style: const TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       letterSpacing: -0.2,
                     ),
                   ),
@@ -286,16 +286,14 @@ class _PersonalInfoScreenState extends ConsumerState<PersonalInfoScreen> {
           ),
           decoration: InputDecoration(
             filled: true,
-            fillColor: context.appColors.card.withValues(alpha: 0.4),
+            fillColor: context.appColors.card,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 16,
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(
-                color: context.appColors.border.withValues(alpha: 0.5),
-              ),
+              borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
@@ -328,9 +326,10 @@ class _PersonalInfoScreenState extends ConsumerState<PersonalInfoScreen> {
         emphasized: true,
         onPressed: () {
           _selectedDate ??= DateTime(2000, 1, 1);
-          _dobController.text = _selectedDate!
-              .toIso8601String()
-              .substring(0, 10);
+          _dobController.text = _selectedDate!.toIso8601String().substring(
+            0,
+            10,
+          );
           Navigator.pop(context);
         },
       ),
@@ -378,16 +377,14 @@ class _PersonalInfoScreenState extends ConsumerState<PersonalInfoScreen> {
           ),
           decoration: InputDecoration(
             filled: true,
-            fillColor: context.appColors.card.withValues(alpha: 0.4),
+            fillColor: context.appColors.card,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 16,
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(
-                color: context.appColors.border.withValues(alpha: 0.5),
-              ),
+              borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),

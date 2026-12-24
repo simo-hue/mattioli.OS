@@ -49,7 +49,8 @@ class EvolveSheetTitle extends StatelessWidget {
       child: Text(
         title,
         textAlign: TextAlign.center,
-        style: TextStyle(fontFamily: 'Inter', 
+        style: TextStyle(
+          fontFamily: 'Inter',
           fontSize: 17,
           fontWeight: FontWeight.w600,
           color: context.appColors.foreground,
@@ -86,7 +87,8 @@ class EvolveSheetNavHeader extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: TextStyle(fontFamily: 'Inter', 
+              style: TextStyle(
+                fontFamily: 'Inter',
                 fontSize: 17,
                 fontWeight: FontWeight.w600,
                 color: context.appColors.foreground,
@@ -124,7 +126,8 @@ class EvolveTextAction extends StatelessWidget {
       onPressed: onPressed,
       child: Text(
         label,
-        style: TextStyle(fontFamily: 'Inter', 
+        style: TextStyle(
+          fontFamily: 'Inter',
           fontSize: 16,
           fontWeight: emphasized ? FontWeight.w600 : FontWeight.w400,
           color: emphasized
@@ -247,7 +250,7 @@ class EvolveListSection extends StatelessWidget {
       if (i != children.length - 1) {
         rows.add(
           Padding(
-            padding: const EdgeInsets.only(left: 56),
+            padding: const EdgeInsetsDirectional.only(start: 56),
             child: Container(height: 0.5, color: colors.border),
           ),
         );
@@ -255,9 +258,8 @@ class EvolveListSection extends StatelessWidget {
     }
     return Container(
       decoration: BoxDecoration(
-        color: colors.cardElevated,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: colors.border, width: 1),
+        color: colors.card,
+        borderRadius: BorderRadius.circular(20),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(mainAxisSize: MainAxisSize.min, children: rows),
@@ -274,15 +276,9 @@ class EvolveIconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: _kTileSize,
-      height: _kTileSize,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: tint.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(_kTileRadius),
-      ),
-      child: Icon(icon, size: 16, color: tint),
+    return SizedBox.square(
+      dimension: _kTileSize,
+      child: Icon(icon, size: 20, color: tint),
     );
   }
 }
@@ -346,7 +342,11 @@ class EvolveListRow extends ConsumerWidget {
 
     Widget? resolvedTrailing = trailing;
     if (resolvedTrailing == null && selected) {
-      resolvedTrailing = Icon(CupertinoIcons.check_mark, size: 20, color: accent);
+      resolvedTrailing = Icon(
+        CupertinoIcons.check_mark,
+        size: 20,
+        color: accent,
+      );
     } else if (resolvedTrailing == null && showChevron) {
       resolvedTrailing = Icon(
         CupertinoIcons.chevron_right,
@@ -379,10 +379,12 @@ class EvolveListRow extends ConsumerWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontFamily: 'Inter', 
+                      style: TextStyle(
+                        fontFamily: 'Inter',
                         fontSize: 17,
-                        fontWeight:
-                            selected ? FontWeight.w600 : FontWeight.w400,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
                         color: titleColor ?? colors.foreground,
                       ),
                     ),
@@ -392,7 +394,8 @@ class EvolveListRow extends ConsumerWidget {
                         subtitle!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontFamily: 'Inter', 
+                        style: TextStyle(
+                          fontFamily: 'Inter',
                           fontSize: 13,
                           color: colors.mutedForeground,
                         ),

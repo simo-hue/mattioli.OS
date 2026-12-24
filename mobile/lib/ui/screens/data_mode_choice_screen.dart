@@ -126,10 +126,11 @@ class _DataModeChoiceScreenState extends ConsumerState<DataModeChoiceScreen> {
                         Text(
                           context.t.auth.chooserTitle,
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontFamily: 'Inter', 
+                          style: TextStyle(
+                            fontFamily: 'Inter',
                             color: colors.foreground,
                             fontSize: isCompact ? 24 : 28,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             letterSpacing: -0.5,
                           ),
                         ),
@@ -137,7 +138,8 @@ class _DataModeChoiceScreenState extends ConsumerState<DataModeChoiceScreen> {
                         Text(
                           context.t.auth.chooserSubtitle,
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontFamily: 'Inter', 
+                          style: TextStyle(
+                            fontFamily: 'Inter',
                             color: colors.mutedForeground,
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
@@ -178,7 +180,8 @@ class _DataModeChoiceScreenState extends ConsumerState<DataModeChoiceScreen> {
                           child: Text(
                             context.t.auth.chooserFootnote,
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontFamily: 'Inter', 
+                            style: TextStyle(
+                              fontFamily: 'Inter',
                               color: colors.mutedForeground,
                               fontSize: 12,
                               height: 1.4,
@@ -222,7 +225,7 @@ class _ModeCard extends StatelessWidget {
     final colors = context.appColors;
     final primaryColor = Theme.of(context).colorScheme.primary;
     final borderColor = isPrimary
-        ? primaryColor.withValues(alpha: 0.8)
+        ? primaryColor.withValues(alpha: 0.38)
         : colors.border;
 
     return Semantics(
@@ -248,11 +251,11 @@ class _ModeCard extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: colors.card,
+              color: isPrimary ? colors.cardElevated : colors.card,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: borderColor,
-                width: isPrimary ? 2 : 1.5,
+                width: isPrimary ? 1 : 0.5,
               ),
             ),
             child: Row(
@@ -273,7 +276,8 @@ class _ModeCard extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: TextStyle(fontFamily: 'Inter', 
+                        style: TextStyle(
+                          fontFamily: 'Inter',
                           color: colors.foreground,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -282,7 +286,8 @@ class _ModeCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         subtitle,
-                        style: TextStyle(fontFamily: 'Inter', 
+                        style: TextStyle(
+                          fontFamily: 'Inter',
                           color: colors.mutedForeground,
                           fontSize: 13,
                           height: 1.3,

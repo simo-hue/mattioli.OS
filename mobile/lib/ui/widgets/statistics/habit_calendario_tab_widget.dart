@@ -55,7 +55,6 @@ class _CalendarioAnnualeCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.appColors.border, width: 1),
       ),
       padding: const EdgeInsets.all(12),
       child: Column(
@@ -188,7 +187,6 @@ class _CalendarioStatsCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.appColors.border, width: 1),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -229,7 +227,7 @@ class _CalendarioStatsCard extends StatelessWidget {
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: 24,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             color: color,
           ),
         ),

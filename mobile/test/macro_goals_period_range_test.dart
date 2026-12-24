@@ -105,6 +105,19 @@ Future<void> _selectPeriod(
 }
 
 void main() {
+  testWidgets('jump uses Thursday for weeks and calendar dates for months', (tester) async {
+    final container = await _pumpGoalsScreen(tester);
+    final view = container.read(macroGoalsViewProvider.notifier);
+    view.jumpToDate(DateTime(2026, 8, 31));
+    await tester.pumpAndSettle();
+    expect(find.text('31 August – 6 September 2026'), findsOneWidget);
+    expect(container.read(macroGoalsViewProvider).selectedMonth, 9);
+    view.setType(GoalType.monthly);
+    view.jumpToDate(DateTime(2026, 8, 31));
+    await tester.pumpAndSettle();
+    expect(find.text('1 – 31 August 2026'), findsOneWidget);
+  });
+
   testWidgets('weekly names the week and spells out its days below', (
     tester,
   ) async {

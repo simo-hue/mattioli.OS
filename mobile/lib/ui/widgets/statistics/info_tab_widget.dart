@@ -84,12 +84,27 @@ class InfoTabWidget extends ConsumerWidget {
                   _TopHabitCorrelationsSection(goalIds: top3Ids),
                 const SizedBox(height: 16),
                 if (top3Ids.isNotEmpty)
-                  _CorrelationsSection(goalId: top3Ids.first, isPositive: true),
-                const SizedBox(height: 16),
-                if (top3Ids.isNotEmpty)
-                  _CorrelationsSection(
-                    goalId: top3Ids.first,
-                    isPositive: false,
+                  ExpansionTile(
+                    key: PageStorageKey('correlations-${top3Ids.first}'),
+                    initiallyExpanded: true,
+                    tilePadding: EdgeInsets.zero,
+                    shape: const Border(),
+                    collapsedShape: const Border(),
+                    title: Text(
+                      context.t.statistics.correlationAnalysis,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    children: [
+                      _CorrelationsSection(
+                        goalId: top3Ids.first,
+                        isPositive: true,
+                      ),
+                      const SizedBox(height: 16),
+                      _CorrelationsSection(
+                        goalId: top3Ids.first,
+                        isPositive: false,
+                      ),
+                    ],
                   ),
                 const SizedBox(height: 32),
               ],
@@ -141,7 +156,7 @@ class InfoTabWidget extends ConsumerWidget {
             style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 20,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: context.appColors.foreground,
               letterSpacing: -0.5,
             ),
@@ -180,43 +195,49 @@ class _TopStatsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.count(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisCount: 2,
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
-      childAspectRatio: 1.6, // Adjusted for better text fit
-      children: [
-        _StatCard(
-          icon: LucideIcons.target,
-          title: context.t.statistics.completion,
-          value: completion,
-          subtitle: context.t.statistics.globalTxt,
-          accentColor: Theme.of(context).colorScheme.primary,
-        ),
-        _StatCard(
-          icon: LucideIcons.flame,
-          title: context.t.statistics.bestStreak,
-          value: bestStreak,
-          subtitle: context.t.statistics.days,
-          accentColor: Theme.of(context).colorScheme.primary,
-        ),
-        _StatCard(
-          icon: LucideIcons.trophy,
-          title: context.t.statistics.topPerformer,
-          value: topPerformer,
-          subtitle: '$topPerformerRate ${context.t.statistics.rate}',
-          accentColor: Theme.of(context).colorScheme.primary,
-        ),
-        _StatCard(
-          icon: LucideIcons.triangleAlert,
-          title: context.t.statistics.criticalDay,
-          value: tWeekday(context, criticalDay),
-          subtitle: context.t.statistics.focusRequired,
-          accentColor: const Color(0xFFEF4444),
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final singleColumn =
+            constraints.maxWidth < 300 ||
+            MediaQuery.textScalerOf(context).scale(14) > 22;
+        final width = singleColumn
+            ? constraints.maxWidth
+            : (constraints.maxWidth - 16) / 2;
+        return Wrap(
+          spacing: 16,
+          runSpacing: 20,
+          children: [
+            _StatCard(
+              icon: LucideIcons.target,
+              title: context.t.statistics.completion,
+              value: completion,
+              subtitle: context.t.statistics.globalTxt,
+              accentColor: Theme.of(context).colorScheme.primary,
+            ),
+            _StatCard(
+              icon: LucideIcons.flame,
+              title: context.t.statistics.bestStreak,
+              value: bestStreak,
+              subtitle: context.t.statistics.days,
+              accentColor: Theme.of(context).colorScheme.primary,
+            ),
+            _StatCard(
+              icon: LucideIcons.trophy,
+              title: context.t.statistics.topPerformer,
+              value: topPerformer,
+              subtitle: '$topPerformerRate ${context.t.statistics.rate}',
+              accentColor: Theme.of(context).colorScheme.primary,
+            ),
+            _StatCard(
+              icon: LucideIcons.triangleAlert,
+              title: context.t.statistics.criticalDay,
+              value: tWeekday(context, criticalDay),
+              subtitle: context.t.statistics.focusRequired,
+              accentColor: const Color(0xFFEF4444),
+            ),
+          ].map((item) => SizedBox(width: width, child: item)).toList(),
+        );
+      },
     );
   }
 }
@@ -238,104 +259,38 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: context.appColors.card,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: context.appColors.border, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 15,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.hardEdge,
-      child: Stack(
-        children: [
-          // Subtler Gradient Glow
-          PositionedDirectional(
-            end: -20,
-            bottom: -20,
-            child: Container(
-              width: 100,
-              height: 100,
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  colors: [
-                    accentColor.withValues(alpha: 0.15),
-                    accentColor.withValues(alpha: 0),
-                  ],
-                ),
-                shape: BoxShape.circle,
+    final colors = context.appColors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 16, color: accentColor),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                title,
+                style: TextStyle(fontSize: 13, color: colors.mutedForeground),
               ),
             ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: value.length <= 5 ? 34 : 22,
+            letterSpacing: -0.8,
+            fontWeight: FontWeight.w600,
+            color: colors.foreground,
           ),
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: accentColor.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(icon, size: 14, color: accentColor),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: context.appColors.mutedForeground,
-                          letterSpacing: 0.5,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      value,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: context.appColors.foreground,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle.toUpperCase(),
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 8,
-                        fontWeight: FontWeight.w700,
-                        color: accentColor.withValues(alpha: 0.8),
-                        letterSpacing: 1.0,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          subtitle,
+          style: TextStyle(fontSize: 13, color: colors.mutedForeground),
+        ),
+      ],
     );
   }
 }
@@ -561,14 +516,6 @@ class _AbitudineChiaveCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.appColors.background,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: context.appColors.border, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 15,
-            offset: const Offset(0, 8),
-          ),
-        ],
       ),
       child: SingleChildScrollView(
         child: Column(
@@ -722,7 +669,7 @@ class _AbitudineChiaveCard extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 14,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: context.appColors.foreground,
                   ),
                 ),
@@ -979,14 +926,6 @@ class _CorrelazioneDetailCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(20), // Matched Key Habits
-        border: Border.all(color: context.appColors.border, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 15,
-            offset: const Offset(0, 8),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1190,7 +1129,6 @@ class _AttivitaRecenteSection extends ConsumerWidget {
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: context.appColors.border, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

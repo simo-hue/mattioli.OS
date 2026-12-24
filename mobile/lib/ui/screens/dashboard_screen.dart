@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../providers/settings_provider.dart';
+import '../../core/calendar_days.dart';
+import '../widgets/day_details_modal.dart';
+import '../widgets/daily_check_in_modal.dart';
+import 'app_settings_screen.dart';
 import '../widgets/biometric_lock_gate.dart';
-
 
 import '../../core/theme.dart';
 import '../../providers/goal_provider.dart';
@@ -44,6 +46,17 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen>
     with TickerProviderStateMixin {
+  bool _calendarOpen = false;
+  Timer? _midnight;
+  late final AppLifecycleListener _lifecycle;
+
+  void _refreshDay() {
+    _midnight?.cancel();
+    final now = DateTime.now();
+    _midnight = Timer(shiftDays(now, 1).difference(now), _refreshDay);
+    if (mounted) setState(() {});
+  }
+
   int _selectedNavIndex = 1; // Starts on Home (now at index 1)
   late PageController _pageController;
   late AnimationController _fadeController;
@@ -68,6 +81,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _refreshDay);
+    _refreshDay();
     _pageController = PageController(initialPage: _selectedNavIndex);
     _fadeController = AnimationController(
       vsync: this,
@@ -78,14 +93,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       curve: Curves.easeOut,
     );
     _fadeController.forward();
-
-    // Transparent status bar
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-      ),
-    );
 
     // Profile setup must finish before any tutorial overlay is allowed to run.
     // Don't start it behind the biometric lock — the build() listener resumes
@@ -181,7 +188,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             transitionDuration: const Duration(milliseconds: 500),
             pageBuilder: (context, animation, secondaryAnimation) {
               return Scaffold(
-                backgroundColor: Colors.black,
+                backgroundColor: context.appColors.background,
                 body: FadeTransition(
                   opacity: animation,
                   child: SafeArea(
@@ -210,11 +217,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           Text(
                             context.t.tutorial.welcomeToEvolve,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 28,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                              color: context.appColors.foreground,
                               letterSpacing: -0.5,
                               height: 1.2,
                             ),
@@ -223,10 +230,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           Text(
                             context.t.tutorial.welcomeDesc,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 16,
-                              color: Colors.white70,
+                              color: context.appColors.mutedForeground,
                               height: 1.5,
                             ),
                           ),
@@ -241,15 +248,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               height: 56,
                               decoration: BoxDecoration(
                                 color: Theme.of(context).colorScheme.primary,
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Theme.of(context).colorScheme.primary
-                                        .withValues(alpha: 0.3),
-                                    blurRadius: 15,
-                                    offset: const Offset(0, 5),
-                                  ),
-                                ],
+                                borderRadius: BorderRadius.circular(28),
                               ),
                               child: Center(
                                 child: Text(
@@ -308,7 +307,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       transitionDuration: const Duration(milliseconds: 500),
       pageBuilder: (context, animation, secondaryAnimation) {
         return Scaffold(
-          backgroundColor: Colors.black,
+          backgroundColor: context.appColors.background,
           body: FadeTransition(
             opacity: animation,
             child: SafeArea(
@@ -337,11 +336,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     Text(
                       context.t.tutorial.youAreReady,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                        color: context.appColors.foreground,
                         letterSpacing: -0.5,
                         height: 1.2,
                       ),
@@ -350,10 +349,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     Text(
                       context.t.tutorial.theJourneyStartsNowGiveYour,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 16,
-                        color: Colors.white70,
+                        color: context.appColors.mutedForeground,
                         height: 1.5,
                       ),
                     ),
@@ -375,16 +374,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         height: 56,
                         decoration: BoxDecoration(
                           color: Theme.of(context).colorScheme.primary,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.primary.withValues(alpha: 0.3),
-                              blurRadius: 15,
-                              offset: const Offset(0, 5),
-                            ),
-                          ],
+                          borderRadius: BorderRadius.circular(28),
                         ),
                         child: Center(
                           child: Text(
@@ -459,13 +449,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 ).colorScheme.primary.withValues(alpha: 0.5),
                 width: 1.5,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.2),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
-                ),
-              ],
             ),
             child: SingleChildScrollView(
               physics: const ClampingScrollPhysics(),
@@ -487,7 +470,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             color: context.appColors.foreground,
                             fontSize: isLandscape ? 17.0 : 18.0,
                             fontFamily: 'Inter',
@@ -558,9 +541,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           elevation: 0,
                         ),
                         child: Text(
-                          nextButtonText ?? (isLast
-                                    ? context.t.tutorial.finish
-                                    : context.t.tutorial.next),
+                          nextButtonText ??
+                              (isLast
+                                  ? context.t.tutorial.finish
+                                  : context.t.tutorial.next),
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
@@ -634,7 +618,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         enableOverlayTab: false,
         contents: [
           TargetContent(
-            align: ContentAlign.bottom,
+            align: ContentAlign.top,
             builder: (context, controller) {
               return _buildTutorialContent(
                 context.t.tutorial.dailyCheckIn,
@@ -653,7 +637,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         enableOverlayTab: false,
         contents: [
           TargetContent(
-            align: ContentAlign.bottom,
+            align: ContentAlign.top,
             builder: (context, controller) {
               return _buildTutorialContent(
                 context.t.tutorial.aiChat,
@@ -671,7 +655,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         enableOverlayTab: false,
         contents: [
           TargetContent(
-            align: ContentAlign.bottom,
+            align: ContentAlign.top,
             builder: (context, controller) {
               return _buildTutorialContent(
                 context.t.tutorial.manageHabits,
@@ -780,6 +764,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _dashboardTutorial?.removeOverlayEntry();
     _pageController.dispose();
     _fadeController.dispose();
+    _midnight?.cancel();
+    _lifecycle.dispose();
     super.dispose();
   }
 
@@ -882,10 +868,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
     return Scaffold(
       backgroundColor: context.appColors.background,
-      // Custom app bar
+      drawer: isTutorialNavigationLocked ? null : _drawer(context),
+      drawerEnableOpenDragGesture: !isTutorialNavigationLocked,
       appBar: PreferredSize(
-        preferredSize: Size.fromHeight(64 + MediaQuery.of(context).padding.top),
-        child: const _AppBar(),
+        preferredSize: const Size.fromHeight(56),
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value:
+              (Theme.of(context).brightness == Brightness.dark
+                      ? SystemUiOverlayStyle.light
+                      : SystemUiOverlayStyle.dark)
+                  .copyWith(statusBarColor: Colors.transparent),
+          child: _AppBar(
+            home: _selectedNavIndex == 1,
+            locked: isTutorialNavigationLocked,
+          ),
+        ),
       ),
       body: PageView.builder(
         controller: _pageController,
@@ -903,7 +900,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               double value = 1.0;
               if (_pageController.position.haveDimensions) {
                 value = (_pageController.page! - index).abs();
-                // Custom curve for premium feel: scale from 1.0 to 0.95 and fade
+                // Fade and scale the adjacent page.
                 value = (1 - (value * 0.05)).clamp(0.9, 1.0);
               } else {
                 // Initial state
@@ -919,90 +916,189 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           );
         },
       ),
-      bottomNavigationBar: AppBottomNavBar(
-        currentIndex: _selectedNavIndex,
-        navKeys: [_statsNavKey, _homeNavKey, _goalsNavKey],
-        navigationEnabled: !isTutorialNavigationLocked,
-        onTap: _onItemTapped,
+      bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
+          ? null
+          : AppBottomNavBar(
+              currentIndex: _selectedNavIndex,
+              navKeys: [_statsNavKey, _homeNavKey, _goalsNavKey],
+              navigationEnabled: !isTutorialNavigationLocked,
+              onTap: (index) {
+                if (index == 1 && _calendarOpen) {
+                  setState(() => _calendarOpen = false);
+                }
+                _onItemTapped(index);
+              },
+            ),
+    );
+  }
+
+  Widget _drawer(BuildContext context) {
+    final t = context.t;
+    final colors = context.appColors;
+    Widget entry(
+      IconData icon,
+      String name,
+      VoidCallback action, {
+      int? index,
+    }) {
+      return ListTile(
+        leading: Icon(icon, size: 21),
+        title: Text(name),
+        selected: index == _selectedNavIndex,
+        selectedTileColor: colors.cardElevated,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        onTap: () {
+          Navigator.pop(context);
+          action();
+        },
+      );
+    }
+
+    return Drawer(
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                      child: Text(
+                        'Evolve',
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                    ),
+                    entry(LucideIcons.house, t.habits.home, () {
+                      setState(() => _calendarOpen = false);
+                      _onItemTapped(1);
+                    }, index: _calendarOpen ? null : 1),
+                    entry(
+                      LucideIcons.target,
+                      t.common.goals,
+                      () => _onItemTapped(2),
+                      index: 2,
+                    ),
+                    entry(
+                      LucideIcons.activity,
+                      t.habits.statistics,
+                      () => _onItemTapped(0),
+                      index: 0,
+                    ),
+                    const SizedBox(height: 22),
+                    entry(LucideIcons.calendarDays, t.tutorial.calendar, () {
+                      setState(() => _calendarOpen = true);
+                      _onItemTapped(1);
+                    }, index: _calendarOpen ? 1 : null),
+                    entry(
+                      LucideIcons.listTodo,
+                      t.tutorial.manageHabits,
+                      () => HabitManagementModal.show(context),
+                    ),
+                    entry(
+                      LucideIcons.heartPulse,
+                      t.habits.dailyCheckIn,
+                      () => DailyCheckInModal.show(context),
+                    ),
+                    entry(
+                      LucideIcons.sparkles,
+                      t.habits.aiChat,
+                      () => openCoach(context, ref),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(),
+              entry(
+                LucideIcons.settings2,
+                t.common.appSettings,
+                () => Navigator.push(context, AppSettingsScreen.route()),
+              ),
+              entry(
+                LucideIcons.user,
+                ref.watch(userProfileProvider).displayName,
+                () => Navigator.push(context, ProfileScreen.route()),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildHomeBody(CalendarView currentView) {
     final habits = ref.watch(goalsProvider);
-    final primaryColor = Theme.of(context).colorScheme.primary;
-    return Stack(
-      children: [
-        PositionedDirectional(
-          top: -100,
-          start: -80,
-          child: Container(
-            width: 300,
-            height: 300,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [
-                  primaryColor.withValues(alpha: 0.04),
-                  Colors.transparent,
-                ],
-              ),
-            ),
-          ),
-        ),
-        FadeTransition(
-          opacity: _fadeAnimation,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    final calendar = _calendarOpen || !ref.watch(tutorialProvider);
+    final compact = MediaQuery.sizeOf(context).height < 500;
+    return FadeTransition(
+      opacity: _fadeAnimation,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        child: Column(
+          children: [
+            const SyncOffBanner(),
+            Row(
               children: [
-                const SyncOffBanner(),
-                ProtocolloPanel(
-                  checkInKey: _checkInKey,
-                  aiChatKey: _aiChatKey,
-                  manageHabitsKey: _manageHabitsKey,
-                ),
-                const SizedBox(height: 20),
-                ViewTabBar(key: _viewTabKey),
-                const SizedBox(height: 12),
                 Expanded(
-                  child: Container(
-                    key: _calendarBoxKey,
-                    // `habits.isEmpty`, NOT "nothing active today". An
-                    // ARCHIVED habit still draws on the past days it was live,
-                    // and the month view pages back through them — so gating on
-                    // activity would replace two years of preserved history
-                    // with "your canvas is empty", which is both wrong and the
-                    // exact opposite of why archiving exists.
-                    child: habits.isEmpty && currentView != CalendarView.vita
-                        ? _buildGlobalEmptyState()
-                        : AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 250),
-                            switchInCurve: Curves.easeOut,
-                            switchOutCurve: Curves.easeIn,
-                            transitionBuilder: (child, animation) {
-                              return FadeTransition(
-                                opacity: animation,
-                                child: SlideTransition(
-                                  position: Tween<Offset>(
-                                    begin: const Offset(0, 0.02),
-                                    end: Offset.zero,
-                                  ).animate(animation),
-                                  child: child,
-                                ),
-                              );
-                            },
-                            child: _buildViewContent(currentView),
-                          ),
+                  child: Text(
+                    calendar
+                        ? context.t.tutorial.calendar
+                        : MaterialLocalizations.of(context).currentDateLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.headlineLarge,
                   ),
                 ),
-                const SizedBox(height: 10),
+                TextButton.icon(
+                  onPressed: () {
+                    ref.hapticSelection();
+                    setState(() => _calendarOpen = !calendar);
+                  },
+                  icon: Icon(
+                    calendar ? LucideIcons.arrowLeft : LucideIcons.calendarDays,
+                    size: 17,
+                  ),
+                  label: Text(
+                    calendar
+                        ? MaterialLocalizations.of(context).currentDateLabel
+                        : DateFormat.MMMd(
+                            LocaleSettings.currentLocale.languageCode,
+                          ).format(DateTime.now()),
+                  ),
+                ),
               ],
             ),
-          ),
+            if (calendar)
+              ViewTabBar(key: _viewTabKey)
+            else if (!compact)
+              const _TodayStrip(),
+            Expanded(
+              child: SizedBox(
+                key: _calendarBoxKey,
+                width: double.infinity,
+                child:
+                    habits.isEmpty &&
+                        (!calendar || currentView != CalendarView.vita)
+                    ? _buildGlobalEmptyState()
+                    : calendar
+                    ? _buildViewContent(currentView)
+                    : DayDetailsModal(
+                        date: DateUtils.dateOnly(DateTime.now()),
+                        inline: true,
+                      ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            ProtocolloPanel(
+              checkInKey: _checkInKey,
+              aiChatKey: _aiChatKey,
+              manageHabitsKey: _manageHabitsKey,
+            ),
+            const SizedBox(height: 8),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -1010,7 +1106,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final primaryColor = Theme.of(context).colorScheme.primary;
 
     return Container(
-      decoration: AppTheme.glassPanelDecoration(context, radius: 14),
       padding: const EdgeInsets.all(20),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -1043,7 +1138,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: compact ? 18 : 22,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         color: context.appColors.foreground,
                         letterSpacing: -0.5,
                       ),
@@ -1154,11 +1249,7 @@ class _NamePromptDialogState extends ConsumerState<_NamePromptDialog> {
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          context.t.habits.errorSavingPleaseTryAgain,
-        ),
-      ),
+      SnackBar(content: Text(context.t.habits.errorSavingPleaseTryAgain)),
     );
   }
 
@@ -1180,13 +1271,6 @@ class _NamePromptDialogState extends ConsumerState<_NamePromptDialog> {
                 color: context.appColors.border.withValues(alpha: 0.5),
                 width: 1.5,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  blurRadius: 20,
-                  spreadRadius: 5,
-                ),
-              ],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -1213,7 +1297,7 @@ class _NamePromptDialogState extends ConsumerState<_NamePromptDialog> {
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 22,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: context.appColors.foreground,
                     letterSpacing: -0.5,
                   ),
@@ -1280,15 +1364,6 @@ class _NamePromptDialogState extends ConsumerState<_NamePromptDialog> {
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.primary,
                       borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.primary.withValues(alpha: 0.3),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
                     ),
                     child: Center(
                       child: Text(
@@ -1338,137 +1413,151 @@ class _HomeTabWrapperState extends State<_HomeTabWrapper>
   bool get wantKeepAlive => true;
 }
 
-class _AppBar extends ConsumerWidget {
-  const _AppBar();
-
-  String _getGreeting(BuildContext context) {
-    final hour = DateTime.now().hour;
-    if (hour < 12) return context.t.habits.goodMorning;
-    if (hour < 18) return context.t.habits.goodAfternoon;
-    return context.t.habits.goodEvening;
-  }
+class _TodayStrip extends ConsumerWidget {
+  const _TodayStrip();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final primaryColor = Theme.of(context).colorScheme.primary;
-    final greeting = _getGreeting(context);
-    final formattedDate = DateFormat(
-      'EEEE, d MMMM',
-      LocaleSettings.currentLocale.languageCode,
-    ).format(DateTime.now());
-
-    // Capitalize first letter of date
-    final displayDate = formattedDate.isNotEmpty
-        ? formattedDate[0].toUpperCase() + formattedDate.substring(1)
-        : formattedDate;
-
-    final userProfile = ref.watch(userProfileProvider);
-    final isPrivateMode =
-        ref.watch(activeDataModeProvider) == AppDataMode.private;
-    final displayName = userProfile.firstName ?? userProfile.displayName;
-    final settings = ref.watch(settingsProvider);
-    final isPro = settings.isPro;
-
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: Container(
-          decoration: BoxDecoration(
-            color: context.appColors.background.withValues(alpha: 0.7),
-            border: Border(
-              bottom: BorderSide(
-                color: context.appColors.border.withValues(alpha: 0.3),
-                width: 0.5,
-              ),
-            ),
-          ),
-          child: SafeArea(
-            bottom: false,
-            child: Container(
-              height: 64, // Fixed height for content area
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '$greeting, $displayName',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: context.appColors.foreground,
-                            letterSpacing: -0.5,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: context.appColors.success,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              displayDate,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: context.appColors.mutedForeground,
-                                letterSpacing: 0.1,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  // Profile & Action Hub
-                  Row(
-                    children: [
-                      GestureDetector(
-                        onTap: () {
-                          ref.hapticMedium();
-                          Navigator.push(context, ProfileScreen.route());
+    final now = DateTime.now();
+    final dates = MaterialLocalizations.of(context);
+    final colors = context.appColors;
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          for (final day in weekDaysFor(now))
+            Expanded(
+              child: Semantics(
+                label: dates.formatFullDate(day),
+                selected: DateUtils.isSameDay(now, day),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(24),
+                  onTap: day.isAfter(now)
+                      ? null
+                      : () {
+                          ref.hapticLight();
+                          showModalBottomSheet<void>(
+                            context: context,
+                            backgroundColor: Colors.transparent,
+                            isScrollControlled: true,
+                            builder: (_) => DayDetailsModal(date: day),
+                          );
                         },
-                        child: Container(
-                          width: 38,
-                          height: 38,
-                          padding: const EdgeInsets.all(2),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: isPro
-                                  ? const Color(0xFFEAB308)
-                                  : primaryColor.withValues(alpha: 0.4),
-                              width: 1.5,
-                            ),
-                          ),
-                          child: ClipOval(
-                            child: Container(
-                              color: context.appColors.card,
-                              child: ProfileAvatarImage(
-                                avatarUrl: userProfile.avatarUrl,
-                                isPrivate: isPrivateMode,
-                              ),
+                  child: Column(
+                    children: [
+                      Text(
+                        dates.narrowWeekdays[day.weekday % 7],
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colors.mutedForeground,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        alignment: Alignment.center,
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: DateUtils.isSameDay(now, day)
+                              ? scheme.primary
+                              : null,
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            dates.formatDecimal(day.day),
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                              color: DateUtils.isSameDay(now, day)
+                                  ? scheme.onPrimary
+                                  : day.isAfter(now)
+                                  ? colors.mutedForeground
+                                  : colors.foreground,
                             ),
                           ),
                         ),
                       ),
                     ],
                   ),
-                ],
+                ),
               ),
             ),
-          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AppBar extends ConsumerWidget {
+  const _AppBar({required this.home, required this.locked});
+  final bool home;
+  final bool locked;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(userProfileProvider);
+    final private = ref.watch(activeDataModeProvider) == AppDataMode.private;
+    final hour = DateTime.now().hour;
+    final t = context.t.habits;
+    final greeting = hour < 12
+        ? t.goodMorning
+        : hour < 18
+        ? t.goodAfternoon
+        : t.goodEvening;
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
+              onPressed: locked
+                  ? null
+                  : () => Scaffold.of(context).openDrawer(),
+              icon: const Icon(LucideIcons.alignLeft, size: 20),
+              style: IconButton.styleFrom(
+                backgroundColor: context.appColors.cardElevated,
+              ),
+            ),
+            Expanded(
+              child: Text(
+                home
+                    ? '$greeting, ${user.firstName ?? user.displayName}'
+                    : 'Evolve',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                  color: context.appColors.foreground,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: user.displayName,
+              onPressed: () {
+                ref.hapticMedium();
+                Navigator.push(context, ProfileScreen.route());
+              },
+              style: IconButton.styleFrom(
+                backgroundColor: context.appColors.cardElevated,
+              ),
+              icon: ClipOval(
+                child: SizedBox.square(
+                  dimension: 34,
+                  child: ProfileAvatarImage(
+                    avatarUrl: user.avatarUrl,
+                    isPrivate: private,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -270,7 +270,9 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
                 ),
                 child: TextField(
                   controller: _searchController,
-                  style: TextStyle(fontFamily: kMonospaceFontFamily, fontFamilyFallback: kMonospaceFontFallback, 
+                  style: TextStyle(
+                    fontFamily: kMonospaceFontFamily,
+                    fontFamilyFallback: kMonospaceFontFallback,
                     color: colors.foreground,
                     fontSize: 13,
                   ),
@@ -449,7 +451,6 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
             decoration: BoxDecoration(
               color: colors.card.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: colors.border.withValues(alpha: 0.3)),
             ),
             child: Icon(
               LucideIcons.fileCheck,
@@ -544,7 +545,9 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
                           const SizedBox(width: 4),
                           Text(
                             entry.levelLabel,
-                            style: TextStyle(fontFamily: kMonospaceFontFamily, fontFamilyFallback: kMonospaceFontFallback, 
+                            style: TextStyle(
+                              fontFamily: kMonospaceFontFamily,
+                              fontFamilyFallback: kMonospaceFontFallback,
                               color: levelColor,
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -556,7 +559,9 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
                     const Spacer(),
                     Text(
                       entry.formattedTimestamp,
-                      style: TextStyle(fontFamily: kMonospaceFontFamily, fontFamilyFallback: kMonospaceFontFallback, 
+                      style: TextStyle(
+                        fontFamily: kMonospaceFontFamily,
+                        fontFamilyFallback: kMonospaceFontFallback,
                         color: colors.mutedForeground.withValues(alpha: 0.6),
                         fontSize: 10,
                       ),
@@ -567,7 +572,9 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
                 // Message
                 Text(
                   entry.message,
-                  style: TextStyle(fontFamily: kMonospaceFontFamily, fontFamilyFallback: kMonospaceFontFallback, 
+                  style: TextStyle(
+                    fontFamily: kMonospaceFontFamily,
+                    fontFamilyFallback: kMonospaceFontFallback,
                     color: colors.foreground,
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
@@ -591,7 +598,9 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
                     ),
                     child: Text(
                       entry.error!,
-                      style: TextStyle(fontFamily: kMonospaceFontFamily, fontFamilyFallback: kMonospaceFontFallback, 
+                      style: TextStyle(
+                        fontFamily: kMonospaceFontFamily,
+                        fontFamilyFallback: kMonospaceFontFallback,
                         color: colors.mutedForeground,
                         fontSize: 11,
                         height: 1.4,
@@ -656,7 +665,9 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
             Expanded(
               child: Text(
                 entry.formattedTimestamp,
-                style: TextStyle(fontFamily: kMonospaceFontFamily, fontFamilyFallback: kMonospaceFontFallback, 
+                style: TextStyle(
+                  fontFamily: kMonospaceFontFamily,
+                  fontFamilyFallback: kMonospaceFontFallback,
                   color: colors.mutedForeground,
                   fontSize: 12,
                 ),
@@ -683,9 +694,7 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
                   buffer.writeln('Stack Trace:');
                   buffer.writeln(entry.stackTrace);
                 }
-                Clipboard.setData(
-                  ClipboardData(text: buffer.toString()),
-                );
+                Clipboard.setData(ClipboardData(text: buffer.toString()));
                 Navigator.pop(sheetContext);
                 showEvolveToast(
                   context,
@@ -745,7 +754,7 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
             title,
             style: TextStyle(
               fontSize: 11,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: color ?? colors.mutedForeground,
               letterSpacing: 1.2,
             ),
@@ -764,7 +773,9 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
           ),
           child: SelectableText(
             content,
-            style: TextStyle(fontFamily: kMonospaceFontFamily, fontFamilyFallback: kMonospaceFontFallback, 
+            style: TextStyle(
+              fontFamily: kMonospaceFontFamily,
+              fontFamilyFallback: kMonospaceFontFallback,
               color: isStackTrace
                   ? colors.mutedForeground.withValues(alpha: 0.8)
                   : colors.foreground,

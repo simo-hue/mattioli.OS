@@ -179,7 +179,7 @@ class _HabitCalendarWidgetState extends ConsumerState<HabitCalendarWidget> {
                       style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 22,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         color: context.appColors.foreground,
                         letterSpacing: -0.8,
                       ),
@@ -354,7 +354,6 @@ class _NavButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: context.appColors.card,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: context.appColors.border, width: 1),
         ),
         child: Icon(icon, size: 18, color: context.appColors.foreground),
       ),
@@ -506,7 +505,7 @@ class _DayCell extends StatelessWidget {
                           fontFamily: 'Inter',
                           fontSize: 8,
                           height: 1,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                           color: Theme.of(context).colorScheme.primary,
                         ),
                       ),

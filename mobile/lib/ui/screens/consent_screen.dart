@@ -233,10 +233,11 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                             Text(
                               context.t.consent.onboardingTitle,
                               textAlign: TextAlign.center,
-                              style: TextStyle(fontFamily: 'Inter', 
+                              style: TextStyle(
+                                fontFamily: 'Inter',
                                 color: context.appColors.foreground,
                                 fontSize: 24,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w600,
                                 letterSpacing: -0.5,
                               ),
                             ),
@@ -244,7 +245,8 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                             Text(
                               context.t.consent.onboardingSubtitle,
                               textAlign: TextAlign.center,
-                              style: TextStyle(fontFamily: 'Inter', 
+                              style: TextStyle(
+                                fontFamily: 'Inter',
                                 color: context.appColors.mutedForeground,
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
@@ -403,34 +405,10 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                         child: Container(
                           height: 56,
                           decoration: BoxDecoration(
-                            gradient: _acceptedTerms
-                                ? LinearGradient(
-                                    colors: [
-                                      primaryColor,
-                                      primaryColor.withValues(alpha: 0.8),
-                                    ],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  )
-                                : null,
                             color: _acceptedTerms
-                                ? null
-                                : context.appColors.card,
-                            borderRadius: BorderRadius.circular(16),
-                            border: _acceptedTerms
-                                ? null
-                                : Border.all(color: context.appColors.border),
-                            boxShadow: _acceptedTerms
-                                ? [
-                                    BoxShadow(
-                                      color: primaryColor.withValues(
-                                        alpha: 0.3,
-                                      ),
-                                      blurRadius: 12,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ]
-                                : [],
+                                ? primaryColor
+                                : context.appColors.cardElevated,
+                            borderRadius: BorderRadius.circular(28),
                           ),
                           child: Center(
                             child: _isLoading
@@ -484,14 +462,14 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.appColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             context.t.consent.uploadTitle,
-            style: TextStyle(fontFamily: 'Inter', 
+            style: TextStyle(
+              fontFamily: 'Inter',
               color: context.appColors.mutedForeground,
               fontSize: 12,
               fontWeight: FontWeight.w700,
@@ -561,7 +539,8 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                   TextSpan(text: body),
                 ],
               ),
-              style: TextStyle(fontFamily: 'Inter', 
+              style: TextStyle(
+                fontFamily: 'Inter',
                 color: context.appColors.mutedForeground,
                 fontSize: 12.5,
                 fontWeight: FontWeight.w500,
@@ -586,7 +565,6 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.appColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -607,7 +585,6 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                   decoration: BoxDecoration(
                     color: context.appColors.background,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: context.appColors.border),
                   ),
                   child: ExcludeSemantics(
                     child: Icon(
@@ -624,7 +601,8 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                     children: [
                       Text(
                         title,
-                        style: TextStyle(fontFamily: 'Inter', 
+                        style: TextStyle(
+                          fontFamily: 'Inter',
                           color: context.appColors.foreground,
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
@@ -633,7 +611,8 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                       const SizedBox(height: 4),
                       Text(
                         description,
-                        style: TextStyle(fontFamily: 'Inter', 
+                        style: TextStyle(
+                          fontFamily: 'Inter',
                           color: context.appColors.mutedForeground,
                           fontSize: 12,
                           fontWeight: FontWeight.w500,

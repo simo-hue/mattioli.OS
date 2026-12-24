@@ -50,8 +50,7 @@ class EvolveButton extends ConsumerWidget {
       EvolveButtonStyle.plain => null,
     };
     final Color foreground = switch (style) {
-      EvolveButtonStyle.filled =>
-        accent.computeLuminance() > 0.6 ? Colors.black : Colors.white,
+      EvolveButtonStyle.filled => Theme.of(context).colorScheme.onPrimary,
       EvolveButtonStyle.destructive =>
         colors.destructive.computeLuminance() > 0.6
             ? Colors.black
@@ -85,7 +84,8 @@ class EvolveButton extends ConsumerWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontFamily: 'Inter', 
+                  style: TextStyle(
+                    fontFamily: 'Inter',
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                     color: foreground,
@@ -97,7 +97,7 @@ class EvolveButton extends ConsumerWidget {
 
     final button = CupertinoButton(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(28),
       color: background,
       disabledColor: disabledColor,
       // While loading we keep `onPressed` non-null so the button stays filled

@@ -438,7 +438,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           onTap: () => _openLegalUrl(LegalUrls.privacy(_lang)),
           child: Text(
             context.t.subscription.privacyPolicy,
-            style: const TextStyle(fontFamily: 'Inter', 
+            style: const TextStyle(
+              fontFamily: 'Inter',
               fontSize: 12,
               color: Colors.amber,
               fontWeight: FontWeight.w600,
@@ -454,7 +455,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           onTap: () => _openLegalUrl(LegalUrls.appleEula),
           child: Text(
             context.t.subscription.termsEula,
-            style: const TextStyle(fontFamily: 'Inter', 
+            style: const TextStyle(
+              fontFamily: 'Inter',
               fontSize: 12,
               color: Colors.amber,
               fontWeight: FontWeight.w600,
@@ -489,7 +491,6 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           decoration: BoxDecoration(
             color: context.appColors.card,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: context.appColors.border),
           ),
           child: Column(
             children: [
@@ -512,9 +513,10 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
               Text(
                 context.t.subscription.privateTitle,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontFamily: 'Inter', 
+                style: TextStyle(
+                  fontFamily: 'Inter',
                   fontSize: 22,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: context.appColors.foreground,
                 ),
               ),
@@ -522,7 +524,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
               Text(
                 context.t.subscription.privateBody,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontFamily: 'Inter', 
+                style: TextStyle(
+                  fontFamily: 'Inter',
                   fontSize: 14,
                   height: 1.5,
                   color: context.appColors.mutedForeground,
@@ -535,7 +538,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
         Text(
           context.t.subscription.privateNote,
           textAlign: TextAlign.center,
-          style: TextStyle(fontFamily: 'Inter', 
+          style: TextStyle(
+            fontFamily: 'Inter',
             fontSize: 12,
             height: 1.5,
             color: context.appColors.mutedForeground,
@@ -660,7 +664,6 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: context.appColors.border),
       ),
       child: Column(
         children: [
@@ -680,9 +683,10 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           const SizedBox(height: 16),
           Text(
             context.t.subscription.upgradeTitle,
-            style: TextStyle(fontFamily: 'Inter', 
+            style: TextStyle(
+              fontFamily: 'Inter',
               fontSize: 22,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: context.appColors.foreground,
             ),
           ),
@@ -690,7 +694,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           Text(
             context.t.subscription.upgradeSubtitle,
             textAlign: TextAlign.center,
-            style: TextStyle(fontFamily: 'Inter', 
+            style: TextStyle(
+              fontFamily: 'Inter',
               fontSize: 14,
               color: context.appColors.mutedForeground,
             ),
@@ -706,7 +711,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
       children: [
         Text(
           context.t.subscription.featuresHeader,
-          style: TextStyle(fontFamily: 'Inter', 
+          style: TextStyle(
+            fontFamily: 'Inter',
             fontSize: 12,
             fontWeight: FontWeight.w700,
             color: context.appColors.mutedForeground,
@@ -763,7 +769,6 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           decoration: BoxDecoration(
             color: context.appColors.card,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: context.appColors.border),
           ),
           child: Icon(icon, size: 18, color: Colors.amber),
         ),
@@ -774,7 +779,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
             children: [
               Text(
                 title,
-                style: TextStyle(fontFamily: 'Inter', 
+                style: TextStyle(
+                  fontFamily: 'Inter',
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                   color: context.appColors.foreground,
@@ -783,7 +789,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
               const SizedBox(height: 2),
               Text(
                 description,
-                style: TextStyle(fontFamily: 'Inter', 
+                style: TextStyle(
+                  fontFamily: 'Inter',
                   fontSize: 12,
                   color: context.appColors.mutedForeground,
                 ),
@@ -802,7 +809,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
         children: [
           Text(
             context.t.subscription.choosePlanHeader,
-            style: TextStyle(fontFamily: 'Inter', 
+            style: TextStyle(
+              fontFamily: 'Inter',
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: context.appColors.mutedForeground,
@@ -839,7 +847,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
             const SizedBox(height: 12),
             Text(
               context.t.subscription.errors.pricesUnavailable,
-              style: TextStyle(fontFamily: 'Inter', 
+              style: TextStyle(
+                fontFamily: 'Inter',
                 fontSize: 11,
                 color: context.appColors.mutedForeground,
                 height: 1.4,
@@ -892,25 +901,14 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
               width: double.infinity,
               height: 56,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Colors.amber.shade400, Colors.amber.shade700],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.amber.withValues(alpha: 0.3),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                color: Theme.of(context).colorScheme.primary,
+                borderRadius: BorderRadius.circular(28),
               ),
               child: Center(
                 child: Text(
                   context.t.subscription.actions.activate,
-                  style: const TextStyle(
-                    color: Colors.black,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onPrimary,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
@@ -927,7 +925,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
       children: [
         Text(
           context.t.subscription.choosePlanHeader,
-          style: TextStyle(fontFamily: 'Inter', 
+          style: TextStyle(
+            fontFamily: 'Inter',
             fontSize: 12,
             fontWeight: FontWeight.w700,
             color: context.appColors.mutedForeground,
@@ -958,25 +957,14 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
             width: double.infinity,
             height: 56,
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Colors.amber.shade400, Colors.amber.shade700],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.amber.withValues(alpha: 0.3),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              color: Theme.of(context).colorScheme.primary,
+              borderRadius: BorderRadius.circular(28),
             ),
             child: Center(
               child: Text(
                 context.t.subscription.actions.activate,
-                style: const TextStyle(
-                  color: Colors.black,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onPrimary,
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
@@ -1061,7 +1049,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                         child: Text(
                           '${context.t.subscription.proName} $title',
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontFamily: 'Inter', 
+                          style: TextStyle(
+                            fontFamily: 'Inter',
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             color: context.appColors.foreground,
@@ -1073,7 +1062,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                   const SizedBox(height: 4),
                   Text(
                     subtitle,
-                    style: TextStyle(fontFamily: 'Inter', 
+                    style: TextStyle(
+                      fontFamily: 'Inter',
                       fontSize: 12,
                       color: context.appColors.mutedForeground,
                     ),
@@ -1083,9 +1073,10 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
             ),
             Text(
               priceStr,
-              style: TextStyle(fontFamily: 'Inter', 
+              style: TextStyle(
+                fontFamily: 'Inter',
                 fontSize: 16,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 color: context.appColors.foreground,
               ),
             ),
@@ -1106,7 +1097,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           label: Text(context.t.subscription.actions.restore),
           style: TextButton.styleFrom(
             foregroundColor: Colors.amber,
-            textStyle: const TextStyle(fontFamily: 'Inter', 
+            textStyle: const TextStyle(
+              fontFamily: 'Inter',
               fontSize: 13,
               fontWeight: FontWeight.w700,
             ),
@@ -1116,7 +1108,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
         Text(
           context.t.subscription.renewalDisclaimer,
           textAlign: TextAlign.center,
-          style: TextStyle(fontFamily: 'Inter', 
+          style: TextStyle(
+            fontFamily: 'Inter',
             fontSize: 11,
             color: context.appColors.mutedForeground,
             height: 1.4,
@@ -1135,7 +1128,6 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: context.appColors.border),
       ),
       child: Column(
         children: [
@@ -1155,9 +1147,10 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           const SizedBox(height: 16),
           Text(
             context.t.subscription.youArePro,
-            style: TextStyle(fontFamily: 'Inter', 
+            style: TextStyle(
+              fontFamily: 'Inter',
               fontSize: 22,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: context.appColors.foreground,
             ),
           ),
@@ -1165,7 +1158,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           Text(
             context.t.subscription.thankYou,
             textAlign: TextAlign.center,
-            style: TextStyle(fontFamily: 'Inter', 
+            style: TextStyle(
+              fontFamily: 'Inter',
               fontSize: 14,
               color: context.appColors.mutedForeground,
             ),
@@ -1219,7 +1213,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
       children: [
         Text(
           context.t.subscription.detailsHeader,
-          style: TextStyle(fontFamily: 'Inter', 
+          style: TextStyle(
+            fontFamily: 'Inter',
             fontSize: 12,
             fontWeight: FontWeight.w700,
             color: context.appColors.mutedForeground,
@@ -1232,7 +1227,6 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           decoration: BoxDecoration(
             color: context.appColors.card,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: context.appColors.border),
           ),
           child: Column(
             children: [
@@ -1316,7 +1310,6 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
             decoration: BoxDecoration(
               color: context.appColors.background,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: context.appColors.border),
             ),
             child: Center(
               child: Text(
@@ -1413,9 +1406,10 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                 Text(
                   context.t.subscription.welcomeTitle,
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontFamily: 'Inter', 
+                  style: TextStyle(
+                    fontFamily: 'Inter',
                     fontSize: 22,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                     color: context.appColors.foreground,
                     letterSpacing: -0.5,
                   ),
@@ -1424,7 +1418,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                 Text(
                   context.t.subscription.activeFullMessage,
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontFamily: 'Inter', 
+                  style: TextStyle(
+                    fontFamily: 'Inter',
                     fontSize: 14,
                     color: context.appColors.mutedForeground,
                     height: 1.5,
@@ -1444,25 +1439,14 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                     width: double.infinity,
                     height: 52,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [Colors.amber.shade400, Colors.amber.shade700],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.amber.withValues(alpha: 0.3),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
+                      color: Theme.of(context).colorScheme.primary,
+                      borderRadius: BorderRadius.circular(28),
                     ),
                     child: Center(
                       child: Text(
                         context.t.common.startYourJourney,
-                        style: const TextStyle(
-                          color: Colors.black,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onPrimary,
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                         ),
@@ -1563,7 +1547,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                         child: Text(
                           '${context.t.subscription.proName} $title',
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontFamily: 'Inter', 
+                          style: TextStyle(
+                            fontFamily: 'Inter',
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             color: context.appColors.foreground,
@@ -1575,7 +1560,8 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                   const SizedBox(height: 4),
                   Text(
                     subtitle,
-                    style: TextStyle(fontFamily: 'Inter', 
+                    style: TextStyle(
+                      fontFamily: 'Inter',
                       fontSize: 12,
                       color: context.appColors.mutedForeground,
                     ),
@@ -1590,11 +1576,12 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
             // test/paywall_plan_card_layout_test.dart.
             Text(
               priceStr ?? context.t.subscription.plans.priceUnavailable,
-              style: TextStyle(fontFamily: 'Inter', 
+              style: TextStyle(
+                fontFamily: 'Inter',
                 fontSize: priceStr == null ? 13 : 16,
                 fontWeight: priceStr == null
                     ? FontWeight.w600
-                    : FontWeight.w800,
+                    : FontWeight.w600,
                 color: priceStr == null
                     ? context.appColors.mutedForeground
                     : context.appColors.foreground,

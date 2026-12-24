@@ -225,7 +225,8 @@ class _IcloudSyncScreenState extends ConsumerState<IcloudSyncScreen> {
               Expanded(
                 child: Text(
                   context.t.icloudSync.keySplitTitle,
-                  style: TextStyle(fontFamily: 'Inter', 
+                  style: TextStyle(
+                    fontFamily: 'Inter',
                     color: context.appColors.foreground,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -237,7 +238,8 @@ class _IcloudSyncScreenState extends ConsumerState<IcloudSyncScreen> {
           const SizedBox(height: 8),
           Text(
             context.t.icloudSync.keySplitBody(count: count),
-            style: TextStyle(fontFamily: 'Inter', 
+            style: TextStyle(
+              fontFamily: 'Inter',
               color: context.appColors.mutedForeground,
               fontSize: 13,
               height: 1.4,
@@ -297,47 +299,46 @@ class _IcloudSyncScreenState extends ConsumerState<IcloudSyncScreen> {
       context: context,
       title: context.t.icloudSync.detailsTitle,
       itemsBuilder: (sheetContext) => [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: context.appColors.card,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: context.appColors.border),
-            ),
-            // Horizontal scroll: the report is a fixed-width table and wrapping
-            // it would destroy the column alignment that makes it readable.
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: SelectableText(
-                report,
-                // The report's column alignment needs fixed width. This screen
-                // reached for the device monospace directly, before the app
-                // stopped fetching fonts at all; it now shares the one stack in
-                // core/fonts.dart.
-                style: TextStyle(
-                  fontFamily: kMonospaceFontFamily,
-                  fontFamilyFallback: kMonospaceFontFallback,
-                  color: context.appColors.foreground,
-                  fontSize: 11,
-                  height: 1.5,
-                ),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: context.appColors.card,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          // Horizontal scroll: the report is a fixed-width table and wrapping
+          // it would destroy the column alignment that makes it readable.
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SelectableText(
+              report,
+              // The report's column alignment needs fixed width. This screen
+              // reached for the device monospace directly, before the app
+              // stopped fetching fonts at all; it now shares the one stack in
+              // core/fonts.dart.
+              style: TextStyle(
+                fontFamily: kMonospaceFontFamily,
+                fontFamilyFallback: kMonospaceFontFallback,
+                color: context.appColors.foreground,
+                fontSize: 11,
+                height: 1.5,
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          TextButton.icon(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: report));
-              if (!sheetContext.mounted) return;
-              Navigator.pop(sheetContext);
-              if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(context.t.icloudSync.detailsCopied)),
-              );
-            },
-            icon: const Icon(LucideIcons.copy, size: 16),
-            label: Text(context.t.icloudSync.detailsCopy),
-          ),
+        ),
+        const SizedBox(height: 16),
+        TextButton.icon(
+          onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: report));
+            if (!sheetContext.mounted) return;
+            Navigator.pop(sheetContext);
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(context.t.icloudSync.detailsCopied)),
+            );
+          },
+          icon: const Icon(LucideIcons.copy, size: 16),
+          label: Text(context.t.icloudSync.detailsCopy),
+        ),
       ],
     );
   }
@@ -448,14 +449,8 @@ class _IcloudSyncScreenState extends ConsumerState<IcloudSyncScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: context.appColors.card,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: context.appColors.border),
-            ),
+          SizedBox.square(
+            dimension: 28,
             child: Icon(
               icon,
               size: 18,
@@ -471,7 +466,8 @@ class _IcloudSyncScreenState extends ConsumerState<IcloudSyncScreen> {
               children: [
                 Text(
                   title,
-                  style: TextStyle(fontFamily: 'Inter', 
+                  style: TextStyle(
+                    fontFamily: 'Inter',
                     color: isDisabled
                         ? context.appColors.mutedForeground
                         : context.appColors.foreground,
@@ -483,7 +479,8 @@ class _IcloudSyncScreenState extends ConsumerState<IcloudSyncScreen> {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: TextStyle(fontFamily: 'Inter', 
+                    style: TextStyle(
+                      fontFamily: 'Inter',
                       color: context.appColors.mutedForeground.withValues(
                         alpha: 0.6,
                       ),
@@ -517,14 +514,8 @@ class _IcloudSyncScreenState extends ConsumerState<IcloudSyncScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: context.appColors.card,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: context.appColors.border),
-              ),
+            SizedBox.square(
+              dimension: 28,
               child: Icon(icon, size: 18, color: color),
             ),
             const SizedBox(width: 16),
@@ -534,7 +525,8 @@ class _IcloudSyncScreenState extends ConsumerState<IcloudSyncScreen> {
                 children: [
                   Text(
                     title,
-                    style: TextStyle(fontFamily: 'Inter', 
+                    style: TextStyle(
+                      fontFamily: 'Inter',
                       color: enabled
                           ? context.appColors.foreground
                           : context.appColors.mutedForeground,
@@ -546,7 +538,8 @@ class _IcloudSyncScreenState extends ConsumerState<IcloudSyncScreen> {
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: TextStyle(fontFamily: 'Inter', 
+                      style: TextStyle(
+                        fontFamily: 'Inter',
                         color: context.appColors.mutedForeground.withValues(
                           alpha: 0.6,
                         ),
@@ -575,7 +568,6 @@ class _IcloudSyncScreenState extends ConsumerState<IcloudSyncScreen> {
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: context.appColors.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -592,7 +584,8 @@ class _IcloudSyncScreenState extends ConsumerState<IcloudSyncScreen> {
               children: [
                 Text(
                   context.t.icloudSync.disclosureTitle,
-                  style: TextStyle(fontFamily: 'Inter', 
+                  style: TextStyle(
+                    fontFamily: 'Inter',
                     color: context.appColors.foreground,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -601,7 +594,8 @@ class _IcloudSyncScreenState extends ConsumerState<IcloudSyncScreen> {
                 const SizedBox(height: 4),
                 Text(
                   context.t.icloudSync.disclosureBody,
-                  style: TextStyle(fontFamily: 'Inter', 
+                  style: TextStyle(
+                    fontFamily: 'Inter',
                     color: context.appColors.mutedForeground.withValues(
                       alpha: 0.8,
                     ),

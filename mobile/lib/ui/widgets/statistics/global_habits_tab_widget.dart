@@ -404,7 +404,6 @@ class _HabitDetailCard extends ConsumerWidget {
         decoration: BoxDecoration(
           color: context.appColors.card,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: context.appColors.border, width: 1),
         ),
         child: Row(
           children: [
@@ -415,7 +414,6 @@ class _HabitDetailCard extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: context.appColors.background,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: context.appColors.border, width: 1),
               ),
               child: Center(
                 child: isPro
@@ -561,7 +559,7 @@ class _HabitDetailCard extends ConsumerWidget {
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: 14,
-            fontWeight: isBold ? FontWeight.w800 : FontWeight.w700,
+            fontWeight: isBold ? FontWeight.w600 : FontWeight.w700,
             color: isDanger
                 ? const Color(0xFFEF4444)
                 : context.appColors.foreground,

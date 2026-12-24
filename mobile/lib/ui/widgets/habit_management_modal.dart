@@ -69,7 +69,6 @@ class _LockedClassRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.muted.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: colors.border),
       ),
       child: Row(
         children: [
@@ -107,14 +106,15 @@ class _LockedClassRow extends StatelessWidget {
 }
 
 class HabitManagementModal extends ConsumerStatefulWidget {
-  const HabitManagementModal({super.key});
+  final Goal? edit;
+  const HabitManagementModal({super.key, this.edit});
 
-  static Future<void> show(BuildContext context) {
+  static Future<void> show(BuildContext context, {Goal? edit}) {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => const HabitManagementModal(),
+      builder: (context) => HabitManagementModal(edit: edit),
     );
   }
 
@@ -192,6 +192,11 @@ class _HabitManagementModalState extends ConsumerState<HabitManagementModal> {
   @override
   void initState() {
     super.initState();
+    if (widget.edit != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _onEdit(widget.edit!);
+      });
+    }
     _selectedColor = kEvolveDefaultPalette[0];
     // A fresh form has neither a target nor a rule → the Checkbox class.
     _trackingMode = HabitTrackingMode.checkbox;
@@ -1025,7 +1030,7 @@ class _HabitManagementModalState extends ConsumerState<HabitManagementModal> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: context.appColors.card.withValues(alpha: 0.5),
+                    color: context.appColors.card,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: context.appColors.border,
@@ -1179,7 +1184,6 @@ class _HabitManagementModalState extends ConsumerState<HabitManagementModal> {
                               alpha: 0.5,
                             ),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: context.appColors.border),
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1593,9 +1597,8 @@ class _HabitListItem extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       decoration: BoxDecoration(
-        color: context.appColors.card.withValues(alpha: 0.5),
+        color: context.appColors.card,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: context.appColors.border, width: 1),
       ),
       child: Row(
         children: [

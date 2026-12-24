@@ -9,11 +9,7 @@ import '../../core/theme.dart';
 import '../../core/haptics.dart';
 import '../../i18n/translations.g.dart';
 
-enum SubscriptionAlertType {
-  success,
-  warning,
-  error,
-}
+enum SubscriptionAlertType { success, warning, error }
 
 class SubscriptionAlertModal extends ConsumerWidget {
   final String title;
@@ -65,13 +61,19 @@ class SubscriptionAlertModal extends ConsumerWidget {
 
     return showDialog<void>(
       context: context,
-      barrierDismissible: type != SubscriptionAlertType.success, // Success dialog requires tapping button
+      barrierDismissible:
+          type !=
+          SubscriptionAlertType
+              .success, // Success dialog requires tapping button
       builder: (dialogContext) => BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
         child: Dialog(
           backgroundColor: Colors.transparent,
           elevation: 0,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 24,
+          ),
           child: SubscriptionAlertModal(
             title: title,
             message: message,
@@ -95,7 +97,7 @@ class SubscriptionAlertModal extends ConsumerWidget {
 
     // Custom configuration based on alert type
     final Color accentColor = switch (type) {
-      SubscriptionAlertType.success => Colors.amber,
+      SubscriptionAlertType.success => colors.success,
       SubscriptionAlertType.warning => Colors.amber,
       SubscriptionAlertType.error => colors.destructive,
     };
@@ -106,30 +108,15 @@ class SubscriptionAlertModal extends ConsumerWidget {
       SubscriptionAlertType.error => LucideIcons.triangleAlert,
     };
 
-    final Color glowColor = accentColor.withValues(alpha: 0.15);
-    final Color borderGlowColor = accentColor.withValues(alpha: 0.3);
-
     return Container(
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
         color: colors.card.withValues(alpha: 0.95),
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(
-          color: borderGlowColor,
-          width: 1.5,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: glowColor,
-            blurRadius: 30,
-            spreadRadius: 5,
-          ),
-        ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Icon Header with subtle pulse border
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
@@ -140,11 +127,7 @@ class SubscriptionAlertModal extends ConsumerWidget {
                 width: 2,
               ),
             ),
-            child: Icon(
-              icon,
-              size: 36,
-              color: accentColor,
-            ),
+            child: Icon(icon, size: 36, color: accentColor),
           ),
           const SizedBox(height: 24),
 
@@ -152,7 +135,8 @@ class SubscriptionAlertModal extends ConsumerWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: TextStyle(fontFamily: 'Inter', 
+            style: TextStyle(
+              fontFamily: 'Inter',
               fontSize: 20,
               fontWeight: FontWeight.w900,
               color: colors.foreground,
@@ -165,7 +149,8 @@ class SubscriptionAlertModal extends ConsumerWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: TextStyle(fontFamily: 'Inter', 
+            style: TextStyle(
+              fontFamily: 'Inter',
               fontSize: 14,
               color: colors.mutedForeground,
               height: 1.5,
@@ -175,7 +160,9 @@ class SubscriptionAlertModal extends ConsumerWidget {
 
           // Technical Details (for errors) — debug-only channel, see
           // [forceDetails]. The exception is still reported by the call site.
-          if ((kDebugMode || forceDetails) && details != null && details!.isNotEmpty) ...[
+          if ((kDebugMode || forceDetails) &&
+              details != null &&
+              details!.isNotEmpty) ...[
             const SizedBox(height: 20),
             Container(
               width: double.infinity,
@@ -190,7 +177,9 @@ class SubscriptionAlertModal extends ConsumerWidget {
                 child: SingleChildScrollView(
                   child: Text(
                     details!,
-                    style: TextStyle(fontFamily: kMonospaceFontFamily, fontFamilyFallback: kMonospaceFontFallback, 
+                    style: TextStyle(
+                      fontFamily: kMonospaceFontFamily,
+                      fontFamilyFallback: kMonospaceFontFallback,
                       color: colors.foreground.withValues(alpha: 0.8),
                       fontSize: 11,
                       height: 1.4,
@@ -215,22 +204,8 @@ class SubscriptionAlertModal extends ConsumerWidget {
               width: double.infinity,
               height: 50,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: type == SubscriptionAlertType.error
-                      ? [colors.destructive, colors.destructive.withValues(alpha: 0.8)]
-                      : [Colors.amber.shade400, Colors.amber.shade700],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(14),
-                boxShadow: [
-                  BoxShadow(
-                    color: (type == SubscriptionAlertType.error ? colors.destructive : Colors.amber)
-                        .withValues(alpha: 0.3),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                color: Theme.of(context).colorScheme.primary,
+                borderRadius: BorderRadius.circular(26),
               ),
               child: Center(
                 child: Text(
@@ -238,7 +213,7 @@ class SubscriptionAlertModal extends ConsumerWidget {
                       ? context.t.common.startYourJourney
                       : context.t.common.actions.gotIt,
                   style: TextStyle(
-                    color: type == SubscriptionAlertType.error ? Colors.white : Colors.black,
+                    color: Theme.of(context).colorScheme.onPrimary,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.2,

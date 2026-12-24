@@ -86,7 +86,10 @@ class PrivacySettingsScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildSectionHeader(context, context.t.privacy.accessProtectionHeader),
+            _buildSectionHeader(
+              context,
+              context.t.privacy.accessProtectionHeader,
+            ),
             _buildSettingsCard(context, [
               _buildSwitchRow(
                 context: context,
@@ -137,7 +140,10 @@ class PrivacySettingsScreen extends ConsumerWidget {
               ],
             ]),
             const SizedBox(height: 32),
-            _buildSectionHeader(context, context.t.privacy.dataManagementHeader),
+            _buildSectionHeader(
+              context,
+              context.t.privacy.dataManagementHeader,
+            ),
             _buildSettingsCard(context, [
               if (!isPrivateMode) ...[
                 _buildSwitchRow(
@@ -209,7 +215,10 @@ class PrivacySettingsScreen extends ConsumerWidget {
               ),
             ]),
             const SizedBox(height: 32),
-            _buildSectionHeader(context, context.t.privacy.systemPermissionsHeader),
+            _buildSectionHeader(
+              context,
+              context.t.privacy.systemPermissionsHeader,
+            ),
             _buildSettingsCard(context, [
               _buildActionRow(
                 context: context,
@@ -288,14 +297,8 @@ class PrivacySettingsScreen extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: context.appColors.card,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: context.appColors.border),
-              ),
+            SizedBox.square(
+              dimension: 28,
               child: Icon(icon, size: 18, color: titleColor ?? primaryColor),
             ),
             const SizedBox(width: 16),
@@ -305,7 +308,8 @@ class PrivacySettingsScreen extends ConsumerWidget {
                 children: [
                   Text(
                     title,
-                    style: TextStyle(fontFamily: 'Inter', 
+                    style: TextStyle(
+                      fontFamily: 'Inter',
                       color: titleColor ?? context.appColors.foreground,
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
@@ -315,7 +319,8 @@ class PrivacySettingsScreen extends ConsumerWidget {
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: TextStyle(fontFamily: 'Inter', 
+                      style: TextStyle(
+                        fontFamily: 'Inter',
                         color: context.appColors.mutedForeground.withValues(
                           alpha: 0.6,
                         ),
@@ -355,14 +360,8 @@ class PrivacySettingsScreen extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: context.appColors.card,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: context.appColors.border),
-            ),
+          SizedBox.square(
+            dimension: 28,
             child: Icon(
               icon,
               size: 18,
@@ -381,7 +380,8 @@ class PrivacySettingsScreen extends ConsumerWidget {
                     Flexible(
                       child: Text(
                         title,
-                        style: TextStyle(fontFamily: 'Inter', 
+                        style: TextStyle(
+                          fontFamily: 'Inter',
                           color: isDisabled
                               ? context.appColors.mutedForeground
                               : context.appColors.foreground,
@@ -407,10 +407,11 @@ class PrivacySettingsScreen extends ConsumerWidget {
                         ),
                         child: const Text(
                           'PRO',
-                          style: TextStyle(fontFamily: 'Inter', 
+                          style: TextStyle(
+                            fontFamily: 'Inter',
                             color: Colors.amber,
                             fontSize: 9,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -421,7 +422,8 @@ class PrivacySettingsScreen extends ConsumerWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: TextStyle(fontFamily: 'Inter', 
+                    style: TextStyle(
+                      fontFamily: 'Inter',
                       color: AppColors.mutedForeground.withValues(alpha: 0.6),
                       fontSize: 12,
                     ),
@@ -551,7 +553,8 @@ class PrivacySettingsScreen extends ConsumerWidget {
                     isVerified
                         ? context.t.privacy.enterNewPassword
                         : context.t.privacy.enterCurrentPassword,
-                    style: TextStyle(fontFamily: 'Inter', 
+                    style: TextStyle(
+                      fontFamily: 'Inter',
                       fontSize: 13,
                       color: context.appColors.mutedForeground,
                     ),
@@ -580,7 +583,8 @@ class PrivacySettingsScreen extends ConsumerWidget {
                     const SizedBox(height: 12),
                     Text(
                       errorMessage!,
-                      style: TextStyle(fontFamily: 'Inter', 
+                      style: TextStyle(
+                        fontFamily: 'Inter',
                         fontSize: 12,
                         color: context.appColors.destructive,
                         fontWeight: FontWeight.w500,
@@ -775,11 +779,15 @@ class PrivacySettingsScreen extends ConsumerWidget {
         // connection, a 5xx, an expired JWT — would ship a PARTIAL page set as a
         // complete backup, and a Replace restore then prunes every quantitative
         // daily number the file is missing.
-        final missingTable = e is PostgrestException &&
+        final missingTable =
+            e is PostgrestException &&
             (e.code == '42P01' || e.code == 'PGRST205');
         if (habitProgress.isEmpty && missingTable) {
           AppLogger.error(
-              '[Export] goal_progress read skipped (pre-migration?)', e, stack);
+            '[Export] goal_progress read skipped (pre-migration?)',
+            e,
+            stack,
+          );
         } else {
           rethrow;
         }
@@ -834,10 +842,7 @@ class PrivacySettingsScreen extends ConsumerWidget {
       );
 
       await SharePlus.instance.share(
-        ShareParams(
-          files: [file],
-          text: shareText,
-        ),
+        ShareParams(files: [file], text: shareText),
       );
     } catch (e, stack) {
       AppLogger.error('Error exporting data', e, stack);
@@ -865,7 +870,8 @@ class PrivacySettingsScreen extends ConsumerWidget {
       final path = result.files.single.path;
       if (path == null) return;
 
-      final isPrivateMode = ref.read(activeDataModeProvider) == AppDataMode.private;
+      final isPrivateMode =
+          ref.read(activeDataModeProvider) == AppDataMode.private;
       final privateStore = ref.read(privateLocalDatabaseProvider);
       final supabase = isPrivateMode ? null : Supabase.instance.client;
       final importService = BackupImportService(privateStore, supabase);
@@ -909,7 +915,8 @@ class PrivacySettingsScreen extends ConsumerWidget {
                 backgroundColor: context.appColors.background,
                 title: Text(
                   context.t.privacy.importPreviewTitle,
-                  style: TextStyle(fontFamily: 'Inter', 
+                  style: TextStyle(
+                    fontFamily: 'Inter',
                     color: context.appColors.foreground,
                     fontWeight: FontWeight.w600,
                   ),
@@ -919,17 +926,43 @@ class PrivacySettingsScreen extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(context.t.privacy.importPreviewHabits(count: preview.habitsCount), style: TextStyle(color: context.appColors.foreground)),
-                      Text(context.t.privacy.importPreviewLogs(count: preview.logsCount), style: TextStyle(color: context.appColors.foreground)),
-                      Text(context.t.privacy.importPreviewMacroGoals(count: preview.macroGoalsCount), style: TextStyle(color: context.appColors.foreground)),
-                      Text(context.t.privacy.importPreviewCategories(count: preview.categoriesCount), style: TextStyle(color: context.appColors.foreground)),
-                      Text(context.t.privacy.importPreviewMoods(count: preview.moodsCount), style: TextStyle(color: context.appColors.foreground)),
+                      Text(
+                        context.t.privacy.importPreviewHabits(
+                          count: preview.habitsCount,
+                        ),
+                        style: TextStyle(color: context.appColors.foreground),
+                      ),
+                      Text(
+                        context.t.privacy.importPreviewLogs(
+                          count: preview.logsCount,
+                        ),
+                        style: TextStyle(color: context.appColors.foreground),
+                      ),
+                      Text(
+                        context.t.privacy.importPreviewMacroGoals(
+                          count: preview.macroGoalsCount,
+                        ),
+                        style: TextStyle(color: context.appColors.foreground),
+                      ),
+                      Text(
+                        context.t.privacy.importPreviewCategories(
+                          count: preview.categoriesCount,
+                        ),
+                        style: TextStyle(color: context.appColors.foreground),
+                      ),
+                      Text(
+                        context.t.privacy.importPreviewMoods(
+                          count: preview.moodsCount,
+                        ),
+                        style: TextStyle(color: context.appColors.foreground),
+                      ),
                       if (preview.totalSkipped > 0)
                         Padding(
                           padding: const EdgeInsets.only(top: 12),
                           child: Text(
                             context.t.privacy.importPreviewSkipped(
-                                count: preview.totalSkipped),
+                              count: preview.totalSkipped,
+                            ),
                             style: const TextStyle(
                               color: AppColors.destructive,
                               fontSize: 12,
@@ -944,20 +977,45 @@ class PrivacySettingsScreen extends ConsumerWidget {
                       // favour of a RadioGroup ancestor holding the selection.
                       RadioGroup<bool>(
                         groupValue: replaceExisting,
-                        onChanged: (val) => setState(() => replaceExisting = val!),
+                        onChanged: (val) =>
+                            setState(() => replaceExisting = val!),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             RadioListTile<bool>(
-                              title: Text(context.t.privacy.importModeMerge, style: TextStyle(color: context.appColors.foreground)),
-                              subtitle: Text(context.t.privacy.importModeMergeDesc, style: TextStyle(color: context.appColors.mutedForeground, fontSize: 12)),
+                              title: Text(
+                                context.t.privacy.importModeMerge,
+                                style: TextStyle(
+                                  color: context.appColors.foreground,
+                                ),
+                              ),
+                              subtitle: Text(
+                                context.t.privacy.importModeMergeDesc,
+                                style: TextStyle(
+                                  color: context.appColors.mutedForeground,
+                                  fontSize: 12,
+                                ),
+                              ),
                               value: false,
-                              activeColor: Theme.of(context).colorScheme.primary,
+                              activeColor: Theme.of(
+                                context,
+                              ).colorScheme.primary,
                             ),
                             RadioListTile<bool>(
-                              title: Text(context.t.privacy.importModeReplace, style: const TextStyle(color: AppColors.destructive)),
-                              subtitle: Text(context.t.privacy.importModeReplaceDesc, style: TextStyle(color: context.appColors.mutedForeground, fontSize: 12)),
+                              title: Text(
+                                context.t.privacy.importModeReplace,
+                                style: const TextStyle(
+                                  color: AppColors.destructive,
+                                ),
+                              ),
+                              subtitle: Text(
+                                context.t.privacy.importModeReplaceDesc,
+                                style: TextStyle(
+                                  color: context.appColors.mutedForeground,
+                                  fontSize: 12,
+                                ),
+                              ),
                               value: true,
                               activeColor: AppColors.destructive,
                             ),
@@ -972,14 +1030,22 @@ class PrivacySettingsScreen extends ConsumerWidget {
                     onPressed: () => Navigator.pop(ctx, false),
                     child: Text(
                       context.t.common.actions.cancel,
-                      style: TextStyle(color: context.appColors.mutedForeground),
+                      style: TextStyle(
+                        color: context.appColors.mutedForeground,
+                      ),
                     ),
                   ),
                   FilledButton(
                     onPressed: () => Navigator.pop(ctx, true),
                     style: FilledButton.styleFrom(
                       backgroundColor: Theme.of(context).colorScheme.primary,
-                      foregroundColor: Theme.of(context).colorScheme.primary.computeLuminance() > 0.5 ? Colors.black : Colors.white,
+                      foregroundColor:
+                          Theme.of(
+                                context,
+                              ).colorScheme.primary.computeLuminance() >
+                              0.5
+                          ? Colors.black
+                          : Colors.white,
                     ),
                     child: Text(
                       context.t.privacy.importConfirm,
@@ -1008,7 +1074,9 @@ class PrivacySettingsScreen extends ConsumerWidget {
         final proceed = await showEvolveConfirm(
           context: context,
           title: context.t.privacy.importReplaceConfirmTitle,
-          message: context.t.privacy.importReplaceConfirmMessage(count: logCount),
+          message: context.t.privacy.importReplaceConfirmMessage(
+            count: logCount,
+          ),
           confirmLabel: context.t.privacy.importReplaceConfirmButton,
           isDestructive: true,
           ref: ref,
@@ -1021,47 +1089,52 @@ class PrivacySettingsScreen extends ConsumerWidget {
       // Deliberately not awaited: this is a blocking progress dialog shown while
       // the import runs underneath it, and it is popped further down. Awaiting
       // here would stall the import until the user dismissed it.
-      unawaited(showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) => Center(
-          child: Material(
-            type: MaterialType.transparency,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-              decoration: BoxDecoration(
-                color: context.appColors.background,
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const PulsingSyncAnimation(size: 140),
-                  const SizedBox(height: 24),
-                  Text(
-                    context.t.privacy.importInProgress,
-                    style: TextStyle(
-                      color: context.appColors.foreground,
-                      fontFamily: 'Inter',
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
+      unawaited(
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (ctx) => Center(
+            child: Material(
+              type: MaterialType.transparency,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 32,
+                ),
+                decoration: BoxDecoration(
+                  color: context.appColors.background,
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const PulsingSyncAnimation(size: 140),
+                    const SizedBox(height: 24),
+                    Text(
+                      context.t.privacy.importInProgress,
+                      style: TextStyle(
+                        color: context.appColors.foreground,
+                        fontFamily: 'Inter',
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    context.t.privacy.importWaitMessage,
-                    style: TextStyle(
-                      color: context.appColors.mutedForeground,
-                      fontFamily: 'Inter',
-                      fontSize: 14,
+                    const SizedBox(height: 8),
+                    Text(
+                      context.t.privacy.importWaitMessage,
+                      style: TextStyle(
+                        color: context.appColors.mutedForeground,
+                        fontFamily: 'Inter',
+                        fontSize: 14,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         ),
-      ));
+      );
 
       // 3. Execute
       final importResult = await importService.executeImport(
@@ -1103,17 +1176,63 @@ class PrivacySettingsScreen extends ConsumerWidget {
                 importResult.replaced
                     ? context.t.privacy.importSummaryReplaced
                     : context.t.privacy.importSummaryMerged,
-                style: TextStyle(fontFamily: 'Inter', 
+                style: TextStyle(
+                  fontFamily: 'Inter',
                   fontSize: 13,
                   color: context.appColors.mutedForeground,
                 ),
               ),
               const SizedBox(height: 12),
-              _buildSummaryRow(context, LucideIcons.check, _mergeRowText(context, importResult, importResult.habits, context.t.privacy.importEntityHabits)),
-              _buildSummaryRow(context, LucideIcons.history, _mergeRowText(context, importResult, importResult.logs, context.t.privacy.importEntityLogs)),
-              _buildSummaryRow(context, LucideIcons.target, _mergeRowText(context, importResult, importResult.macroGoals, context.t.privacy.importEntityMacroGoals)),
-              _buildSummaryRow(context, LucideIcons.folder, _mergeRowText(context, importResult, importResult.categories, context.t.privacy.importEntityCategories)),
-              _buildSummaryRow(context, LucideIcons.smile, _mergeRowText(context, importResult, importResult.moods, context.t.privacy.importEntityMoods)),
+              _buildSummaryRow(
+                context,
+                LucideIcons.check,
+                _mergeRowText(
+                  context,
+                  importResult,
+                  importResult.habits,
+                  context.t.privacy.importEntityHabits,
+                ),
+              ),
+              _buildSummaryRow(
+                context,
+                LucideIcons.history,
+                _mergeRowText(
+                  context,
+                  importResult,
+                  importResult.logs,
+                  context.t.privacy.importEntityLogs,
+                ),
+              ),
+              _buildSummaryRow(
+                context,
+                LucideIcons.target,
+                _mergeRowText(
+                  context,
+                  importResult,
+                  importResult.macroGoals,
+                  context.t.privacy.importEntityMacroGoals,
+                ),
+              ),
+              _buildSummaryRow(
+                context,
+                LucideIcons.folder,
+                _mergeRowText(
+                  context,
+                  importResult,
+                  importResult.categories,
+                  context.t.privacy.importEntityCategories,
+                ),
+              ),
+              _buildSummaryRow(
+                context,
+                LucideIcons.smile,
+                _mergeRowText(
+                  context,
+                  importResult,
+                  importResult.moods,
+                  context.t.privacy.importEntityMoods,
+                ),
+              ),
             ],
           ),
         );
@@ -1169,8 +1288,11 @@ class PrivacySettingsScreen extends ConsumerWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 1),
-            child: Icon(icon,
-                size: 16, color: Theme.of(context).colorScheme.primary),
+            child: Icon(
+              icon,
+              size: 16,
+              color: Theme.of(context).colorScheme.primary,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1268,8 +1390,6 @@ class PrivacySettingsScreen extends ConsumerWidget {
       ],
     );
   }
-
-  
 
   void _showConfirmationDialog({
     required BuildContext context,
@@ -1411,18 +1531,12 @@ class PrivacySettingsScreen extends ConsumerWidget {
       ref.invalidate(macroGoalCategoriesProvider);
 
       if (context.mounted) {
-        showEvolveToast(
-          context,
-          message: context.t.privacy.dataResetSuccess,
-        );
+        showEvolveToast(context, message: context.t.privacy.dataResetSuccess);
       }
     } catch (e, stack) {
       AppLogger.error('Errore durante reset dati', e, stack);
       if (context.mounted) {
-        showEvolveToast(
-          context,
-          message: context.t.privacy.errors.resetFailed,
-        );
+        showEvolveToast(context, message: context.t.privacy.errors.resetFailed);
       }
     }
   }

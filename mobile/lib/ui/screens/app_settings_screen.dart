@@ -90,7 +90,7 @@ class AppSettingsScreen extends ConsumerWidget {
                   settings.themeMode,
                   platformIsDark:
                       MediaQuery.platformBrightnessOf(context) ==
-                          Brightness.dark,
+                      Brightness.dark,
                 ),
                 onChanged: (val) {
                   final currentSettings = ref.read(settingsProvider);
@@ -317,7 +317,8 @@ class AppSettingsScreen extends ConsumerWidget {
                       Expanded(
                         child: Text(
                           context.t.ai.apiKey.accountModeNote,
-                          style: TextStyle(fontFamily: 'Inter', 
+                          style: TextStyle(
+                            fontFamily: 'Inter',
                             color: colors.mutedForeground,
                             fontSize: 13,
                             height: 1.4,
@@ -468,8 +469,7 @@ class AppSettingsScreen extends ConsumerWidget {
         context: context,
         icon: LucideIcons.creditCard,
         title: context.t.settings.legal.manageSubscription,
-        onTap: () =>
-            _openLegalUrl(context, ref, LegalUrls.manageSubscriptions),
+        onTap: () => _openLegalUrl(context, ref, LegalUrls.manageSubscriptions),
       ),
     ]);
   }
@@ -533,14 +533,8 @@ class AppSettingsScreen extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: context.appColors.card,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: context.appColors.border),
-            ),
+          SizedBox.square(
+            dimension: 28,
             child: Icon(
               icon,
               size: 18,
@@ -558,7 +552,8 @@ class AppSettingsScreen extends ConsumerWidget {
                   children: [
                     Text(
                       title,
-                      style: TextStyle(fontFamily: 'Inter', 
+                      style: TextStyle(
+                        fontFamily: 'Inter',
                         color: isDisabled
                             ? context.appColors.mutedForeground
                             : context.appColors.foreground,
@@ -582,10 +577,11 @@ class AppSettingsScreen extends ConsumerWidget {
                         ),
                         child: const Text(
                           'PRO',
-                          style: TextStyle(fontFamily: 'Inter', 
+                          style: TextStyle(
+                            fontFamily: 'Inter',
                             color: Colors.amber,
                             fontSize: 9,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -606,10 +602,11 @@ class AppSettingsScreen extends ConsumerWidget {
                         ),
                         child: Text(
                           context.t.settings.comingSoon,
-                          style: TextStyle(fontFamily: 'Inter', 
+                          style: TextStyle(
+                            fontFamily: 'Inter',
                             color: primaryColor,
                             fontSize: 9,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -619,7 +616,8 @@ class AppSettingsScreen extends ConsumerWidget {
                 if (subtitle != null)
                   Text(
                     subtitle,
-                    style: TextStyle(fontFamily: 'Inter', 
+                    style: TextStyle(
+                      fontFamily: 'Inter',
                       color: context.appColors.mutedForeground.withValues(
                         alpha: 0.7,
                       ),
@@ -651,21 +649,16 @@ class AppSettingsScreen extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: context.appColors.card,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: context.appColors.border),
-              ),
+            SizedBox.square(
+              dimension: 28,
               child: Icon(icon, size: 18, color: primaryColor),
             ),
             const SizedBox(width: 16),
             Expanded(
               child: Text(
                 title,
-                style: TextStyle(fontFamily: 'Inter', 
+                style: TextStyle(
+                  fontFamily: 'Inter',
                   color: context.appColors.foreground,
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
@@ -675,7 +668,8 @@ class AppSettingsScreen extends ConsumerWidget {
             if (trailingText != null)
               Text(
                 trailingText,
-                style: TextStyle(fontFamily: 'Inter', 
+                style: TextStyle(
+                  fontFamily: 'Inter',
                   color: context.appColors.mutedForeground,
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
@@ -782,7 +776,6 @@ class AppSettingsScreen extends ConsumerWidget {
         decoration: BoxDecoration(
           color: context.appColors.card,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          border: Border.all(color: context.appColors.border),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -812,7 +805,7 @@ class AppSettingsScreen extends ConsumerWidget {
                       settings.themeMode,
                       platformIsDark:
                           MediaQuery.platformBrightnessOf(context) ==
-                              Brightness.dark,
+                          Brightness.dark,
                     ),
                 ],
                 customLocked: !settings.isPro,
@@ -856,11 +849,12 @@ class AppSettingsScreen extends ConsumerWidget {
             // `themeMode` can be `'system'`; resolve it the shared way rather
             // than comparing to the literal `'dark'`, or the too-dark warning
             // silently stops appearing for a device following the system theme.
-            final bool isTooDark = SettingsCodec.resolveIsDark(
+            final bool isTooDark =
+                SettingsCodec.resolveIsDark(
                   themeMode,
                   platformIsDark:
                       MediaQuery.platformBrightnessOf(context) ==
-                          Brightness.dark,
+                      Brightness.dark,
                 ) &&
                 luminance < 0.15;
 
@@ -1172,7 +1166,6 @@ class _CoachConsentRow extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: colors.card,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: colors.border),
               ),
               child: Icon(
                 LucideIcons.shieldCheck,
@@ -1184,7 +1177,8 @@ class _CoachConsentRow extends ConsumerWidget {
             Expanded(
               child: Text(
                 context.t.ai.consent.rowTitle,
-                style: TextStyle(fontFamily: 'Inter', 
+                style: TextStyle(
+                  fontFamily: 'Inter',
                   color: colors.foreground,
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
@@ -1193,7 +1187,8 @@ class _CoachConsentRow extends ConsumerWidget {
             ),
             Text(
               context.t.ai.consent.statusGranted,
-              style: TextStyle(fontFamily: 'Inter', 
+              style: TextStyle(
+                fontFamily: 'Inter',
                 color: colors.mutedForeground,
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
@@ -1233,9 +1228,7 @@ class _CoachEngineRow extends ConsumerWidget {
     final value = switch (endpoint.asData?.value?.mode) {
       CoachMode.standard => context.t.ai.coachModes.standardName,
       CoachMode.byok => context.t.ai.coachModes.byokShortName,
-      null => endpoint.isLoading
-          ? null
-          : context.t.ai.coachModes.notConfigured,
+      null => endpoint.isLoading ? null : context.t.ai.coachModes.notConfigured,
     };
     if (value == null) return const SizedBox.shrink();
 
@@ -1249,7 +1242,6 @@ class _CoachEngineRow extends ConsumerWidget {
             decoration: BoxDecoration(
               color: colors.card,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: colors.border),
             ),
             child: Icon(
               LucideIcons.sparkles,
@@ -1261,7 +1253,8 @@ class _CoachEngineRow extends ConsumerWidget {
           Expanded(
             child: Text(
               context.t.ai.coachModes.activeRowTitle,
-              style: TextStyle(fontFamily: 'Inter', 
+              style: TextStyle(
+                fontFamily: 'Inter',
                 color: colors.foreground,
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
@@ -1270,7 +1263,8 @@ class _CoachEngineRow extends ConsumerWidget {
           ),
           Text(
             value,
-            style: TextStyle(fontFamily: 'Inter', 
+            style: TextStyle(
+              fontFamily: 'Inter',
               color: colors.mutedForeground,
               fontSize: 13,
               fontWeight: FontWeight.w500,
@@ -1358,7 +1352,8 @@ class _ApiKeyFormState extends ConsumerState<_ApiKeyForm> {
                     CoachMode.standard
                 ? context.t.ai.apiKey.descriptionProActive
                 : context.t.ai.apiKey.description,
-            style: TextStyle(fontFamily: 'Inter', 
+            style: TextStyle(
+              fontFamily: 'Inter',
               fontSize: 13,
               height: 1.45,
               color: colors.mutedForeground,
@@ -1370,7 +1365,11 @@ class _ApiKeyFormState extends ConsumerState<_ApiKeyForm> {
             obscureText: true,
             autocorrect: false,
             enableSuggestions: false,
-            style: TextStyle(fontFamily: 'Inter', fontSize: 15, color: colors.foreground),
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 15,
+              color: colors.foreground,
+            ),
             decoration: InputDecoration(
               labelText: context.t.ai.apiKey.fieldLabel,
               hintText: context.t.ai.apiKey.hint,
@@ -1381,7 +1380,8 @@ class _ApiKeyFormState extends ConsumerState<_ApiKeyForm> {
             const SizedBox(height: 10),
             Text(
               context.t.ai.apiKey.saveFailed,
-              style: TextStyle(fontFamily: 'Inter', 
+              style: TextStyle(
+                fontFamily: 'Inter',
                 fontSize: 12.5,
                 color: Theme.of(context).colorScheme.error,
                 fontWeight: FontWeight.w600,
@@ -1403,7 +1403,8 @@ class _ApiKeyFormState extends ConsumerState<_ApiKeyForm> {
                 onPressed: _remove,
                 child: Text(
                   context.t.ai.apiKey.remove,
-                  style: TextStyle(fontFamily: 'Inter', 
+                  style: TextStyle(
+                    fontFamily: 'Inter',
                     fontSize: 13,
                     color: Theme.of(context).colorScheme.error,
                   ),
@@ -1447,7 +1448,7 @@ class _ValidationDialog extends StatelessWidget {
             style: TextStyle(
               color: context.appColors.foreground,
               fontSize: 22,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 12),
@@ -1487,7 +1488,7 @@ class _ValidationDialog extends StatelessWidget {
                     color: testColor.computeLuminance() > 0.5
                         ? Colors.black
                         : Colors.white,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: 1,
                   ),
                 ),
@@ -1660,7 +1661,7 @@ class _LanguageTransitionState extends State<_LanguageTransition>
                           ? Colors.black
                           : Colors.white,
                       fontSize: 24,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                       letterSpacing: 2,
                     ),
                   ),

@@ -142,9 +142,7 @@ void main() {
       ..setWeek(2);
     await tester.pumpAndSettle();
 
-    // Only the empty state is under test here; the plan-picker Row at the top
-    // of the screen has a pre-existing HORIZONTAL overflow at these scales that
-    // predates the date-range change and is out of scope.
+    FlutterError.onError = previousOnError;
     return reported.where((e) => e.contains('bottom')).toList();
   }
 
@@ -182,7 +180,10 @@ void main() {
   /// assertion alone cannot do that — reverting the fix wedges the harness
   /// rather than reporting a clean failure.
   ScrollPosition emptyStateScroll(WidgetTester tester) {
-    final view = find.byType(SingleChildScrollView);
+    // The horizon tabs also scroll, on the horizontal axis.
+    final view = find.byWidgetPredicate(
+      (w) => w is SingleChildScrollView && w.scrollDirection == Axis.vertical,
+    );
     expect(
       view,
       findsOneWidget,

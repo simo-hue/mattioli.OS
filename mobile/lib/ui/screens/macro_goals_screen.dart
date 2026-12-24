@@ -19,8 +19,6 @@ import '../widgets/macro_goals/macro_goals_stats_view.dart';
 import '../../core/haptics.dart';
 import '../../providers/tutorial_provider.dart';
 import '../../i18n/translations.g.dart';
-import '../kit/evolve_segmented_control.dart';
-import '../kit/evolve_sheet.dart';
 
 class MacroGoalsScreen extends ConsumerStatefulWidget {
   final bool isActive;
@@ -58,10 +56,7 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
   final GlobalKey _goalsListKey = GlobalKey();
   final GlobalKey _performanceToggleKey = GlobalKey();
   final GlobalKey _tutorialCheckboxKey = GlobalKey();
-  final GlobalKey _tutorialCategoryKey = GlobalKey();
-  final GlobalKey _tutorialRescheduleKey = GlobalKey();
-  final GlobalKey _tutorialEditKey = GlobalKey();
-  final GlobalKey _tutorialDeleteKey = GlobalKey();
+  final GlobalKey _tutorialActionsKey = GlobalKey();
 
   @override
   void initState() {
@@ -79,7 +74,7 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
     final delta = index - _currentPageIndex;
     if (delta == 0) return;
     _currentPageIndex = index;
-    
+
     _isInternalChange = true;
     final notifier = ref.read(macroGoalsViewProvider.notifier);
     if (delta > 0) {
@@ -91,7 +86,7 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
         notifier.prevPeriod();
       }
     }
-    
+
     Future.microtask(() {
       if (mounted) _isInternalChange = false;
     });
@@ -283,9 +278,10 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
                         elevation: 0,
                       ),
                       child: Text(
-                        nextButtonLabel ?? (isLast
-                                  ? context.t.tutorial.finish
-                                  : context.t.tutorial.next),
+                        nextButtonLabel ??
+                            (isLast
+                                ? context.t.tutorial.finish
+                                : context.t.tutorial.next),
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
@@ -317,22 +313,22 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
         description: context.t.tutorial.markGoalDesc,
       ),
       _GoalsTutorialStep(
-        targetKey: _tutorialCategoryKey,
+        targetKey: _tutorialActionsKey,
         title: context.t.tutorial.category,
         description: context.t.tutorial.assignCategoryDesc,
       ),
       _GoalsTutorialStep(
-        targetKey: _tutorialRescheduleKey,
+        targetKey: _tutorialActionsKey,
         title: context.t.tutorial.reschedule,
         description: context.t.tutorial.rescheduleGoalDesc,
       ),
       _GoalsTutorialStep(
-        targetKey: _tutorialEditKey,
+        targetKey: _tutorialActionsKey,
         title: context.t.tutorial.edit,
         description: context.t.tutorial.editGoalDesc,
       ),
       _GoalsTutorialStep(
-        targetKey: _tutorialDeleteKey,
+        targetKey: _tutorialActionsKey,
         title: context.t.tutorial.delete,
         description: context.t.tutorial.deleteGoalDesc,
       ),
@@ -531,12 +527,13 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
   Widget build(BuildContext context) {
     super.build(context);
     final viewState = ref.watch(macroGoalsViewProvider);
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     final primaryColor = Theme.of(context).colorScheme.primary;
 
     // Force re-compute on state change
     ref.watch(macroGoalsProvider);
-    final categories = ref.watch(macroGoalCategoriesProvider).value ??
-        const <GoalCategory>[];
+    final categories =
+        ref.watch(macroGoalCategoriesProvider).value ?? const <GoalCategory>[];
 
     _anchorState ??= viewState;
     ref.listen(macroGoalsViewProvider, (prev, next) {
@@ -575,7 +572,8 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // ── Unified Native Header ─────────────────────────────────────
-                  _buildUnifiedHeader(context, ref, viewState, primaryColor),
+                  if (!typing || _showStats)
+                    _buildUnifiedHeader(context, ref, viewState, primaryColor),
 
                   if (_showStats)
                     const Expanded(child: MacroGoalsStatsView())
@@ -583,7 +581,7 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
                     // ── Native Period Navigator Stepper ───────────────────────────
                     _buildPeriodNavigator(context, ref, viewState),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 4),
 
                     // ── Goals list ────────────────────────────────────────────────
                     Expanded(
@@ -594,8 +592,13 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
                             ? const NeverScrollableScrollPhysics()
                             : const ClampingScrollPhysics(),
                         itemBuilder: (context, index) {
-                          final stateForIndex = _getStateForIndex(_anchorState!, index);
-                          final goalsForIndex = ref.read(macroGoalsProvider.notifier).getFilteredGoals(
+                          final stateForIndex = _getStateForIndex(
+                            _anchorState!,
+                            index,
+                          );
+                          final goalsForIndex = ref
+                              .read(macroGoalsProvider.notifier)
+                              .getFilteredGoals(
                                 type: stateForIndex.selectedType,
                                 year: stateForIndex.selectedYear,
                                 quarter: stateForIndex.selectedQuarter,
@@ -603,10 +606,12 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
                                 weekNumber: stateForIndex.selectedWeek,
                                 categories: categories,
                               );
-                              
+
                           final isCurrentPage = index == _currentPageIndex;
-                          final List<MacroGoal> pageGoals = List.from(goalsForIndex);
-                          
+                          final List<MacroGoal> pageGoals = List.from(
+                            goalsForIndex,
+                          );
+
                           if (isGoalsTutorialPending && isCurrentPage) {
                             pageGoals.insert(
                               0,
@@ -631,7 +636,8 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
                               if (_pageController.position.haveDimensions) {
                                 pageOffset = _pageController.page! - index;
                               } else {
-                                pageOffset = (_currentPageIndex - index).toDouble();
+                                pageOffset = (_currentPageIndex - index)
+                                    .toDouble();
                               }
 
                               final absOffset = pageOffset.abs();
@@ -639,8 +645,11 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
                               // Premium Parallax & Scale Effect (matching home page)
                               final double scale =
                                   1.0 - (absOffset * 0.05).clamp(0.0, 0.05);
-                              final double opacity = (1.0 - absOffset).clamp(0.0, 1.0);
-                              
+                              final double opacity = (1.0 - absOffset).clamp(
+                                0.0,
+                                1.0,
+                              );
+
                               final double translation = pageOffset * 60;
 
                               return Transform.scale(
@@ -660,12 +669,15 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
                               ),
                               goals: pageGoals,
                               viewState: stateForIndex,
-                              emptyStateKey: isCurrentPage ? _goalsListKey : null,
-                              tutorialCheckboxKey: isCurrentPage ? _tutorialCheckboxKey : null,
-                              tutorialCategoryKey: isCurrentPage ? _tutorialCategoryKey : null,
-                              tutorialRescheduleKey: isCurrentPage ? _tutorialRescheduleKey : null,
-                              tutorialEditKey: isCurrentPage ? _tutorialEditKey : null,
-                              tutorialDeleteKey: isCurrentPage ? _tutorialDeleteKey : null,
+                              emptyStateKey: isCurrentPage
+                                  ? _goalsListKey
+                                  : null,
+                              tutorialCheckboxKey: isCurrentPage
+                                  ? _tutorialCheckboxKey
+                                  : null,
+                              tutorialActionsKey: isCurrentPage
+                                  ? _tutorialActionsKey
+                                  : null,
                             ),
                           );
                         },
@@ -695,126 +707,131 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
     MacroGoalsViewState vs,
     Color primaryColor,
   ) {
+    const types = [
+      GoalType.weekly,
+      GoalType.monthly,
+      GoalType.quarterly,
+      GoalType.annual,
+      GoalType.lifetime,
+    ];
+    final compact =
+        MediaQuery.sizeOf(context).width < 365 ||
+        MediaQuery.textScalerOf(context).scale(14) > 18;
+    final label = _showStats
+        ? context.t.macroGoals.myGoals
+        : context.t.macroGoals.performanceAnalysis;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                context.t.common.goals,
-                style: TextStyle(fontFamily: 'Inter', 
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  color: context.appColors.foreground,
-                  letterSpacing: -1,
+              Expanded(
+                child: Text(
+                  context.t.common.goals,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.headlineLarge,
                 ),
               ),
-              if (!_showStats) _buildTypePicker(context, ref, vs, primaryColor),
+              if (compact)
+                IconButton(
+                  key: _performanceToggleKey,
+                  tooltip: label,
+                  style: IconButton.styleFrom(
+                    backgroundColor: context.appColors.cardElevated,
+                  ),
+                  icon: Icon(
+                    _showStats
+                        ? LucideIcons.listTodo
+                        : LucideIcons.chartNoAxesCombined,
+                    size: 19,
+                  ),
+                  onPressed: () {
+                    ref.hapticSelection();
+                    setState(() => _showStats = !_showStats);
+                  },
+                )
+              else
+                Tooltip(
+                  message: label,
+                  child: TextButton.icon(
+                    key: _performanceToggleKey,
+                    style: TextButton.styleFrom(
+                      backgroundColor: context.appColors.cardElevated,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                    ),
+                    onPressed: () {
+                      ref.hapticSelection();
+                      setState(() => _showStats = !_showStats);
+                    },
+                    icon: Icon(
+                      _showStats
+                          ? LucideIcons.listTodo
+                          : LucideIcons.chartNoAxesCombined,
+                      size: 17,
+                    ),
+                    label: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+                      ),
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
-          const SizedBox(height: 16),
-          Container(key: _performanceToggleKey, child: _buildModeToggle()),
+          if (!_showStats)
+            DefaultTabController(
+              key: ValueKey(vs.selectedType),
+              length: types.length,
+              initialIndex: types.indexOf(vs.selectedType),
+              child: TabBar(
+                key: _planSelectorKey,
+                tabAlignment: TabAlignment.start,
+                isScrollable: true,
+                dividerColor: Colors.transparent,
+                indicatorColor: primaryColor,
+                labelColor: primaryColor,
+                unselectedLabelColor: context.appColors.mutedForeground,
+                labelPadding: EdgeInsets.symmetric(
+                  horizontal: compact ? 7 : 10,
+                ),
+                labelStyle: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+                onTap: (i) {
+                  if (vs.selectedType == types[i]) return;
+                  ref.hapticSelection();
+                  ref.read(macroGoalsViewProvider.notifier).setType(types[i]);
+                },
+                tabs: [
+                  for (final type in types)
+                    Tab(text: _goalTypeLabel(context, type)),
+                ],
+              ),
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildTypePicker(
-    BuildContext context,
-    WidgetRef ref,
-    MacroGoalsViewState vs,
-    Color primaryColor,
-  ) {
-    final typeLabel = _goalTypeLabel(context, vs.selectedType);
-
-    return GestureDetector(
-      onTap: () {
-        ref.hapticLight();
-        _showTypePicker(context, ref, vs, primaryColor);
-      },
-      child: Container(
-        key: _planSelectorKey,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: context.appColors.card.withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: context.appColors.border),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(LucideIcons.target, size: 12, color: primaryColor),
-            const SizedBox(width: 6),
-            Text(
-              typeLabel,
-              style: TextStyle(fontFamily: 'Inter', 
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: context.appColors.foreground,
-              ),
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              LucideIcons.chevronDown,
-              size: 12,
-              color: context.appColors.mutedForeground,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildModeToggle() {
-    return EvolveSegmentedControl<bool>(
-      groupValue: _showStats,
-      segments: {
-        false: context.t.macroGoals.myGoals,
-        true: context.t.macroGoals.performanceAnalysis,
-      },
-      onValueChanged: (stats) => setState(() => _showStats = stats),
-    );
-  }
-
-  void _showTypePicker(
-    BuildContext context,
-    WidgetRef ref,
-    MacroGoalsViewState vs,
-    Color primaryColor,
-  ) {
-    final types = [
-      (t: GoalType.lifetime, i: LucideIcons.infinity),
-      (t: GoalType.annual, i: LucideIcons.calendar),
-      (t: GoalType.quarterly, i: LucideIcons.calendarRange),
-      (t: GoalType.monthly, i: LucideIcons.calendarDays),
-      (t: GoalType.weekly, i: LucideIcons.clock),
-    ];
-
-    showEvolveSheet<void>(
+  Future<void> _pickDate(DateTime initial) async {
+    final date = await showDatePicker(
       context: context,
-      title: context.t.macroGoals.planningTypeHeader,
-      itemsBuilder: (sheetContext) => [
-        EvolveListSection(
-          children: types.map((type) {
-            return EvolveListRow(
-              leading: EvolveIconTile(
-                icon: type.i,
-                tint: context.appColors.mutedForeground,
-              ),
-              title: _goalTypeLabel(context, type.t),
-              selected: type.t == vs.selectedType,
-              onTap: () {
-                ref.read(macroGoalsViewProvider.notifier).setType(type.t);
-                Navigator.pop(sheetContext);
-              },
-            );
-          }).toList(),
-        ),
-      ],
+      initialDate: initial,
+      firstDate: DateTime(math.min(initial.year, 1900)),
+      lastDate: DateTime(math.max(initial.year, 2200), 12, 31),
     );
+    if (date != null && mounted) {
+      ref.read(macroGoalsViewProvider.notifier).jumpToDate(date);
+    }
   }
 
   Widget _buildPeriodNavigator(
@@ -827,7 +844,8 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
         child: Text(
           context.t.macroGoals.lifetimeGoalsDescription,
-          style: TextStyle(fontFamily: 'Inter', 
+          style: TextStyle(
+            fontFamily: 'Inter',
             fontSize: 14,
             color: context.appColors.mutedForeground,
           ),
@@ -836,7 +854,7 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
     }
 
     String periodTitle = '';
-    Color highlightColor = context.appColors.foreground;
+    final highlightColor = context.appColors.foreground;
 
     switch (vs.selectedType) {
       case GoalType.annual:
@@ -844,7 +862,6 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
         break;
       case GoalType.quarterly:
         periodTitle = 'Q${vs.selectedQuarter} ${vs.selectedYear}';
-        highlightColor = const Color(0xFFFBBF24); // amber
         break;
       case GoalType.monthly:
         periodTitle = _capitalizeFirst(
@@ -852,18 +869,27 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
             LocaleSettings.currentLocale.languageCode,
           ).format(DateTime(vs.selectedYear, vs.selectedMonth)),
         );
-        highlightColor = const Color(0xFF60A5FA); // blue
         break;
       case GoalType.weekly:
         // "Week 2" — the week's exact days are spelled out on the line below,
         // by [_periodRangeLabel], instead of standing in for the title.
-        periodTitle = '${context.t.common.calendarView.week} ${vs.selectedWeek}';
-        highlightColor = const Color(0xFFA78BFA); // purple
+        periodTitle =
+            '${context.t.common.calendarView.week} ${vs.selectedWeek}';
         break;
       case GoalType.lifetime:
         break;
     }
 
+    final range = macroGoalPeriodRange(
+      type: vs.selectedType.name,
+      year: vs.selectedYear,
+      quarter: vs.selectedQuarter,
+      month: vs.selectedMonth,
+      week: vs.selectedWeek,
+    )!;
+    final now = DateTime.now();
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final current = !today.isBefore(range.start) && !today.isAfter(range.end);
     final rangeLabel = _periodRangeLabel(vs);
 
     return Padding(
@@ -897,39 +923,73 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
           // shouts and crowds the chevrons on a small iPhone, and the range is
           // supporting detail for the title, not a second headline.
           Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  periodTitle,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontFamily: 'Inter',
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: highlightColor,
-                    letterSpacing: -0.2,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => _pickDate(
+                current
+                    ? now
+                    : DateTime(
+                        range.start.year,
+                        range.start.month,
+                        range.start.day,
+                      ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          periodTitle,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: highlightColor,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        LucideIcons.chevronDown,
+                        size: 14,
+                        color: context.appColors.mutedForeground,
+                      ),
+                    ],
                   ),
-                ),
-                if (rangeLabel != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    rangeLabel,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontFamily: 'Inter',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: context.appColors.mutedForeground,
+                  if (rangeLabel != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      rangeLabel,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: context.appColors.mutedForeground,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
-
+          if (!current)
+            IconButton(
+              tooltip: MaterialLocalizations.of(context).currentDateLabel,
+              onPressed: () => ref
+                  .read(macroGoalsViewProvider.notifier)
+                  .jumpToDate(DateTime.now()),
+              icon: const Icon(LucideIcons.calendarCheck, size: 19),
+            ),
           // Next Button
           GestureDetector(
             onTap: _goToNextPeriod,
@@ -958,15 +1018,15 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
   String _goalTypeLabel(BuildContext context, GoalType type) {
     switch (type) {
       case GoalType.lifetime:
-        return context.t.macroGoals.types.lifetime;
+        return context.t.common.calendarView.life;
       case GoalType.annual:
-        return context.t.macroGoals.types.annual;
+        return context.t.common.calendarView.year;
       case GoalType.quarterly:
         return context.t.macroGoals.types.quarterly;
       case GoalType.monthly:
-        return context.t.macroGoals.types.monthly;
+        return context.t.common.calendarView.month;
       case GoalType.weekly:
-        return context.t.macroGoals.types.weekly;
+        return context.t.common.calendarView.week;
     }
   }
 
@@ -1069,10 +1129,7 @@ class _GoalsList extends ConsumerWidget {
   final MacroGoalsViewState viewState;
   final GlobalKey? emptyStateKey;
   final GlobalKey? tutorialCheckboxKey;
-  final GlobalKey? tutorialCategoryKey;
-  final GlobalKey? tutorialRescheduleKey;
-  final GlobalKey? tutorialEditKey;
-  final GlobalKey? tutorialDeleteKey;
+  final GlobalKey? tutorialActionsKey;
 
   const _GoalsList({
     super.key,
@@ -1080,10 +1137,7 @@ class _GoalsList extends ConsumerWidget {
     required this.viewState,
     this.emptyStateKey,
     this.tutorialCheckboxKey,
-    this.tutorialCategoryKey,
-    this.tutorialRescheduleKey,
-    this.tutorialEditKey,
-    this.tutorialDeleteKey,
+    this.tutorialActionsKey,
   });
 
   @override
@@ -1112,15 +1166,16 @@ class _GoalsList extends ConsumerWidget {
                     children: [
                       Icon(
                         LucideIcons.target,
-                        color: context.appColors.border,
+                        color: context.appColors.mutedForeground,
                         size: 40,
                       ),
                       const SizedBox(height: 16),
                       Text(
                         context.t.macroGoals.emptyGoalsTitle,
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontFamily: 'Inter',
-                          fontSize: 15,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 20,
                           fontWeight: FontWeight.w500,
                           color: context.appColors.foreground,
                         ),
@@ -1129,8 +1184,9 @@ class _GoalsList extends ConsumerWidget {
                       Text(
                         context.t.macroGoals.emptyGoalsSubtitle,
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontFamily: 'Inter',
-                          fontSize: 13,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 16,
                           color: context.appColors.mutedForeground,
                           height: 1.4,
                         ),
@@ -1174,10 +1230,7 @@ class _GoalsList extends ConsumerWidget {
             key: ValueKey(goal.id),
             goal: goal,
             checkboxKey: tutorialCheckboxKey,
-            categoryKey: tutorialCategoryKey,
-            rescheduleKey: tutorialRescheduleKey,
-            editKey: tutorialEditKey,
-            deleteKey: tutorialDeleteKey,
+            actionsKey: tutorialActionsKey,
           );
         }
         return GoalItemWidget(key: ValueKey(goal.id), goal: goal);
@@ -1189,31 +1242,28 @@ class _GoalsList extends ConsumerWidget {
     final label = status == GoalStatus.completed
         ? context.t.macroGoals.completed
         : context.t.macroGoals.failed;
-    final color = status == GoalStatus.completed
-        ? const Color(0xFF10B981).withValues(alpha: 0.7)
-        : context.appColors.destructive.withValues(alpha: 0.7);
-
+    final count = goals.where((goal) => goal.status == status).length;
     return Padding(
       key: key,
-      padding: const EdgeInsets.only(top: 24, bottom: 12),
+      padding: const EdgeInsets.fromLTRB(6, 18, 6, 6),
       child: Row(
         children: [
           Expanded(
-            child: Container(height: 1, color: color.withValues(alpha: 0.2)),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            label,
-            style: TextStyle(fontFamily: 'Inter', 
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: color,
-              letterSpacing: 1.5,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: context.appColors.mutedForeground,
+              ),
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Container(height: 1, color: color.withValues(alpha: 0.2)),
+          Text(
+            '$count',
+            style: TextStyle(
+              fontSize: 13,
+              color: context.appColors.mutedForeground,
+            ),
           ),
         ],
       ),

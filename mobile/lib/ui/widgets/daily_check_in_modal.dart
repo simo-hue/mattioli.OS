@@ -108,7 +108,6 @@ class _DailyCheckInModalState extends ConsumerState<DailyCheckInModal> {
             decoration: BoxDecoration(
               color: context.appColors.cardElevated,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: context.appColors.border, width: 1),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

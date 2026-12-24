@@ -122,7 +122,7 @@ class _GlobalMoodTabWidgetState extends ConsumerState<GlobalMoodTabWidget> {
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: 20,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             color: context.appColors.foreground,
           ),
         ),
@@ -446,7 +446,6 @@ class _MoodSensitiveSection extends StatelessWidget {
         decoration: BoxDecoration(
           color: context.appColors.card,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: context.appColors.border),
         ),
         child: Row(
           children: [
@@ -603,7 +602,6 @@ class _ResilientHabitsSection extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.appColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -637,7 +635,7 @@ class _ResilientHabitsSection extends StatelessWidget {
             style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 24,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               color: color,
             ),
           ),
@@ -673,7 +671,6 @@ class _CorrelazioneMoodSection extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: context.appColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -813,7 +810,7 @@ class _MoodStatMini extends StatelessWidget {
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: small ? 7 : 8,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             color: context.appColors.mutedForeground,
             letterSpacing: 0.5,
           ),
@@ -832,7 +829,7 @@ class _MoodStatMini extends StatelessWidget {
               style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: small ? 12 : 14,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
                 color: context.appColors.foreground,
               ),
             ),

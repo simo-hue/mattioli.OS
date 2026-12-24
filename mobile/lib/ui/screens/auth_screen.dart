@@ -118,10 +118,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
   Future<void> _handleForgotPassword() async {
     final email = _emailController.text.trim();
     if (email.isEmpty || !email.contains('@')) {
-      showEvolveToast(
-        context,
-        message: context.t.auth.resetPasswordPrompt,
-      );
+      showEvolveToast(context, message: context.t.auth.resetPasswordPrompt);
       return;
     }
     ref.hapticLight();
@@ -239,10 +236,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                             SizedBox(height: isCompact ? 6 : 16),
                             Text(
                               'EVOLVE',
-                              style: TextStyle(fontFamily: 'Inter', 
+                              style: TextStyle(
+                                fontFamily: 'Inter',
                                 color: context.appColors.foreground,
                                 fontSize: titleSize,
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w700,
                                 letterSpacing: 2.0,
                               ),
                             ),
@@ -251,7 +249,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                               Text(
                                 context.t.auth.loginMotto,
                                 textAlign: TextAlign.center,
-                                style: TextStyle(fontFamily: kSerifFontFamily, fontFamilyFallback: kSerifFontFallback, 
+                                style: TextStyle(
+                                  fontFamily: kSerifFontFamily,
+                                  fontFamilyFallback: kSerifFontFallback,
                                   color: context.appColors.mutedForeground
                                       .withValues(alpha: 0.9),
                                   fontSize: isCompact ? 15 : 17,
@@ -264,7 +264,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                               Text(
                                 context.t.auth.tagline,
                                 textAlign: TextAlign.center,
-                                style: TextStyle(fontFamily: 'Inter', 
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
                                   color: context.appColors.mutedForeground,
                                   fontSize: mottoSize,
                                   fontWeight: FontWeight.w500,
@@ -398,11 +399,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                               ),
                               child: Text(
                                 context.t.auth.or,
-                                style: TextStyle(fontFamily: 'Inter', 
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
                                   color: context.appColors.mutedForeground
                                       .withValues(alpha: 0.5),
                                   fontSize: 10,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w600,
                                   letterSpacing: 1.5,
                                 ),
                               ),
@@ -518,7 +520,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             TextButton(
-                              onPressed: () => _openUrl(LegalUrls.privacy(_lang)),
+                              onPressed: () =>
+                                  _openUrl(LegalUrls.privacy(_lang)),
                               style: TextButton.styleFrom(
                                 padding: EdgeInsets.symmetric(
                                   horizontal: isCompact ? 4 : 8,
@@ -602,7 +605,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: context.appColors.card.withValues(alpha: 0.4),
+        color: context.appColors.card,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: context.appColors.border.withValues(alpha: 0.5),
@@ -647,19 +650,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
         width: double.infinity,
         height: isCompact ? 46 : 52,
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [primaryColor, primaryColor.withValues(alpha: 0.8)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: primaryColor.withValues(alpha: 0.3),
-              blurRadius: 15,
-              offset: const Offset(0, 5),
-            ),
-          ],
+          color: primaryColor,
+          borderRadius: BorderRadius.circular(28),
         ),
         child: Center(
           child: isLoading
@@ -710,7 +702,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
         decoration: BoxDecoration(
           color: context.appColors.card,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: context.appColors.border),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -724,7 +715,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
             ],
             Text(
               label,
-              style: TextStyle(fontFamily: 'Inter', 
+              style: TextStyle(
+                fontFamily: 'Inter',
                 color: context.appColors.foreground,
                 fontSize: 15,
                 fontWeight: FontWeight.w600,

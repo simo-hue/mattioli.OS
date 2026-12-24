@@ -19,24 +19,19 @@ import 'macro_target_field.dart';
 import '../pro_features_modal.dart';
 import '../../../i18n/translations.g.dart';
 import '../../kit/evolve_dialog.dart';
+import '../../kit/row_actions.dart';
 import '../../kit/evolve_sheet.dart';
 
 class GoalItemWidget extends ConsumerStatefulWidget {
   final MacroGoal goal;
   final GlobalKey? checkboxKey;
-  final GlobalKey? categoryKey;
-  final GlobalKey? rescheduleKey;
-  final GlobalKey? editKey;
-  final GlobalKey? deleteKey;
+  final GlobalKey? actionsKey;
 
   const GoalItemWidget({
     super.key,
     required this.goal,
     this.checkboxKey,
-    this.categoryKey,
-    this.rescheduleKey,
-    this.editKey,
-    this.deleteKey,
+    this.actionsKey,
   });
 
   @override
@@ -141,8 +136,8 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
     MacroTargetDraft? draft = widget.goal.hasNumericTarget
         ? MacroTargetDraft(
             amount: widget.goal.targetAmount!,
-            unit: TargetUnit.fromWire(widget.goal.targetUnit) ??
-                TargetUnit.count,
+            unit:
+                TargetUnit.fromWire(widget.goal.targetUnit) ?? TargetUnit.count,
             linkedGoalId: widget.goal.linkedGoalId,
           )
         : null;
@@ -202,7 +197,8 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
                 child: TextField(
                   controller: ctrl,
                   autofocus: true,
-                  style: TextStyle(fontFamily: 'Inter', 
+                  style: TextStyle(
+                    fontFamily: 'Inter',
                     fontSize: 15,
                     color: context.appColors.foreground,
                   ),
@@ -213,7 +209,8 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
                     ),
                     border: InputBorder.none,
                     hintText: context.t.macroGoals.goalTitle,
-                    hintStyle: TextStyle(fontFamily: 'Inter', 
+                    hintStyle: TextStyle(
+                      fontFamily: 'Inter',
                       fontSize: 15,
                       color: context.appColors.mutedForeground,
                     ),
@@ -295,13 +292,14 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
     );
     if (progress == null) return const SizedBox.shrink();
 
-    final unitShort =
-        progress.unit == null ? '' : targetUnitShortLabel(t, progress.unit!);
+    final unitShort = progress.unit == null
+        ? ''
+        : targetUnitShortLabel(t, progress.unit!);
     final label = unitShort.isEmpty
         ? '${formatTargetAmount(progress.amount)} / '
-            '${formatTargetAmount(progress.target)}'
+              '${formatTargetAmount(progress.target)}'
         : '${formatTargetAmount(progress.amount)} / '
-            '${formatTargetAmount(progress.target)} $unitShort';
+              '${formatTargetAmount(progress.target)} $unitShort';
     final barColor = progress.isComplete
         ? const Color(0xFF10B981)
         : (catColor ?? Theme.of(context).colorScheme.primary);
@@ -326,7 +324,8 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
             children: [
               Text(
                 label,
-                style: TextStyle(fontFamily: 'Inter', 
+                style: TextStyle(
+                  fontFamily: 'Inter',
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   color: colors.mutedForeground,
@@ -335,7 +334,8 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
               if (progress.isComplete)
                 Text(
                   t.macroTargets.reached,
-                  style: const TextStyle(fontFamily: 'Inter', 
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF10B981),
@@ -370,26 +370,6 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
     final isFailed = status == GoalStatus.failed;
     final isActive = status == GoalStatus.active;
 
-    // ── Card colors based on status / category ─────────────────────────────
-    Color borderColor;
-    Color bgColor;
-
-    if (isCompleted) {
-      borderColor = const Color(0xFF10B981).withValues(alpha: 0.15);
-      bgColor = const Color(0xFF10B981).withValues(alpha: 0.05);
-    } else if (isFailed) {
-      borderColor = context.appColors.destructive.withValues(alpha: 0.2);
-      bgColor = context.appColors.destructive.withValues(alpha: 0.06);
-    } else {
-      // active
-      borderColor = catColor != null
-          ? catColor.withValues(alpha: 0.3)
-          : context.appColors.border;
-      bgColor = catColor != null
-          ? catColor.withValues(alpha: 0.08)
-          : context.appColors.card.withValues(alpha: 0.4);
-    }
-
     // ── Checkbox appearance ────────────────────────────────────────────────
     Widget checkbox() {
       Color checkBg;
@@ -406,7 +386,7 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
         icon = const Icon(Icons.close, color: Colors.white, size: 12);
       } else {
         checkBg = Colors.transparent;
-        checkBorder = context.appColors.border;
+        checkBorder = context.appColors.mutedForeground;
         icon = null;
       }
 
@@ -416,7 +396,7 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
         height: 20,
         decoration: BoxDecoration(
           color: checkBg,
-          borderRadius: BorderRadius.circular(5),
+          shape: BoxShape.circle,
           border: Border.all(color: checkBorder, width: 1.5),
         ),
         child: icon != null ? Center(child: icon) : null,
@@ -429,7 +409,7 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
         ? context.t.a11y.statusFailed
         : context.t.a11y.statusActive;
 
-    return AnimatedScale(
+    final row = AnimatedScale(
       duration: const Duration(milliseconds: 300),
       scale: _isPressed ? 0.98 : 1.0,
       curve: Curves.easeOutBack,
@@ -441,6 +421,7 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
           excludeSemantics: true,
           label: '${goal.title}, $a11yStatus',
           hint: context.t.a11y.toggleHint,
+          onTap: _cycleStatus,
           child: GestureDetector(
             onTapDown: (_) => setState(() => _isPressed = true),
             onTapUp: (_) => setState(() => _isPressed = false),
@@ -448,79 +429,55 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
             onTap: _cycleStatus,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 250),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: bgColor,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: borderColor, width: 1),
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
+              color: Colors.transparent,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                children: [
-                  // Checkbox
-                  Container(key: widget.checkboxKey, child: checkbox()),
-                  const SizedBox(width: 12),
+                    children: [
+                      // Checkbox
+                      Container(key: widget.checkboxKey, child: checkbox()),
+                      const SizedBox(width: 12),
 
-                  // Category dot (if set)
-                  if (catColor != null && isActive) ...[
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: catColor,
-                        shape: BoxShape.circle,
+                      // Category dot (if set)
+                      if (catColor != null && isActive) ...[
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: catColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+
+                      // Title
+                      Expanded(
+                        child: Text(
+                          goal.title,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                            color: isCompleted
+                                ? context.appColors.mutedForeground
+                                : isFailed
+                                ? context.appColors.destructive
+                                : context.appColors.foreground,
+                            decoration: (isCompleted || isFailed)
+                                ? TextDecoration.lineThrough
+                                : TextDecoration.none,
+                            decorationColor: isCompleted
+                                ? context.appColors.mutedForeground
+                                : context.appColors.destructive,
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
 
-                  // Title
-                  Expanded(
-                    child: Text(
-                      goal.title,
-                      style: TextStyle(fontFamily: 'Inter', 
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: isCompleted
-                            ? Theme.of(
-                                context,
-                              ).colorScheme.primary.withValues(alpha: 0.7)
-                            : isFailed
-                            ? context.appColors.destructive.withValues(
-                                alpha: 0.7,
-                              )
-                            : context.appColors.foreground,
-                        decoration: (isCompleted || isFailed)
-                            ? TextDecoration.lineThrough
-                            : TextDecoration.none,
-                        decorationColor: isCompleted
-                            ? Theme.of(
-                                context,
-                              ).colorScheme.primary.withValues(alpha: 0.5)
-                            : context.appColors.destructive.withValues(
-                                alpha: 0.5,
-                              ),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(width: 8),
-
-                  // ── Action buttons (swipe-reveal via long-press or always shown) ─
-                  _ActionButtons(
-                    catColor: catColor,
-                    onCategory: _showCategorySheet,
-                    onReschedule: _reschedule,
-                    onEdit: _showEditDialog,
-                    onDelete: _showDeleteConfirm,
-                    categoryKey: widget.categoryKey,
-                    rescheduleKey: widget.rescheduleKey,
-                    editKey: widget.editKey,
-                    deleteKey: widget.deleteKey,
-                  ),
-                ],
+                      const SizedBox(width: 8),
+                    ],
                   ),
                   // ── Numeric-target progress bar (dark until the flag flips) ─
                   if (MacroTargetsConfig.enabled && goal.hasNumericTarget)
@@ -532,113 +489,54 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
         ),
       ),
     );
-  }
-}
-
-// ── Compact action buttons ─────────────────────────────────────────────────
-
-class _ActionButtons extends StatelessWidget {
-  final Color? catColor;
-  final VoidCallback onCategory;
-  final VoidCallback onReschedule;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-  final GlobalKey? categoryKey;
-  final GlobalKey? rescheduleKey;
-  final GlobalKey? editKey;
-  final GlobalKey? deleteKey;
-
-  const _ActionButtons({
-    required this.catColor,
-    required this.onCategory,
-    required this.onReschedule,
-    required this.onEdit,
-    required this.onDelete,
-    this.categoryKey,
-    this.rescheduleKey,
-    this.editKey,
-    this.deleteKey,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // Category dot button
-        Container(
-          key: categoryKey,
-          child: _IconBtn(
-            onTap: onCategory,
-            child: Container(
-              width: 14,
-              height: 14,
-              decoration: BoxDecoration(
-                color: catColor?.withValues(alpha: 0.7) ?? Colors.transparent,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color:
-                      catColor?.withValues(alpha: 0.9) ??
-                      context.appColors.border,
-                  width: 1.5,
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 2),
-        Container(
-          key: rescheduleKey,
-          child: _IconBtn(
-            onTap: onReschedule,
-            child: Icon(
-              LucideIcons.calendarClock,
-              size: 14,
-              color: context.appColors.mutedForeground,
-            ),
-          ),
-        ),
-        const SizedBox(width: 2),
-        Container(
-          key: editKey,
-          child: _IconBtn(
-            onTap: onEdit,
-            child: Icon(
-              LucideIcons.pencil,
-              size: 14,
-              color: context.appColors.mutedForeground,
-            ),
-          ),
-        ),
-        const SizedBox(width: 2),
-        Container(
-          key: deleteKey,
-          child: _IconBtn(
-            onTap: onDelete,
-            child: Icon(
-              LucideIcons.trash2,
-              size: 14,
-              color: context.appColors.destructive.withValues(alpha: 0.7),
-            ),
-          ),
-        ),
-      ],
+    return RowActions(
+      handleKey: widget.actionsKey,
+      onOpen: _showActions,
+      child: row,
     );
   }
-}
 
-class _IconBtn extends StatelessWidget {
-  final Widget child;
-  final VoidCallback onTap;
-
-  const _IconBtn({required this.child, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Padding(padding: const EdgeInsets.all(6), child: child),
+  void _showActions() {
+    ref.hapticLight();
+    showEvolveSheet<void>(
+      context: context,
+      title: widget.goal.title,
+      itemsBuilder: (sheet) {
+        Widget action(IconData icon, String label, VoidCallback callback) =>
+            EvolveListRow(
+              leading: Icon(icon, size: 20),
+              title: label,
+              titleColor: icon == LucideIcons.trash2
+                  ? context.appColors.destructive
+                  : null,
+              onTap: () {
+                Navigator.pop(sheet);
+                callback();
+              },
+            );
+        return [
+          action(
+            LucideIcons.pencil,
+            context.t.macroGoals.editGoal,
+            _showEditDialog,
+          ),
+          action(
+            LucideIcons.tag,
+            context.t.macroGoals.changeCategory,
+            _showCategorySheet,
+          ),
+          action(
+            LucideIcons.calendarClock,
+            context.t.tutorial.reschedule,
+            _reschedule,
+          ),
+          action(
+            LucideIcons.trash2,
+            context.t.common.actions.delete,
+            _showDeleteConfirm,
+          ),
+        ];
+      },
     );
   }
 }

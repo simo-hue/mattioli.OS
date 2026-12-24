@@ -111,7 +111,6 @@ class _MetricCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: context.appColors.border, width: 1),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       child: Column(
@@ -210,7 +209,6 @@ class _CompletatoVsMancatoCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.appColors.border, width: 1),
       ),
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -418,7 +416,6 @@ class _PerformancePerLivelloCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.appColors.border, width: 1),
       ),
       padding: const EdgeInsets.all(20),
       child: Column(

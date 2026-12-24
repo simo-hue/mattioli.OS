@@ -24,7 +24,6 @@ import '../widgets/statistics/global_mood_tab_widget.dart';
 import '../../i18n/translations.g.dart';
 import '../../core/l10n_dynamic.dart';
 import '../kit/evolve_sheet.dart';
-import '../kit/evolve_segmented_control.dart';
 
 class StatisticsScreen extends ConsumerStatefulWidget {
   final bool isActive;
@@ -456,6 +455,8 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Stack(
+        // Keep the tour tappable even while the stats body is a short loader.
+        fit: StackFit.expand,
         children: [
           AbsorbPointer(
             absorbing: isStatsTutorialPending,
@@ -470,37 +471,27 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const SizedBox(height: 12),
-                          Text(
-                            context.t.statistics.statistics,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 32,
-                              fontWeight: FontWeight.w900,
-                              color: context.appColors.foreground,
-                              letterSpacing: -1.2,
-                              height: 1.1,
-                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  context.t.statistics.statistics,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.headlineLarge,
+                                ),
+                              ),
+                              Flexible(
+                                child: Container(
+                                  key: _goalDropdownKey,
+                                  child: _buildGoalDropdown(goals),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            context.t.statistics.statisticsOverview,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: context.appColors.mutedForeground
-                                  .withValues(alpha: 0.7),
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-
-                          Container(
-                            key: _goalDropdownKey,
-                            child: _buildGoalDropdown(goals),
-                          ),
-                          const SizedBox(height: 16),
-
+                          const SizedBox(height: 8),
                           Container(key: _tabsKey, child: _buildTabs()),
                           const SizedBox(height: 16),
                         ],
@@ -546,50 +537,35 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
         _showGoalSelector(goals);
       },
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         decoration: BoxDecoration(
-          color: context.appColors.card.withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: context.appColors.border.withValues(alpha: 0.5),
-            width: 1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          color: context.appColors.cardElevated,
+          borderRadius: BorderRadius.circular(24),
         ),
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: displayColor.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                _selectedGoalId != null && !isPro
-                    ? LucideIcons.lock
-                    : LucideIcons.target,
-                size: 16,
-                color: displayColor,
+            Icon(
+              _selectedGoalId != null && !isPro
+                  ? LucideIcons.lock
+                  : LucideIcons.listFilter,
+              size: 16,
+              color: displayColor,
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                displayTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: context.appColors.foreground,
+                ),
               ),
             ),
-            const SizedBox(width: 12),
-            Text(
-              displayTitle,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: context.appColors.foreground,
-                letterSpacing: -0.2,
-              ),
-            ),
-            const Spacer(),
+            const SizedBox(width: 6),
             Icon(
               LucideIcons.chevronDown,
               size: 16,
@@ -602,12 +578,23 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
   }
 
   Widget _buildTabs() {
-    return EvolveSegmentedControl<String>(
-      groupValue: _selectedTab,
-      segments: {
-        for (final tab in _tabs) tab: tStatTab(context, tab),
-      },
-      onValueChanged: (tab) => setState(() => _selectedTab = tab),
+    return DefaultTabController(
+      key: ValueKey(_selectedGoalId),
+      length: _tabs.length,
+      initialIndex: _tabs.indexOf(_selectedTab),
+      child: TabBar(
+        isScrollable: true,
+        tabAlignment: TabAlignment.start,
+        labelPadding: const EdgeInsets.symmetric(horizontal: 10),
+        dividerColor: Colors.transparent,
+        labelColor: Theme.of(context).colorScheme.primary,
+        unselectedLabelColor: context.appColors.mutedForeground,
+        tabs: [for (final tab in _tabs) Tab(text: tStatTab(context, tab))],
+        onTap: (i) {
+          ref.hapticSelection();
+          setState(() => _selectedTab = _tabs[i]);
+        },
+      ),
     );
   }
 

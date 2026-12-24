@@ -95,7 +95,6 @@ class _PerformanceChartCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.appColors.border, width: 1),
       ),
       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
       child: Column(

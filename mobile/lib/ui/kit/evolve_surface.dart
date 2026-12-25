@@ -27,6 +27,12 @@ extension EvolvePalette on BuildContext {
     return tint;
   }
 
+  /// Uniform fill so the category stays visible across the entire row.
+  Color categoryFill(Color color) => Color.alphaBlend(
+    color.withValues(alpha: isNight ? .22 : .18),
+    appColors.card,
+  );
+
   BoxDecoration panel({double radius = 22, Color? tint}) {
     final colors = appColors;
     return BoxDecoration(

@@ -59,8 +59,9 @@ MacroGoal _goal(
 
 Future<ProviderContainer> _pump(
   WidgetTester tester,
-  List<MacroGoal> goals,
-) async {
+  List<MacroGoal> goals, {
+  bool dark = true,
+}) async {
   await tester.binding.setSurfaceSize(const Size(430, 1000));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   SharedPreferences.setMockInitialValues({
@@ -87,7 +88,7 @@ Future<ProviderContainer> _pump(
       container: container,
       child: TranslationProvider(
         child: MaterialApp(
-          theme: AppTheme.darkTheme(null),
+          theme: dark ? AppTheme.darkTheme(null) : AppTheme.lightTheme(null),
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           supportedLocales: AppLocaleUtils.supportedLocales,
           locale: const Locale('en'),
@@ -106,6 +107,38 @@ List<String> _visibleOrder(WidgetTester tester) => tester
     .toList();
 
 void main() {
+  for (final dark in [true, false]) {
+    testWidgets('category fills the goal panel (dark: $dark)', (tester) async {
+      await _pump(tester, [
+        _goal('Work', 1, categoryId: 'red-id'),
+        _goal('Personal', 2),
+      ], dark: dark);
+      final card = tester.element(find.text('Work')).appColors.card;
+      for (final row in tester.widgetList<GoalItemWidget>(
+        find.byType(GoalItemWidget),
+      )) {
+        final panel = find
+            .descendant(
+              of: find.byWidget(row),
+              matching: find.byType(Container),
+            )
+            .first;
+        final decoration =
+            tester.widget<Container>(panel).decoration as BoxDecoration;
+        expect(decoration.gradient, isNull);
+        expect(
+          decoration.color,
+          row.goal.categoryId == null
+              ? card
+              : Color.alphaBlend(
+                  Colors.red.withValues(alpha: dark ? .22 : .18),
+                  card,
+                ),
+        );
+      }
+    });
+  }
+
   testWidgets('ID categories cluster with gaps and uncategorized goals last', (
     tester,
   ) async {

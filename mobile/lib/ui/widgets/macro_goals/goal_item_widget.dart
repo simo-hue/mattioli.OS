@@ -370,7 +370,6 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
 
     final isCompleted = status == GoalStatus.completed;
     final isFailed = status == GoalStatus.failed;
-    final isActive = status == GoalStatus.active;
 
     // ── Checkbox appearance ────────────────────────────────────────────────
     Widget checkbox() {
@@ -446,19 +445,6 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
                       Container(key: widget.checkboxKey, child: checkbox()),
                       const SizedBox(width: 12),
 
-                      // Category dot (if set)
-                      if (catColor != null && isActive) ...[
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: catColor,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-
                       // Title
                       Expanded(
                         child: Text(
@@ -498,7 +484,9 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
     );
     return Container(
       margin: const EdgeInsets.only(bottom: 7),
-      decoration: context.panel(radius: 17),
+      decoration: context.panel(radius: 17).copyWith(
+        color: catColor == null ? null : context.categoryFill(catColor),
+      ),
       child: RowActions(
         handleKey: widget.actionsKey,
         onOpen: _showActions,

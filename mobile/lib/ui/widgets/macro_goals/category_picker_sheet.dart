@@ -68,6 +68,7 @@ Future<void> showMacroGoalCategoryPicker({
                       .length;
                   final isSelected = selectedCategoryId == category.key;
                   return EvolveListRow(
+                    rowTint: category.color,
                     leading: EvolveColorDotTile(color: category.color),
                     title: category.label,
                     selected: isSelected,

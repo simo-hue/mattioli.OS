@@ -654,6 +654,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
             ),
             ...goals.map((goal) {
               return EvolveListRow(
+                rowTint: goal.color,
                 leading: EvolveColorDotTile(color: goal.color),
                 title: goal.title,
                 titleColor: isPro ? null : context.appColors.mutedForeground,

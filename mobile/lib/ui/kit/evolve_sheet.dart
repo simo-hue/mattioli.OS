@@ -344,6 +344,7 @@ class EvolveListRow extends ConsumerWidget {
     this.selected = false,
     this.showChevron = false,
     this.titleColor,
+    this.rowTint,
   });
 
   final Widget leading;
@@ -353,6 +354,7 @@ class EvolveListRow extends ConsumerWidget {
   final bool selected;
   final bool showChevron;
   final Color? titleColor;
+  final Color? rowTint;
   final VoidCallback onTap;
 
   @override
@@ -376,7 +378,9 @@ class EvolveListRow extends ConsumerWidget {
     }
 
     return Material(
-      color: Colors.transparent,
+      color: rowTint == null
+          ? Colors.transparent
+          : context.categoryFill(rowTint!),
       child: InkWell(
         onTap: () {
           ref.hapticSelection();

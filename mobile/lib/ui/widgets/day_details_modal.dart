@@ -512,11 +512,21 @@ class _DayDetailsModalState extends ConsumerState<DayDetailsModal> {
                   }
                 },
               );
-              if (!widget.inline) return card;
+              final fill = context.categoryFill(habit.color);
+              if (!widget.inline) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: fill,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: card,
+                );
+              }
               const radius = Radius.circular(21);
               return DecoratedBox(
                 decoration: BoxDecoration(
-                  color: context.appColors.card,
+                  color: fill,
                   borderRadius: BorderRadius.vertical(
                     top: index == 0 ? radius : Radius.zero,
                     bottom: index == activeHabits.length - 1
@@ -820,8 +830,7 @@ class GoalLogCard extends ConsumerWidget {
     };
 
     // For a target habit the spoken status is the progress ("40 of 80"); the
-    // ring carries the visual state, so the card's own colour stays neutral
-    // while pending.
+    // ring carries the progress independently of the habit colour.
     final a11yStatus = target != null
         ? '${formatTargetAmount(progressAmount)} / '
               '${formatTargetAmount(target!.amount)}'

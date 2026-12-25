@@ -30,6 +30,7 @@ import '../kit/evolve_dialog.dart';
 import '../kit/evolve_button.dart';
 import '../kit/evolve_section_header.dart';
 import '../kit/evolve_sheet.dart';
+import '../kit/evolve_surface.dart';
 import '../kit/evolve_spinner.dart';
 import '../kit/evolve_toast.dart';
 import '../kit/evolve_segmented_control.dart';
@@ -1565,7 +1566,7 @@ class _HabitListItem extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       decoration: BoxDecoration(
-        color: context.appColors.card,
+        color: context.categoryFill(habit.color),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(

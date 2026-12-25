@@ -2,18 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/theme.dart';
+import '../kit/evolve_surface.dart';
+import 'habit_management_modal.dart';
 import '../../core/haptics.dart';
 import '../../i18n/translations.g.dart';
 
 class AppBottomNavBar extends ConsumerWidget {
   final int currentIndex;
-  final Function(int) onTap;
+  final Key? manageKey;
+  final ValueChanged<int> onTap;
   final List<GlobalKey>? navKeys;
   final bool navigationEnabled;
 
   const AppBottomNavBar({
     super.key,
     required this.currentIndex,
+    this.manageKey,
     required this.onTap,
     this.navKeys,
     this.navigationEnabled = true,
@@ -25,14 +29,23 @@ class AppBottomNavBar extends ConsumerWidget {
     final primaryColor = Theme.of(context).colorScheme.primary;
 
     final items = [
-      _NavItem(icon: LucideIcons.activity, label: context.t.habits.statistics),
+      _NavItem(
+        icon: LucideIcons.chartNoAxesColumn,
+        label: context.t.habits.statistics,
+      ),
       _NavItem(icon: LucideIcons.house, label: context.t.habits.home),
-      _NavItem(icon: LucideIcons.target, label: context.t.common.goals),
+      _NavItem(icon: LucideIcons.flag, label: context.t.common.goals),
     ];
 
+    final compact =
+        MediaQuery.sizeOf(context).width < 350 ||
+        MediaQuery.textScalerOf(context).scale(14) > 18;
+    final motion = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 280);
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.only(bottom: 8, top: 4),
+      minimum: const EdgeInsets.fromLTRB(16, 8, 16, 14),
       child: GestureDetector(
         onHorizontalDragEnd: (details) {
           if (!navigationEnabled) return;
@@ -47,34 +60,123 @@ class AppBottomNavBar extends ConsumerWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            for (final (index, item) in items.indexed)
-              Semantics(
-                key: navKeys?[index],
-                selected: currentIndex == index,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: IconButton(
-                    tooltip: item.label,
-                    onPressed: !navigationEnabled
-                        ? null
-                        : () {
-                            ref.hapticSelection();
-                            onTap(index);
-                          },
-                    style: IconButton.styleFrom(
-                      minimumSize: const Size(72, 48),
-                      backgroundColor: currentIndex == index
-                          ? colors.cardElevated
-                          : Colors.transparent,
-                      foregroundColor: currentIndex == index
-                          ? primaryColor
-                          : colors.mutedForeground,
-                      shape: const StadiumBorder(),
+            Flexible(
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 288, maxHeight: 60),
+                padding: const EdgeInsets.all(5),
+                decoration: context
+                    .panel(radius: 36)
+                    .copyWith(
+                      border: Border.all(
+                        color: colors.foreground.withValues(alpha: .09),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                            alpha: context.isNight ? .22 : .07,
+                          ),
+                          blurRadius: 16,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
                     ),
-                    icon: Icon(item.icon, size: 23),
-                  ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    AnimatedAlign(
+                      alignment: AlignmentDirectional(
+                        currentIndex.toDouble() - 1,
+                        0,
+                      ),
+                      duration: motion,
+                      curve: Curves.easeOutCubic,
+                      child: FractionallySizedBox(
+                        widthFactor: compact ? 1 / 3 : .5,
+                        child: Container(
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: context.signal.withValues(alpha: .14),
+                            borderRadius: BorderRadius.circular(26),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        for (final (index, item) in items.indexed)
+                          Expanded(
+                            flex: currentIndex == index && !compact ? 2 : 1,
+                            child: Semantics(
+                              key: navKeys?[index],
+                              label: item.label,
+                              selected: currentIndex == index,
+                              child: Tooltip(
+                                message: item.label,
+                                excludeFromSemantics: true,
+                                child: TextButton(
+                                  onPressed: !navigationEnabled
+                                      ? null
+                                      : () => onTap(index),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: currentIndex == index
+                                        ? context.signal
+                                        : colors.mutedForeground,
+                                    minimumSize: const Size.square(48),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(item.icon, size: 21),
+                                      if (currentIndex == index &&
+                                          !compact) ...[
+                                        const SizedBox(width: 7),
+                                        Flexible(
+                                          child: ExcludeSemantics(
+                                            child: Text(
+                                              item.label,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 14,
+                                                letterSpacing: -.3,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
+            ),
+            if (currentIndex == 1) ...[
+              const SizedBox(width: 12),
+              IconButton.filled(
+                key: manageKey,
+                onPressed: () {
+                  ref.hapticLight();
+                  HabitManagementModal.show(context, startAtForm: true);
+                },
+                tooltip: context.t.habits.addHabit,
+                style: IconButton.styleFrom(
+                  minimumSize: const Size.square(58),
+                  backgroundColor: primaryColor,
+                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                ),
+                icon: const Icon(LucideIcons.plus, size: 26),
+              ),
+            ],
           ],
         ),
       ),

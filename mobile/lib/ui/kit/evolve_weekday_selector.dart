@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/haptics.dart';
 import '../../core/theme.dart';
+import 'evolve_surface.dart';
 import '../../i18n/translations.g.dart';
 
 /// A 7-across weekday multi-select for a habit's weekly schedule.
@@ -53,7 +54,7 @@ class EvolveWeekdaySelector extends ConsumerWidget {
       context.t.common.weekdays.saturday,
       context.t.common.weekdays.sunday,
     ];
-    final accent = Theme.of(context).colorScheme.primary;
+    final accent = context.signal;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -66,7 +67,7 @@ class EvolveWeekdaySelector extends ConsumerWidget {
           label: names[index],
           child: InkWell(
             onTap: () => _toggle(ref, day),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(19),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               curve: Curves.easeInOut,
@@ -75,9 +76,9 @@ class EvolveWeekdaySelector extends ConsumerWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: isSelected
-                    ? accent
+                    ? accent.withValues(alpha: .15)
                     : context.appColors.background.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(19),
                 border: Border.all(
                   color: isSelected
                       ? Colors.transparent
@@ -89,11 +90,9 @@ class EvolveWeekdaySelector extends ConsumerWidget {
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 13,
-                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                   color: isSelected
-                      ? (accent.computeLuminance() > 0.5
-                            ? Colors.black
-                            : Colors.white)
+                      ? accent
                       : context.appColors.mutedForeground,
                 ),
               ),

@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/calendar_days.dart';
 import '../../core/theme.dart';
+import '../kit/evolve_surface.dart';
 import '../../core/targets_config.dart';
 import '../../models/goal.dart';
 import '../../providers/goal_provider.dart';
@@ -332,7 +333,18 @@ class _DayDetailsModalState extends ConsumerState<DayDetailsModal> {
         : ListView.separated(
             shrinkWrap: !widget.inline,
             itemCount: activeHabits.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 4),
+            separatorBuilder: (context, index) => widget.inline
+                ? ColoredBox(
+                    color: context.appColors.card,
+                    child: Divider(
+                      height: 1,
+                      thickness: .7,
+                      indent: 54,
+                      endIndent: 14,
+                      color: context.appColors.borderSubtle,
+                    ),
+                  )
+                : const SizedBox(height: 4),
             itemBuilder: (context, index) {
               final habit = activeHabits[index];
               final persisted = dayRecord[habit.id];
@@ -501,9 +513,25 @@ class _DayDetailsModalState extends ConsumerState<DayDetailsModal> {
                 },
               );
               if (!widget.inline) return card;
-              return RowActions(
-                onOpen: () => HabitManagementModal.show(context, edit: habit),
-                child: card,
+              const radius = Radius.circular(21);
+              return DecoratedBox(
+                decoration: BoxDecoration(
+                  color: context.appColors.card,
+                  borderRadius: BorderRadius.vertical(
+                    top: index == 0 ? radius : Radius.zero,
+                    bottom: index == activeHabits.length - 1
+                        ? radius
+                        : Radius.zero,
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 11),
+                  child: RowActions(
+                    onOpen: () =>
+                        HabitManagementModal.show(context, edit: habit),
+                    child: card,
+                  ),
+                ),
               );
             },
           );
@@ -515,35 +543,48 @@ class _DayDetailsModalState extends ConsumerState<DayDetailsModal> {
         children: [
           if (activeHabits.isNotEmpty) ...[
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
+              padding: const EdgeInsetsDirectional.fromSTEB(4, 15, 4, 12),
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Expanded(
-                    child: Text(
-                      context.t.common.completed,
-                      style: TextStyle(
-                        color: context.appColors.mutedForeground,
-                        fontSize: 14,
+                  Flexible(
+                    flex: 2,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        context.t.common.habits,
+                        style: TextStyle(
+                          color: context.appColors.foreground,
+                          fontSize: 21,
+                          letterSpacing: -.75,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
-                  Text(
-                    '$done / ${activeHabits.length}',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: context.appColors.foreground,
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Semantics(
+                        label: context.t.common.completed,
+                        child: Text(
+                          '$done / ${activeHabits.length}',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                            color: done == activeHabits.length
+                                ? context.signal
+                                : context.appColors.mutedForeground,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-            LinearProgressIndicator(
-              value: done / activeHabits.length,
-              minHeight: 3,
-              borderRadius: BorderRadius.circular(4),
-              backgroundColor: context.appColors.muted,
-            ),
-            const SizedBox(height: 12),
           ],
           Expanded(child: habitList),
         ],
@@ -760,30 +801,25 @@ class GoalLogCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final primary = Theme.of(context).colorScheme.primary;
     final hasStrikethrough = status == 'missed';
-    final textColor = hasStrikethrough
+    final done = status == 'done';
+    final textColor = hasStrikethrough || done
         ? context.appColors.mutedForeground
         : context.appColors.foreground;
+    final hue = Color.lerp(
+      habit.color,
+      context.appColors.foreground,
+      context.isNight ? .23 : .035,
+    )!;
+    final filled =
+        (hue.computeLuminance() - context.appColors.card.computeLuminance())
+            .abs() >
+        .15;
     final iconColor = switch (status) {
-      'done' => context.appColors.success,
       'missed' => context.appColors.destructive,
-      _ =>
-        couldNotVerify
-            ? primary
-            : (habit.color.computeLuminance() -
-                          context.appColors.background.computeLuminance())
-                      .abs() <
-                  0.1
-            ? context.appColors.mutedForeground
-            : habit.color,
+      'done' when filled => hue,
+      _ when couldNotVerify => primary,
+      _ => context.legibleTint(hue),
     };
-    final icon = switch (status) {
-      'done' => LucideIcons.check,
-      'missed' => LucideIcons.x,
-      _ => LucideIcons.circle,
-    };
-    final iconBgColor = status == null && !couldNotVerify
-        ? Colors.transparent
-        : iconColor.withValues(alpha: 0.13);
 
     // For a target habit the spoken status is the progress ("40 of 80"); the
     // ring carries the visual state, so the card's own colour stays neutral
@@ -865,7 +901,7 @@ class GoalLogCard extends ConsumerWidget {
         },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 9),
+          padding: const EdgeInsets.symmetric(vertical: 16),
           color: Colors.transparent,
           child: Row(
             children: [
@@ -888,28 +924,49 @@ class GoalLogCard extends ConsumerWidget {
                   ),
                 )
               else
-                Container(
-                  width: 36,
-                  height: 36,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: iconBgColor,
-                    shape: BoxShape.circle,
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 4),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      color: status == null
+                          ? iconColor.withValues(alpha: .085)
+                          : iconColor,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        width: 1.65,
+                        color: status == null
+                            ? iconColor.withValues(alpha: .8)
+                            : iconColor,
+                      ),
+                    ),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      child: couldNotVerify
+                          ? Text(
+                              '?',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: iconColor,
+                              ),
+                            )
+                          : status == null
+                          ? const SizedBox.shrink()
+                          : Icon(
+                              done ? LucideIcons.check : LucideIcons.x,
+                              key: ValueKey(status),
+                              size: 16,
+                              color: iconColor.computeLuminance() > .179
+                                  ? Colors.black
+                                  : Colors.white,
+                            ),
+                    ),
                   ),
-                  child: couldNotVerify
-                      ? Text(
-                          '?',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            color: iconColor,
-                            height: 1,
-                          ),
-                        )
-                      : Icon(icon, color: iconColor, size: 20),
                 ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -928,6 +985,7 @@ class GoalLogCard extends ConsumerWidget {
                       style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 16,
+                        letterSpacing: -.36,
                         fontWeight: FontWeight.w500,
                         color: textColor,
                         decoration: hasStrikethrough
@@ -1143,7 +1201,9 @@ class StreakBadge extends StatelessWidget {
         ? context.appColors.destructive
         : context.appColors.mutedForeground;
     final icon = isMissed ? LucideIcons.heartCrack : LucideIcons.flame;
-    final iconColor = isDone ? context.appColors.success : textColor;
+    final iconColor = isDone
+        ? (context.isNight ? const Color(0xffffb578) : const Color(0xffbb540a))
+        : textColor;
 
     return Padding(
       padding: const EdgeInsetsDirectional.only(start: 8),
@@ -1156,8 +1216,9 @@ class StreakBadge extends StatelessWidget {
             '$streak',
             style: TextStyle(
               fontFamily: 'Inter',
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontSize: 13,
+              fontFeatures: const [FontFeature.tabularFigures()],
+              fontWeight: FontWeight.w500,
               color: textColor,
             ),
           ),

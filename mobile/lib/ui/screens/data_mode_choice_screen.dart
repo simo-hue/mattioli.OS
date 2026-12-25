@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +5,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/haptics.dart';
 import '../../core/theme.dart';
+import '../kit/evolve_header.dart';
+import '../kit/evolve_surface.dart';
 import '../../i18n/translations.g.dart';
 import '../../providers/auth_provider.dart';
 
@@ -74,129 +74,109 @@ class _DataModeChoiceScreenState extends ConsumerState<DataModeChoiceScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final primaryColor = Theme.of(context).colorScheme.primary;
     final isCompact = MediaQuery.sizeOf(context).height < 780;
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: Stack(
-        children: [
-          PositionedDirectional(
-            top: -100,
-            end: -50,
-            child: Container(
-              width: 300,
-              height: 300,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: primaryColor.withValues(alpha: 0.1),
-              ),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 80, sigmaY: 80),
-                child: Container(color: Colors.transparent),
-              ),
+      body: SafeArea(
+        // Scrollable, like AuthScreen. A fixed Column with Spacers
+        // overflowed by 16px on a 375x667 iPhone SE at DEFAULT text size,
+        // and by ~170px at 1.3x Dynamic Type on a current iPhone — and the
+        // first thing clipped was the footnote, i.e. the one sentence
+        // stating that signing in is optional. Losing that sentence
+        // silently undoes the reason this screen exists.
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: EdgeInsets.symmetric(
+              horizontal: 24,
+              vertical: isCompact ? 12 : 24,
             ),
-          ),
-          SafeArea(
-            // Scrollable, like AuthScreen. A fixed Column with Spacers
-            // overflowed by 16px on a 375x667 iPhone SE at DEFAULT text size,
-            // and by ~170px at 1.3x Dynamic Type on a current iPhone — and the
-            // first thing clipped was the footnote, i.e. the one sentence
-            // stating that signing in is optional. Losing that sentence
-            // silently undoes the reason this screen exists.
-            child: LayoutBuilder(
-              builder: (context, constraints) => SingleChildScrollView(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: isCompact ? 12 : 24,
-                ),
-                child: ConstrainedBox(
-                  // Fill the viewport when there is room, so the Spacers still
-                  // centre the cards on a large screen; scroll when there is
-                  // not. minHeight subtracts the vertical padding this
-                  // ConstrainedBox sits inside.
-                  constraints: BoxConstraints(
-                    minHeight: constraints.maxHeight - (isCompact ? 24 : 48),
-                  ),
-                  child: IntrinsicHeight(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SizedBox(height: isCompact ? 16 : 48),
-                        Text(
-                          context.t.auth.chooserTitle,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            color: colors.foreground,
-                            fontSize: isCompact ? 24 : 28,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.5,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          context.t.auth.chooserSubtitle,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            color: colors.mutedForeground,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const Spacer(),
-
-                        // Listed FIRST, and drawn as the primary card. The
-                        // ordering is the point of the screen — see class doc.
-                        _ModeCard(
-                          key: const Key('mode_choice_without_account'),
-                          icon: LucideIcons.smartphone,
-                          title: context.t.auth.continueWithoutAccount,
-                          subtitle:
-                              context.t.auth.continueWithoutAccountSubtitle,
-                          isPrimary: true,
-                          isBusy: _isStartingPrivateMode,
-                          onTap: _continueWithoutAccount,
-                        ),
-                        const SizedBox(height: 16),
-                        _ModeCard(
-                          key: const Key('mode_choice_sign_in'),
-                          icon: LucideIcons.refreshCw,
-                          title: context.t.auth.signInToSync,
-                          subtitle: context.t.auth.signInToSyncSubtitle,
-                          isPrimary: false,
-                          isBusy: false,
-                          onTap: _isStartingPrivateMode ? null : _signIn,
-                        ),
-
-                        const Spacer(),
-
-                        // Apple's own suggested wording for this guideline:
-                        // tell the user what registering buys them, rather
-                        // than requiring it.
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: Text(
-                            context.t.auth.chooserFootnote,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              color: colors.mutedForeground,
-                              fontSize: 12,
-                              height: 1.4,
-                            ),
-                          ),
-                        ),
-                        SizedBox(height: isCompact ? 8 : 16),
-                      ],
+            child: ConstrainedBox(
+              // Fill the viewport when there is room, so the Spacers still
+              // centre the cards on a large screen; scroll when there is
+              // not. minHeight subtracts the vertical padding this
+              // ConstrainedBox sits inside.
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight - (isCompact ? 24 : 48),
+              ),
+              child: IntrinsicHeight(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    EvolveBanner(height: isCompact ? 72 : 104),
+                    SizedBox(height: isCompact ? 22 : 32),
+                    Text(
+                      context.t.auth.chooserTitle,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        color: colors.foreground,
+                        fontSize: isCompact ? 28 : 33,
+                        height: 1.1,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -1.2,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 12),
+                    Text(
+                      context.t.auth.chooserSubtitle,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        color: colors.mutedForeground,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    const Spacer(),
+
+                    // Listed FIRST, and drawn as the primary card. The
+                    // ordering is the point of the screen — see class doc.
+                    _ModeCard(
+                      key: const Key('mode_choice_without_account'),
+                      icon: LucideIcons.smartphone,
+                      title: context.t.auth.continueWithoutAccount,
+                      subtitle: context.t.auth.continueWithoutAccountSubtitle,
+                      isPrimary: true,
+                      isBusy: _isStartingPrivateMode,
+                      onTap: _continueWithoutAccount,
+                    ),
+                    const SizedBox(height: 16),
+                    _ModeCard(
+                      key: const Key('mode_choice_sign_in'),
+                      icon: LucideIcons.refreshCw,
+                      title: context.t.auth.signInToSync,
+                      subtitle: context.t.auth.signInToSyncSubtitle,
+                      isPrimary: false,
+                      isBusy: false,
+                      onTap: _isStartingPrivateMode ? null : _signIn,
+                    ),
+
+                    const SizedBox(height: 22),
+                    const Spacer(),
+
+                    // Apple's own suggested wording for this guideline:
+                    // tell the user what registering buys them, rather
+                    // than requiring it.
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Text(
+                        context.t.auth.chooserFootnote,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          color: colors.mutedForeground,
+                          fontSize: 12,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: isCompact ? 8 : 16),
+                  ],
                 ),
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -223,7 +203,7 @@ class _ModeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final primaryColor = Theme.of(context).colorScheme.primary;
+    final primaryColor = context.signal;
     final borderColor = isPrimary
         ? primaryColor.withValues(alpha: 0.38)
         : colors.border;
@@ -249,9 +229,14 @@ class _ModeCard extends StatelessWidget {
           onTap: isBusy ? null : onTap,
           borderRadius: BorderRadius.circular(20),
           child: Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: isPrimary ? colors.cardElevated : colors.card,
+              color: isPrimary
+                  ? Color.alphaBlend(
+                      primaryColor.withValues(alpha: .065),
+                      colors.card,
+                    )
+                  : colors.card,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: borderColor,
@@ -280,7 +265,8 @@ class _ModeCard extends StatelessWidget {
                           fontFamily: 'Inter',
                           color: colors.foreground,
                           fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -.35,
                         ),
                       ),
                       const SizedBox(height: 4),

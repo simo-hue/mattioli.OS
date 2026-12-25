@@ -12,6 +12,7 @@ import '../../core/rtl.dart';
 import 'dart:ui';
 
 import '../../core/theme.dart';
+import '../kit/evolve_surface.dart';
 import '../../core/data_mode.dart';
 import '../../core/haptics.dart';
 import '../../core/subscription_service.dart';
@@ -488,17 +489,14 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: context.appColors.card,
-            borderRadius: BorderRadius.circular(24),
-          ),
+          decoration: context.panel(radius: 24, tint: context.signal),
           child: Column(
             children: [
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.green.withValues(alpha: 0.1),
+                  color: context.appColors.success.withValues(alpha: .1),
                   border: Border.all(
                     color: Colors.green.withValues(alpha: 0.3),
                   ),
@@ -661,10 +659,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: context.appColors.card,
-        borderRadius: BorderRadius.circular(24),
-      ),
+      decoration: context.panel(radius: 24, tint: context.signal),
       child: Column(
         children: [
           Container(
@@ -1125,17 +1120,14 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: context.appColors.card,
-        borderRadius: BorderRadius.circular(24),
-      ),
+      decoration: context.panel(radius: 24, tint: context.signal),
       child: Column(
         children: [
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.green.withValues(alpha: 0.1),
+              color: context.appColors.success.withValues(alpha: .1),
               border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
             ),
             child: const Icon(

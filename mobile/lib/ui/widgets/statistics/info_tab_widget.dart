@@ -3,6 +3,7 @@ import '../../kit/evolve_async_error.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme.dart';
+import '../../kit/evolve_surface.dart';
 import '../../../providers/goal_provider.dart';
 import '../../../models/goal.dart';
 import '../../../i18n/translations.g.dart';
@@ -77,7 +78,7 @@ class InfoTabWidget extends ConsumerWidget {
                   topPerformerRate: '$topPerformerRate%',
                   criticalDay: criticalDayLabel,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 10),
                 const _AttivitaRecenteSection(),
                 const SizedBox(height: 16),
                 if (top3Ids.isNotEmpty)
@@ -195,100 +196,153 @@ class _TopStatsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final singleColumn =
-            constraints.maxWidth < 300 ||
-            MediaQuery.textScalerOf(context).scale(14) > 22;
-        final width = singleColumn
-            ? constraints.maxWidth
-            : (constraints.maxWidth - 16) / 2;
-        return Wrap(
-          spacing: 16,
-          runSpacing: 20,
-          children: [
-            _StatCard(
-              icon: LucideIcons.target,
-              title: context.t.statistics.completion,
-              value: completion,
-              subtitle: context.t.statistics.globalTxt,
-              accentColor: Theme.of(context).colorScheme.primary,
-            ),
-            _StatCard(
-              icon: LucideIcons.flame,
-              title: context.t.statistics.bestStreak,
-              value: bestStreak,
-              subtitle: context.t.statistics.days,
-              accentColor: Theme.of(context).colorScheme.primary,
-            ),
-            _StatCard(
-              icon: LucideIcons.trophy,
-              title: context.t.statistics.topPerformer,
-              value: topPerformer,
-              subtitle: '$topPerformerRate ${context.t.statistics.rate}',
-              accentColor: Theme.of(context).colorScheme.primary,
-            ),
-            _StatCard(
-              icon: LucideIcons.triangleAlert,
-              title: context.t.statistics.criticalDay,
-              value: tWeekday(context, criticalDay),
-              subtitle: context.t.statistics.focusRequired,
-              accentColor: const Color(0xFFEF4444),
-            ),
-          ].map((item) => SizedBox(width: width, child: item)).toList(),
-        );
-      },
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String value;
-  final String subtitle;
-  final Color accentColor;
-
-  const _StatCard({
-    required this.icon,
-    required this.title,
-    required this.value,
-    required this.subtitle,
-    required this.accentColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
     final colors = context.appColors;
+    final t = context.t.statistics;
+    Widget metric(String title, String value, String caption, IconData icon) =>
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: context.panel(radius: 20, tint: context.signal),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, size: 16, color: context.signal),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: TextStyle(
+                        color: colors.foreground,
+                        fontWeight: FontWeight.w500,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  value,
+                  style: TextStyle(
+                    color: colors.foreground,
+                    fontSize: 40,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: -1.7,
+                    height: 1.15,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                caption,
+                style: TextStyle(color: colors.mutedForeground, fontSize: 13),
+              ),
+            ],
+          ),
+        );
+    Widget detail(IconData icon, String title, String value, String subtitle) =>
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            children: [
+              Icon(icon, size: 18, color: context.signal),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: colors.mutedForeground,
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      value,
+                      style: TextStyle(
+                        color: colors.foreground,
+                        fontWeight: FontWeight.w500,
+                        fontSize: 16,
+                        letterSpacing: -.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  subtitle,
+                  textAlign: TextAlign.end,
+                  style: TextStyle(fontSize: 13, color: colors.mutedForeground),
+                ),
+              ),
+            ],
+          ),
+        );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Icon(icon, size: 16, color: accentColor),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                title,
-                style: TextStyle(fontSize: 13, color: colors.mutedForeground),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final wide =
+                MediaQuery.textScalerOf(context).scale(44) <
+                constraints.maxWidth * .2;
+            final width = wide
+                ? (constraints.maxWidth - 10) / 2
+                : constraints.maxWidth;
+            return Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                SizedBox(
+                  width: width,
+                  child: metric(
+                    t.completion,
+                    completion,
+                    t.globalTxt,
+                    LucideIcons.circleDashed,
+                  ),
+                ),
+                SizedBox(
+                  width: width,
+                  child: metric(
+                    t.bestStreak,
+                    bestStreak,
+                    t.days,
+                    LucideIcons.flame,
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          decoration: context.panel(radius: 20),
+          child: Column(
+            children: [
+              detail(
+                LucideIcons.trendingUp,
+                t.topPerformer,
+                topPerformer,
+                '$topPerformerRate ${t.rate}',
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: value.length <= 5 ? 34 : 22,
-            letterSpacing: -0.8,
-            fontWeight: FontWeight.w600,
-            color: colors.foreground,
+              const Divider(height: 1, indent: 30),
+              detail(
+                LucideIcons.scanLine,
+                t.criticalDay,
+                tWeekday(context, criticalDay),
+                t.focusRequired,
+              ),
+            ],
           ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          subtitle,
-          style: TextStyle(fontSize: 13, color: colors.mutedForeground),
         ),
       ],
     );
@@ -330,24 +384,14 @@ class _TopHabitCorrelationsSectionState
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                const Icon(
-                  LucideIcons.crown,
-                  size: 16,
-                  color: Color(0xFFEAB308),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  context.t.statistics.keyHabits,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: context.appColors.foreground,
-                  ),
-                ),
-              ],
+            Text(
+              context.t.statistics.keyHabits,
+              style: TextStyle(
+                fontSize: 19,
+                letterSpacing: -.6,
+                fontWeight: FontWeight.w500,
+                color: context.appColors.foreground,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
@@ -398,7 +442,7 @@ class _TopHabitCorrelationsSectionState
                     height: 6,
                     decoration: BoxDecoration(
                       color: isActive
-                          ? const Color(0xFFEAB308)
+                          ? Theme.of(context).colorScheme.primary
                           : context.appColors.mutedForeground.withValues(
                               alpha: 0.3,
                             ),
@@ -1121,65 +1165,33 @@ class _AttivitaRecenteSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final accentColor = Theme.of(context).colorScheme.primary;
+    final accentColor = context.signal;
     final logs = ref.watch(habitLogsProvider);
 
     return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: context.appColors.card,
-        borderRadius: BorderRadius.circular(20),
-      ),
+      decoration: context.panel(radius: 20),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: accentColor.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(
-                      LucideIcons.calendarRange,
-                      size: 18,
-                      color: accentColor,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        context.t.statistics.recentActivity,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: context.appColors.foreground,
-                          letterSpacing: -0.5,
-                        ),
-                      ),
-                      Text(
-                        context.t.statistics.consistencyRecentMonths,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 11,
-                          color: context.appColors.mutedForeground,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ],
+          Text(
+            context.t.statistics.recentActivity,
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w500,
+              letterSpacing: -.6,
+              color: context.appColors.foreground,
+            ),
           ),
-          const SizedBox(height: 24),
-
+          const SizedBox(height: 4),
+          Text(
+            context.t.statistics.consistencyRecentMonths,
+            style: TextStyle(
+              fontSize: 13,
+              color: context.appColors.mutedForeground,
+            ),
+          ),
+          const SizedBox(height: 18),
           // Activity Grid
           Center(child: _buildActivityGrid(context, accentColor, logs)),
 
@@ -1231,7 +1243,7 @@ class _AttivitaRecenteSection extends ConsumerWidget {
       height: 12,
       decoration: BoxDecoration(
         color: _getColor(context, intensity, accentColor),
-        shape: BoxShape.circle,
+        borderRadius: BorderRadius.circular(3),
       ),
     );
   }
@@ -1239,7 +1251,7 @@ class _AttivitaRecenteSection extends ConsumerWidget {
   Color _getColor(BuildContext context, int intensity, Color accentColor) {
     switch (intensity) {
       case 0:
-        return context.appColors.border.withValues(alpha: 0.3);
+        return context.appColors.foreground.withValues(alpha: .09);
       case 1:
         return accentColor.withValues(alpha: 0.2);
       case 2:
@@ -1249,7 +1261,7 @@ class _AttivitaRecenteSection extends ConsumerWidget {
       case 4:
         return accentColor;
       default:
-        return context.appColors.border.withValues(alpha: 0.3);
+        return context.appColors.foreground.withValues(alpha: .09);
     }
   }
 
@@ -1313,8 +1325,8 @@ class _AttivitaRecenteSection extends ConsumerWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: List.generate(numCols, (colIndex) {
             return Padding(
-              padding: EdgeInsets.only(
-                right: colIndex == numCols - 1 ? 0 : spacing,
+              padding: EdgeInsetsDirectional.only(
+                end: colIndex == numCols - 1 ? 0 : spacing,
               ),
               child: Column(
                 children: List.generate(numRows, (rowIndex) {
@@ -1329,7 +1341,7 @@ class _AttivitaRecenteSection extends ConsumerWidget {
                       height: size,
                       decoration: BoxDecoration(
                         color: _getColor(context, intensity, accentColor),
-                        shape: BoxShape.circle,
+                        borderRadius: BorderRadius.circular(3),
                       ),
                     ),
                   );

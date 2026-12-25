@@ -2,33 +2,33 @@ import 'package:flutter/material.dart';
 
 class AppColors {
   // --- DARK MODE ---
-  static const Color background = Color(0xFF000000);
-  static const Color card = Color(0xFF151515);
-  static const Color cardElevated = Color(0xFF252525);
-  static const Color border = Color(0xFF2B2B2B);
+  static const Color background = Color(0xFF090B11);
+  static const Color card = Color(0xFF161922);
+  static const Color cardElevated = Color(0xFF212632);
+  static const Color border = Color(0xFF303644);
   static const Color borderSubtle = Color(0x0DFFFFFF);
   static const Color borderHover = Color(0x1AFFFFFF);
   static const Color borderActive = Color(0x33FFFFFF);
-  static const Color foreground = Color(0xFFFAFAFA);
-  static const Color mutedForeground = Color(0xFFA3A3A3);
-  static const Color muted = Color(0xFF2B2B2B);
-  static const Color primary = Color(0xFFFAFAFA);
-  static const Color success = Color(0xFF26C252);
-  static const Color destructive = Color(0xFFEF4444);
+  static const Color foreground = Color(0xFFF5F7FF);
+  static const Color mutedForeground = Color(0xFFA6ADBF);
+  static const Color muted = Color(0xFF303644);
+  static const Color primary = Color(0xFFF5F7FF);
+  static const Color success = Color(0xFF51DBAC);
+  static const Color destructive = Color(0xFFFF6579);
   static const Color primaryTint = Color(0x33FAFAFA);
 
   // --- LIGHT MODE ---
-  static const Color lightBackground = Color(0xFFFFFFFF);
-  static const Color lightCard = Color(0xFFF7F7F7);
-  static const Color lightCardElevated = Color(0xFFF0F0F0);
-  static const Color lightBorder = Color(0xFFE8E8E8);
+  static const Color lightBackground = Color(0xFFF3F5FA);
+  static const Color lightCard = Color(0xFFFFFFFF);
+  static const Color lightCardElevated = Color(0xFFE8ECF5);
+  static const Color lightBorder = Color(0xFFDCE1EC);
   static const Color lightBorderSubtle = Color(0x0F000000); // black/6
   static const Color lightBorderHover = Color(0x1A000000); // black/10
   static const Color lightBorderActive = Color(0x33000000); // black/20
-  static const Color lightForeground = Color(0xFF151515);
-  static const Color lightMutedForeground = Color(0xFF676767);
-  static const Color lightMuted = Color(0xFFF2F2F2);
-  static const Color lightPrimary = Color(0xFF151515);
+  static const Color lightForeground = Color(0xFF161922);
+  static const Color lightMutedForeground = Color(0xFF60697D);
+  static const Color lightMuted = Color(0xFFE5EAF3);
+  static const Color lightPrimary = Color(0xFF161922);
   static const Color lightPrimaryTint = Color(0x1A151515);
 }
 
@@ -218,10 +218,12 @@ class AppTheme {
         backgroundColor: AppColors.lightBackground,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: true,
         iconTheme: IconThemeData(color: AppColors.lightForeground),
         titleTextStyle: TextStyle(
           color: AppColors.lightForeground,
+          fontFamily: 'Inter',
           fontSize: 18,
           fontWeight: FontWeight.w600,
           letterSpacing: -0.5,
@@ -242,7 +244,7 @@ class AppTheme {
       cardTheme: CardThemeData(
         color: AppColors.lightCard,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       dividerColor: AppColors.lightBorder,
       textTheme: baseTextTheme.copyWith(
@@ -256,8 +258,8 @@ class AppTheme {
           fontFamily: 'Inter',
           color: AppColors.lightForeground,
           fontWeight: FontWeight.w700,
-          fontSize: 28,
-          letterSpacing: -0.5,
+          fontSize: 31,
+          letterSpacing: -1,
         ),
         headlineMedium: const TextStyle(
           fontFamily: 'Inter',
@@ -358,10 +360,12 @@ class AppTheme {
         backgroundColor: AppColors.background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: true,
         iconTheme: IconThemeData(color: AppColors.foreground),
         titleTextStyle: TextStyle(
           color: AppColors.foreground,
+          fontFamily: 'Inter',
           fontSize: 18,
           fontWeight: FontWeight.w600,
           letterSpacing: -0.5,
@@ -382,7 +386,7 @@ class AppTheme {
       cardTheme: CardThemeData(
         color: AppColors.card,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       dividerColor: AppColors.border,
       textTheme: baseTextTheme.copyWith(
@@ -396,8 +400,8 @@ class AppTheme {
           fontFamily: 'Inter',
           color: AppColors.foreground,
           fontWeight: FontWeight.w700,
-          fontSize: 28,
-          letterSpacing: -0.5,
+          fontSize: 31,
+          letterSpacing: -1,
         ),
         headlineMedium: const TextStyle(
           fontFamily: 'Inter',

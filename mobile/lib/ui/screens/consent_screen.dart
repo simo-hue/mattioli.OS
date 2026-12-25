@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:evolve_legal/evolve_legal.dart';
@@ -11,6 +10,8 @@ import '../../core/sentry_service.dart';
 import '../../providers/consent_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../core/theme.dart';
+import '../kit/evolve_header.dart';
+import '../kit/evolve_surface.dart';
 import '../kit/evolve_toast.dart';
 import '../../core/haptics.dart';
 import '../../i18n/translations.g.dart';
@@ -168,276 +169,233 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
 
     return Scaffold(
       backgroundColor: context.appColors.background,
-      body: Stack(
-        children: [
-          // Background Gradient Orbs
-          PositionedDirectional(
-            top: -100,
-            end: -50,
-            child: Container(
-              width: 300,
-              height: 300,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: primaryColor.withValues(alpha: 0.1),
-              ),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 80, sigmaY: 80),
-                child: Container(color: Colors.transparent),
-              ),
-            ),
-          ),
-
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 24.0,
-                vertical: 16.0,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Consent Items. The HEADER SCROLLS WITH THEM, deliberately.
-                  //
-                  // It used to be a non-flex sibling of this Expanded, so its
-                  // height grew linearly with the text scale while the Expanded
-                  // absorbed the loss. Past roughly 2.5x Dynamic Type — iOS
-                  // accessibility sizes reach ~3.1x — the flex child collapses
-                  // to zero and the pinned Continue button below is laid out
-                  // past the bottom edge and clipped. There is no other way off
-                  // this screen, so that is a lockout, and it is invisible to
-                  // any test that pumps at scale 1.0.
-                  Expanded(
-                    child: ListView(
-                      children: [
-                        const SizedBox(height: 24),
-                        // Header
-                        Column(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: context.appColors.card,
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: context.appColors.border,
-                                ),
-                              ),
-                              child: Icon(
-                                LucideIcons.shieldCheck,
-                                size: 40,
-                                color: primaryColor,
-                              ),
-                            ),
-                            const SizedBox(height: 24),
-                            Text(
-                              context.t.consent.onboardingTitle,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                color: context.appColors.foreground,
-                                fontSize: 24,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -0.5,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              context.t.consent.onboardingSubtitle,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                color: context.appColors.mutedForeground,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 28),
-
-                        // Item 0: what actually leaves the device.
-                        //
-                        // Above the acceptance checkbox on purpose: Guideline
-                        // 5.1.2 asks that the upload be made clear *and then*
-                        // consented to, so the disclosure has to be read before
-                        // the control that agrees to it.
-                        _buildDisclosureCard(),
-
-                        const SizedBox(height: 16),
-
-                        // Item 1: Terms & Privacy
-                        _buildConsentCard(
-                          icon: LucideIcons.fileText,
-                          title: context.t.consent.termsAndPrivacy,
-                          description: context.t.consent.termsDescription,
-                          trailing: Checkbox(
-                            value: _acceptedTerms,
-                            onChanged: (val) {
-                              setState(() => _acceptedTerms = val ?? false);
-                              ref.hapticLight();
-                            },
-                            activeColor: primaryColor,
-                            checkColor: activeTextColor,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          ),
-                          // Both documents, because the checkbox accepts both.
-                          // This card asked the user to accept Terms it never
-                          // linked — you cannot consent to a document you were
-                          // not shown (Guideline 3.1.2).
-                          links: [
-                            TextButton(
-                              onPressed: () =>
-                                  _openUrl(LegalUrls.privacy(_lang)),
-                              child: Text(
-                                context.t.auth.readPrivacyPolicy,
-                                style: TextStyle(
-                                  color: primaryColor,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () => _openUrl(LegalUrls.terms(_lang)),
-                              child: Text(
-                                context.t.auth.termsOfService,
-                                style: TextStyle(
-                                  color: primaryColor,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        // Item 2: Crash diagnostics. Restored — see the note on
-                        // [_sentryConsent]. Off unless the user turns it on.
-                        _buildConsentCard(
-                          icon: LucideIcons.circleAlert,
-                          title: context.t.consent.crashDiagnostics,
-                          description: context.t.consent.crashDescription,
-                          trailing: Switch.adaptive(
-                            value: _sentryConsent,
-                            onChanged: (val) {
-                              setState(() => _sentryConsent = val);
-                              ref.hapticLight();
-                            },
-                            activeTrackColor: primaryColor,
-                          ),
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        // Item 3: Notifications
-                        _buildConsentCard(
-                          icon: LucideIcons.bell,
-                          title: context.t.consent.systemNotifications,
-                          description:
-                              context.t.consent.notificationsDescription,
-                          trailing: _notificationsAllowed
-                              ? const Icon(
-                                  Icons.check_circle,
-                                  color: Colors.green,
-                                  size: 24,
-                                )
-                              : ElevatedButton(
-                                  onPressed: _requestNotificationPermission,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: primaryColor.withValues(
-                                      alpha: 0.1,
-                                    ),
-                                    foregroundColor: primaryColor,
-                                    elevation: 0,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 8,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    context.t.common.actions.enable,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Continue Button
-                  //
-                  // Semantics + an always-live onTap, both deliberate. As a bare
-                  // GestureDetector whose `onTap` went null while the terms were
-                  // unaccepted, this node carried NO tap action and no button
-                  // role: VoiceOver read the static word "Continue" with no hint
-                  // that it was a control, no disabled state, and no way to
-                  // learn that a checkbox was blocking it — a dead end on the
-                  // only screen the user cannot leave. Same class of defect as
-                  // the one found earlier on DataModeChoiceScreen, whose fix
-                  // (`Semantics(button:, onTap:, excludeSemantics:)`) this
-                  // follows.
-                  //
-                  // Tapping while unaccepted now runs `_handleContinue`, which
-                  // already guards itself and answers with a haptic and the
-                  // "you must accept the Terms" toast. Explaining the block
-                  // beats swallowing the tap, for every user and not just
-                  // VoiceOver ones.
-                  Container(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Semantics(
-                      button: true,
-                      enabled: !_isLoading && _acceptedTerms,
-                      label: context.t.consent.continueButton,
-                      excludeSemantics: true,
-                      onTap: _isLoading ? null : _handleContinue,
-                      child: GestureDetector(
-                        onTap: _isLoading ? null : _handleContinue,
-                        child: Container(
-                          height: 56,
-                          decoration: BoxDecoration(
-                            color: _acceptedTerms
-                                ? primaryColor
-                                : context.appColors.cardElevated,
-                            borderRadius: BorderRadius.circular(28),
-                          ),
-                          child: Center(
-                            child: _isLoading
-                                ? const SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : Text(
-                                    context.t.consent.continueButton,
-                                    style: TextStyle(
-                                      color: buttonTextColor,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Consent Items. The HEADER SCROLLS WITH THEM, deliberately.
+              //
+              // It used to be a non-flex sibling of this Expanded, so its
+              // height grew linearly with the text scale while the Expanded
+              // absorbed the loss. Past roughly 2.5x Dynamic Type — iOS
+              // accessibility sizes reach ~3.1x — the flex child collapses
+              // to zero and the pinned Continue button below is laid out
+              // past the bottom edge and clipped. There is no other way off
+              // this screen, so that is a lockout, and it is invisible to
+              // any test that pumps at scale 1.0.
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const EvolveBanner(height: 86),
+                      const SizedBox(height: 22),
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          context.t.consent.onboardingTitle,
+                          style: TextStyle(
+                            color: context.appColors.foreground,
+                            fontSize: 32,
+                            height: 1.1,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -1.2,
                           ),
                         ),
                       ),
+                      const SizedBox(height: 12),
+                      Text(
+                        context.t.consent.onboardingSubtitle,
+                        style: TextStyle(
+                          color: context.appColors.mutedForeground,
+                          fontSize: 15,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      // Item 0: what actually leaves the device.
+                      //
+                      // Above the acceptance checkbox on purpose: Guideline
+                      // 5.1.2 asks that the upload be made clear *and then*
+                      // consented to, so the disclosure has to be read before
+                      // the control that agrees to it.
+                      _buildDisclosureCard(),
+
+                      const SizedBox(height: 16),
+
+                      // Item 1: Terms & Privacy
+                      _buildConsentCard(
+                        icon: LucideIcons.fileText,
+                        title: context.t.consent.termsAndPrivacy,
+                        description: context.t.consent.termsDescription,
+                        trailing: Checkbox(
+                          value: _acceptedTerms,
+                          onChanged: (val) {
+                            setState(() => _acceptedTerms = val ?? false);
+                            ref.hapticLight();
+                          },
+                          activeColor: primaryColor,
+                          checkColor: activeTextColor,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                        // Both documents, because the checkbox accepts both.
+                        // This card asked the user to accept Terms it never
+                        // linked — you cannot consent to a document you were
+                        // not shown (Guideline 3.1.2).
+                        links: [
+                          TextButton(
+                            onPressed: () => _openUrl(LegalUrls.privacy(_lang)),
+                            child: Text(
+                              context.t.auth.readPrivacyPolicy,
+                              style: TextStyle(
+                                color: primaryColor,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => _openUrl(LegalUrls.terms(_lang)),
+                            child: Text(
+                              context.t.auth.termsOfService,
+                              style: TextStyle(
+                                color: primaryColor,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      // Item 2: Crash diagnostics. Restored — see the note on
+                      // [_sentryConsent]. Off unless the user turns it on.
+                      _buildConsentCard(
+                        icon: LucideIcons.circleAlert,
+                        title: context.t.consent.crashDiagnostics,
+                        description: context.t.consent.crashDescription,
+                        trailing: Switch.adaptive(
+                          value: _sentryConsent,
+                          onChanged: (val) {
+                            setState(() => _sentryConsent = val);
+                            ref.hapticLight();
+                          },
+                          activeTrackColor: primaryColor,
+                        ),
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      // Item 3: Notifications
+                      _buildConsentCard(
+                        icon: LucideIcons.bell,
+                        title: context.t.consent.systemNotifications,
+                        description: context.t.consent.notificationsDescription,
+                        trailing: _notificationsAllowed
+                            ? const Icon(
+                                Icons.check_circle,
+                                color: Colors.green,
+                                size: 24,
+                              )
+                            : ElevatedButton(
+                                onPressed: _requestNotificationPermission,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: primaryColor.withValues(
+                                    alpha: 0.1,
+                                  ),
+                                  foregroundColor: primaryColor,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                ),
+                                child: Text(
+                                  context.t.common.actions.enable,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Continue Button
+              //
+              // Semantics + an always-live onTap, both deliberate. As a bare
+              // GestureDetector whose `onTap` went null while the terms were
+              // unaccepted, this node carried NO tap action and no button
+              // role: VoiceOver read the static word "Continue" with no hint
+              // that it was a control, no disabled state, and no way to
+              // learn that a checkbox was blocking it — a dead end on the
+              // only screen the user cannot leave. Same class of defect as
+              // the one found earlier on DataModeChoiceScreen, whose fix
+              // (`Semantics(button:, onTap:, excludeSemantics:)`) this
+              // follows.
+              //
+              // Tapping while unaccepted now runs `_handleContinue`, which
+              // already guards itself and answers with a haptic and the
+              // "you must accept the Terms" toast. Explaining the block
+              // beats swallowing the tap, for every user and not just
+              // VoiceOver ones.
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Semantics(
+                  button: true,
+                  enabled: !_isLoading && _acceptedTerms,
+                  label: context.t.consent.continueButton,
+                  excludeSemantics: true,
+                  onTap: _isLoading ? null : _handleContinue,
+                  child: GestureDetector(
+                    onTap: _isLoading ? null : _handleContinue,
+                    child: Container(
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: _acceptedTerms
+                            ? primaryColor
+                            : context.appColors.cardElevated,
+                        borderRadius: BorderRadius.circular(28),
+                      ),
+                      child: Center(
+                        child: _isLoading
+                            ? const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  context.t.consent.continueButton,
+                                  style: TextStyle(
+                                    color: buttonTextColor,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                      ),
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -458,11 +416,8 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
   /// the profile photo, which the first bullet already declares as uploaded.
   Widget _buildDisclosureCard() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-      decoration: BoxDecoration(
-        color: context.appColors.card,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      padding: const EdgeInsets.fromLTRB(17, 18, 17, 7),
+      decoration: context.panel(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -470,28 +425,28 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
             context.t.consent.uploadTitle,
             style: TextStyle(
               fontFamily: 'Inter',
-              color: context.appColors.mutedForeground,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.4,
+              color: context.appColors.foreground,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -.4,
             ),
           ),
           const SizedBox(height: 10),
           _buildDisclosureBullet(
             icon: LucideIcons.cloudUpload,
-            color: Theme.of(context).colorScheme.primary,
+            color: context.signal,
             title: context.t.consent.uploadAccountTitle,
             body: context.t.consent.uploadAccountBody,
           ),
           _buildDisclosureBullet(
             icon: LucideIcons.smartphone,
-            color: Colors.green,
+            color: context.signal,
             title: context.t.consent.uploadPrivateTitle,
             body: context.t.consent.uploadPrivateBody,
           ),
           _buildDisclosureBullet(
             icon: LucideIcons.heartPulse,
-            color: Theme.of(context).colorScheme.primary,
+            color: context.signal,
             title: context.t.consent.uploadHealthTitle,
             body: context.t.consent.uploadHealthBody,
           ),
@@ -542,8 +497,8 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
               style: TextStyle(
                 fontFamily: 'Inter',
                 color: context.appColors.mutedForeground,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w500,
+                fontSize: 13,
+                fontWeight: FontWeight.w400,
                 height: 1.45,
               ),
             ),
@@ -562,10 +517,7 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
   }) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.appColors.card,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      decoration: context.panel(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -587,11 +539,7 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: ExcludeSemantics(
-                    child: Icon(
-                      icon,
-                      size: 20,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
+                    child: Icon(icon, size: 20, color: context.signal),
                   ),
                 ),
                 const SizedBox(width: 12),

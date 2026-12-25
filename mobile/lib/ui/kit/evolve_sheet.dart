@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/haptics.dart';
 import '../../core/theme.dart';
+import 'evolve_surface.dart';
 
 /// Apple-style ("Evolve") sheet + grouped-inset list kit.
 ///
@@ -14,7 +15,7 @@ import '../../core/theme.dart';
 ///
 /// Naming mirrors the desktop kit (`desktop/lib/shared/widgets`).
 
-const double _kSheetRadius = 24;
+const double _kSheetRadius = 28;
 const double _kTileSize = 30;
 const double _kTileRadius = 8;
 
@@ -25,18 +26,18 @@ class EvolveGrabber extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 36,
-      height: 5,
+      width: 38,
+      height: 4,
       margin: const EdgeInsets.only(top: 8, bottom: 6),
       decoration: BoxDecoration(
-        color: context.appColors.border,
+        color: context.appColors.mutedForeground.withValues(alpha: .42),
         borderRadius: BorderRadius.circular(2.5),
       ),
     );
   }
 }
 
-/// Centered bold sheet title for selection sheets (no action buttons).
+/// Leading sheet title for selection sheets (no action buttons).
 class EvolveSheetTitle extends StatelessWidget {
   const EvolveSheetTitle(this.title, {super.key});
 
@@ -45,15 +46,23 @@ class EvolveSheetTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: Text(
-        title,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 17,
-          fontWeight: FontWeight.w600,
-          color: context.appColors.foreground,
+      padding: const EdgeInsets.fromLTRB(28, 12, 28, 16),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Semantics(
+          header: true,
+          child: Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 21,
+              letterSpacing: -.55,
+              fontWeight: FontWeight.w500,
+              color: context.appColors.foreground,
+            ),
+          ),
         ),
       ),
     );
@@ -139,7 +148,7 @@ class EvolveTextAction extends StatelessWidget {
   }
 }
 
-/// Presents a draggable selection sheet: grabber + centered [title] + a
+/// Presents a draggable selection sheet: grabber + [title] + a
 /// scrollable body whose children come from [itemsBuilder].
 Future<T?> showEvolveSheet<T>({
   required BuildContext context,
@@ -172,12 +181,21 @@ Future<T?> showEvolveSheet<T>({
               mainAxisSize: MainAxisSize.min,
               children: [
                 const EvolveGrabber(),
-                EvolveSheetTitle(title),
                 Expanded(
                   child: ListView(
                     controller: scrollController,
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                    children: itemsBuilder(context),
+                    padding: EdgeInsets.only(
+                      bottom: MediaQuery.paddingOf(context).bottom + 16,
+                    ),
+                    children: [
+                      EvolveSheetTitle(title),
+                      ...itemsBuilder(context).map(
+                        (item) => Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: item,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -257,10 +275,7 @@ class EvolveListSection extends StatelessWidget {
       }
     }
     return Container(
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(20),
-      ),
+      decoration: context.panel(radius: 20),
       clipBehavior: Clip.antiAlias,
       child: Column(mainAxisSize: MainAxisSize.min, children: rows),
     );
@@ -276,9 +291,14 @@ class EvolveIconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox.square(
-      dimension: _kTileSize,
-      child: Icon(icon, size: 20, color: tint),
+    return Container(
+      width: _kTileSize,
+      height: _kTileSize,
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: .1),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(icon, size: 18, color: tint),
     );
   }
 }

@@ -33,8 +33,8 @@ class RowActions extends StatelessWidget {
               onPressed: onOpen,
               icon: Icon(
                 LucideIcons.ellipsis,
-                size: 19,
-                color: context.appColors.mutedForeground,
+                size: 17,
+                color: context.appColors.mutedForeground.withValues(alpha: .8),
               ),
             ),
           ),

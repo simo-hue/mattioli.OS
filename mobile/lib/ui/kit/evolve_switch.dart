@@ -1,9 +1,9 @@
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/haptics.dart';
 import '../../core/theme.dart';
+import 'evolve_surface.dart';
 
 /// iOS toggle with a gated selection haptic. The app previously had zero
 /// `CupertinoSwitch`; this is the single wrapper for all of them so the accent
@@ -16,10 +16,11 @@ class EvolveSwitch extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final accent = Theme.of(context).colorScheme.primary;
+    final accent = context.signal;
     return CupertinoSwitch(
       value: value,
       activeTrackColor: accent,
+      thumbColor: value ? context.appColors.background : null,
       onChanged: onChanged == null
           ? null
           : (v) {
@@ -63,7 +64,8 @@ class EvolveSwitchRow extends ConsumerWidget {
               children: [
                 Text(
                   title,
-                  style: TextStyle(fontFamily: 'Inter', 
+                  style: TextStyle(
+                    fontFamily: 'Inter',
                     fontSize: 17,
                     fontWeight: FontWeight.w400,
                     color: colors.foreground,
@@ -73,7 +75,8 @@ class EvolveSwitchRow extends ConsumerWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle!,
-                    style: TextStyle(fontFamily: 'Inter', 
+                    style: TextStyle(
+                      fontFamily: 'Inter',
                       fontSize: 13,
                       color: colors.mutedForeground,
                     ),

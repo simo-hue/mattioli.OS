@@ -4,8 +4,14 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mattioli_os/core/theme.dart';
+import 'package:mattioli_os/ui/kit/evolve_header.dart';
 import 'package:mattioli_os/i18n/translations.g.dart';
 import 'package:mattioli_os/models/goal.dart';
+import 'package:mattioli_os/models/daily_mood.dart';
+import 'package:mattioli_os/providers/mood_provider.dart';
+import 'package:mattioli_os/ui/screens/ai_chat_screen.dart';
+import 'package:mattioli_os/ui/widgets/daily_check_in_modal.dart';
+import 'package:mattioli_os/ui/widgets/pro_features_modal.dart';
 import 'package:mattioli_os/models/macro_goal.dart';
 import 'package:mattioli_os/providers/auth_provider.dart';
 import 'package:mattioli_os/providers/goal_provider.dart';
@@ -93,47 +99,217 @@ class _Goals extends MacroGoalsNotifier {
   );
 }
 
+class _Moods extends DailyMoodsNotifier {
+  @override
+  DailyMoodsMap build() => {};
+
+  @override
+  Future<void> saveMood(DateTime date, int mood, int energy) async {
+    final day = DateFormat('yyyy-MM-dd', 'en').format(date);
+    state = {
+      day: DailyMood(
+        id: 'test',
+        userId: 'test',
+        date: day,
+        moodScore: mood,
+        energyScore: energy,
+      ),
+    };
+  }
+}
+
+Future<GlobalKey> _pumpHome(
+  WidgetTester tester, {
+  Size size = const Size(390, 844),
+  bool pro = false,
+  AppLocale locale = AppLocale.en,
+  double textScale = 1,
+  bool light = false,
+  bool reduceMotion = false,
+}) async {
+  await tester.runAsync(() => LocaleSettings.setLocale(locale));
+  addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.en));
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  SharedPreferences.setMockInitialValues({
+    'pref_is_pro': pro,
+    'has_seen_tutorial_supabase': true,
+    'has_seen_goals_tutorial_supabase': true,
+    'has_seen_stats_tutorial_supabase': true,
+  });
+  final prefs = await SharedPreferences.getInstance();
+  final key = GlobalKey();
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        sharedPrefsProvider.overrideWithValue(prefs),
+        authProvider.overrideWith(_Auth.new),
+        goalsProvider.overrideWith(_Habits.new),
+        habitLogsProvider.overrideWith(_Logs.new),
+        dailyMoodsProvider.overrideWith(_Moods.new),
+        macroGoalsProvider.overrideWith(_Goals.new),
+        userProfileProvider.overrideWith(_User.new),
+      ],
+      child: TranslationProvider(
+        child: MaterialApp(
+          theme: light
+              ? AppTheme.lightTheme(Colors.blue)
+              : AppTheme.darkTheme(null),
+          locale: locale.flutterLocale,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(textScale),
+              disableAnimations: reduceMotion,
+            ),
+            child: child!,
+          ),
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          supportedLocales: AppLocaleUtils.supportedLocales,
+          home: HomeScreen(key: key),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+
+  return key;
+}
+
 void main() {
   setUpAll(() => initializeDateFormatting());
+  testWidgets('The dial follows habit logging with motion disabled', (
+    tester,
+  ) async {
+    await _pumpHome(tester, light: true, reduceMotion: true);
+    final dial = find.byType(EvolveDial);
+    expect(tester.widget<EvolveDial>(dial).value, 4 / 6);
+    await tester.tap(find.text('Meditate'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<EvolveDial>(dial).value, 5 / 6);
+    expect(find.text('5 / 6'), findsOneWidget);
+    await tester.tap(find.byIcon(LucideIcons.calendarDays));
+    await tester.pumpAndSettle();
+    expect(dial, findsNothing);
+    await tester.tap(find.byTooltip(t.habits.home));
+    await tester.pumpAndSettle();
+    expect(tester.widget<EvolveDial>(dial).value, 5 / 6);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  for (final locale in [
+    AppLocale.de,
+    AppLocale.it,
+    AppLocale.ar,
+    AppLocale.es,
+  ]) {
+    for (final (size, scale) in const [
+      (Size(320, 568), 1.4),
+      (Size(375, 667), 3.1),
+    ]) {
+      testWidgets('Compact navigation in ${locale.languageCode} at ${scale}x', (
+        tester,
+      ) async {
+        await _pumpHome(tester, size: size, textScale: scale, locale: locale);
+        expect(find.byType(EvolveDial), findsNothing);
+        expect(find.text('4 / 6'), findsOneWidget);
+        await tester.tap(find.byIcon(LucideIcons.calendarDays));
+        await tester.pumpAndSettle();
+        expect(find.byType(ViewTabBar), findsOneWidget);
+        await tester.tap(find.byTooltip(t.common.goals));
+        await tester.pumpAndSettle();
+        expect(find.byType(EvolveTabs), findsOneWidget);
+        await tester.tap(find.byTooltip(t.habits.home));
+        await tester.pumpAndSettle();
+        expect(find.text('4 / 6'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 3));
+      });
+    }
+  }
+
+  testWidgets(
+    'Header shortcuts work on Today and Calendar and preserve the calendar on return',
+    (tester) async {
+      final key = await _pumpHome(
+        tester,
+        size: const Size(320, 568),
+        pro: true,
+      );
+      final checkIn = find.byTooltip(t.habits.dailyCheckIn);
+      final chat = find.byTooltip(t.habits.aiChat);
+      final menu = find.byTooltip('Open navigation menu');
+      for (final action in [checkIn, chat]) {
+        expect(tester.getCenter(action).dy, tester.getCenter(menu).dy);
+        expect(tester.getSize(action).shortestSide, greaterThanOrEqualTo(48));
+      }
+      await tester.tap(checkIn);
+      await tester.pumpAndSettle();
+      expect(find.byType(DailyCheckInModal), findsOneWidget);
+      await tester.tapAt(
+        tester.getTopLeft(find.byType(Slider).first) + const Offset(210, 24),
+      );
+      await tester.pumpAndSettle();
+      final score = tester.widget<Slider>(find.byType(Slider).first).value;
+      expect(score, greaterThan(5));
+      await tester.tap(find.text(t.common.actions.save));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(LucideIcons.circleCheck), findsOneWidget);
+      await tester.tap(find.byIcon(LucideIcons.calendarDays));
+      await tester.pumpAndSettle();
+      expect(find.text(t.habits.dailyCheckIn), findsNothing);
+      expect(find.text(t.habits.aiChat), findsNothing);
+      await tester.tap(checkIn);
+      await tester.pumpAndSettle();
+      expect(find.text(t.habits.update), findsOneWidget);
+      expect(tester.widget<Slider>(find.byType(Slider).first).value, score);
+      expect(tester.widget<Slider>(find.byType(Slider).last).value, 5);
+      Navigator.pop(key.currentContext!);
+      await tester.pumpAndSettle();
+      await tester.tap(chat);
+      await tester.pumpAndSettle();
+      expect(find.byType(AIChatScreen), findsOneWidget);
+      Navigator.pop(key.currentContext!);
+      await tester.pumpAndSettle();
+      expect(find.byType(ViewTabBar), findsOneWidget);
+      await tester.tap(find.byTooltip('Goals'));
+      await tester.pumpAndSettle();
+      expect(checkIn, findsNothing);
+      expect(chat, findsNothing);
+      await tester.pump(const Duration(seconds: 3));
+    },
+  );
+  testWidgets('AI Chat shortcut keeps the existing free account gate', (
+    tester,
+  ) async {
+    await _pumpHome(tester);
+    await tester.tap(find.byTooltip(t.habits.aiChat));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProFeaturesModal), findsOneWidget);
+    expect(find.byType(AIChatScreen), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+  });
   testWidgets(
     'Today, drawer, goal periods, row actions and calendar work together',
     (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      SharedPreferences.setMockInitialValues({
-        'has_seen_tutorial_supabase': true,
-        'has_seen_goals_tutorial_supabase': true,
-        'has_seen_stats_tutorial_supabase': true,
-      });
-      final prefs = await SharedPreferences.getInstance();
-      final key = GlobalKey();
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            sharedPrefsProvider.overrideWithValue(prefs),
-            authProvider.overrideWith(_Auth.new),
-            goalsProvider.overrideWith(_Habits.new),
-            habitLogsProvider.overrideWith(_Logs.new),
-            macroGoalsProvider.overrideWith(_Goals.new),
-            userProfileProvider.overrideWith(_User.new),
-          ],
-          child: TranslationProvider(
-            child: MaterialApp(
-              theme: AppTheme.darkTheme(null),
-              locale: const Locale('en'),
-              localizationsDelegates: GlobalMaterialLocalizations.delegates,
-              supportedLocales: AppLocaleUtils.supportedLocales,
-              home: HomeScreen(key: key),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
+      final key = await _pumpHome(tester);
       expect(find.text('4 / 6'), findsOneWidget);
+      Finder todayRing() => find
+          .byWidgetPredicate(
+            (widget) =>
+                widget is CircularProgressIndicator && widget.value != null,
+          )
+          .last;
+      expect(
+        tester.widget<CircularProgressIndicator>(todayRing()).value,
+        4 / 6,
+      );
       await tester.tap(find.text('Meditate'));
       await tester.pumpAndSettle();
       expect(find.text('5 / 6'), findsOneWidget);
+      expect(
+        tester.widget<CircularProgressIndicator>(todayRing()).value,
+        5 / 6,
+      );
       await tester.longPress(find.text('Read 20 pages'));
       await tester.pumpAndSettle();
       expect(
@@ -143,6 +319,12 @@ void main() {
             ?.id,
         '1',
       );
+      Navigator.pop(key.currentContext!);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(t.habits.addHabit));
+      await tester.pumpAndSettle();
+      expect(find.text(t.habits.habitName).hitTestable(), findsOneWidget);
+
       Navigator.pop(key.currentContext!);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Open navigation menu'));
@@ -161,6 +343,7 @@ void main() {
       view.jumpToDate(DateTime.now());
       await tester.pumpAndSettle();
       expect(find.text('Finish the redesign'), findsOneWidget);
+      expect(tester.widget<EvolveDial>(find.byType(EvolveDial)).value, 1 / 4);
       await tester.tap(find.byIcon(LucideIcons.chevronDown).first);
       await tester.pumpAndSettle();
       expect(find.byType(DatePickerDialog), findsOneWidget);
@@ -188,6 +371,8 @@ void main() {
           type,
         );
       }
+      tester.view.physicalSize = const Size(320, 568);
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Home'));
       await tester.pumpAndSettle();
       await tester.tap(find.byIcon(LucideIcons.calendarDays));

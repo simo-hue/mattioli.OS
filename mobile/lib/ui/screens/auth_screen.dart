@@ -1,12 +1,11 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:evolve_legal/evolve_legal.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../core/fonts.dart';
 import '../../core/theme.dart';
+import '../kit/evolve_header.dart';
 import '../kit/evolve_toast.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
@@ -163,48 +162,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
     final screenHeight = MediaQuery.sizeOf(context).height;
     final isCompact = screenHeight < 780;
 
-    final logoSize = isCompact ? 60.0 : 100.0;
-    final titleSize = isCompact ? 22.0 : 28.0;
-    final mottoSize = isCompact ? 12.0 : 14.0;
-
     return Scaffold(
       backgroundColor: context.appColors.background,
       body: Stack(
         children: [
-          // Background Gradient Orbs
-          PositionedDirectional(
-            top: -100,
-            end: -50,
-            child: Container(
-              width: 300,
-              height: 300,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: primaryColor.withValues(alpha: 0.08),
-              ),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 80, sigmaY: 80),
-                child: Container(color: Colors.transparent),
-              ),
-            ),
-          ),
-          PositionedDirectional(
-            bottom: -50,
-            start: -50,
-            child: Container(
-              width: 250,
-              height: 250,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: primaryColor.withValues(alpha: 0.05),
-              ),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 60, sigmaY: 60),
-                child: Container(color: Colors.transparent),
-              ),
-            ),
-          ),
-
           SafeArea(
             child: Center(
               child: SingleChildScrollView(
@@ -221,57 +182,19 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         SizedBox(height: isCompact ? 4 : 20),
-                        // Logo/Header
-                        Column(
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(24),
-                              child: Image.asset(
-                                'assets/images/logo Background Removed.png',
-                                height: logoSize,
-                                width: logoSize,
-                                fit: BoxFit.cover,
-                              ),
-                            ),
-                            SizedBox(height: isCompact ? 6 : 16),
-                            Text(
-                              'EVOLVE',
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                color: context.appColors.foreground,
-                                fontSize: titleSize,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 2.0,
-                              ),
-                            ),
-                            SizedBox(height: isCompact ? 4 : 8),
-                            if (_mode == AuthMode.login)
-                              Text(
-                                context.t.auth.loginMotto,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontFamily: kSerifFontFamily,
-                                  fontFamilyFallback: kSerifFontFallback,
-                                  color: context.appColors.mutedForeground
-                                      .withValues(alpha: 0.9),
-                                  fontSize: isCompact ? 15 : 17,
-                                  fontWeight: FontWeight.w600,
-                                  fontStyle: FontStyle.italic,
-                                  height: 1.35,
-                                ),
-                              )
-                            else
-                              Text(
-                                context.t.auth.tagline,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  color: context.appColors.mutedForeground,
-                                  fontSize: mottoSize,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                          ],
+                        EvolveBanner(height: isCompact ? 72 : 98),
+                        SizedBox(height: isCompact ? 12 : 20),
+                        Text(
+                          _mode == AuthMode.login
+                              ? context.t.auth.loginMotto
+                              : context.t.auth.tagline,
+                          style: TextStyle(
+                            color: context.appColors.foreground,
+                            fontSize: isCompact ? 17 : 20,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: -.5,
+                            height: 1.3,
+                          ),
                         ),
                         SizedBox(height: isCompact ? 12 : 32),
 

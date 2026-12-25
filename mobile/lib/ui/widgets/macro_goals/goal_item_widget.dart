@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/macro_targets_config.dart';
 import '../../../core/theme.dart';
+import '../../kit/evolve_surface.dart';
 import '../../../models/macro_goal.dart';
 import '../../../providers/goal_provider.dart';
 import '../../../providers/macro_goals_provider.dart';
@@ -377,9 +378,13 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
       Widget? icon;
 
       if (isCompleted) {
-        checkBg = const Color(0xFF10B981);
-        checkBorder = const Color(0xFF10B981);
-        icon = Icon(Icons.check, color: context.appColors.background, size: 12);
+        checkBg = context.signal;
+        checkBorder = checkBg;
+        icon = Icon(
+          LucideIcons.check,
+          color: context.appColors.background,
+          size: 16,
+        );
       } else if (isFailed) {
         checkBg = context.appColors.destructive;
         checkBorder = context.appColors.destructive;
@@ -392,8 +397,8 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
 
       return AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        width: 20,
-        height: 20,
+        width: 25,
+        height: 25,
         decoration: BoxDecoration(
           color: checkBg,
           shape: BoxShape.circle,
@@ -414,7 +419,7 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
       scale: _isPressed ? 0.98 : 1.0,
       curve: Curves.easeOutBack,
       child: Padding(
-        padding: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsetsDirectional.only(start: 8),
         child: Semantics(
           button: true,
           container: true,
@@ -460,13 +465,14 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
                           style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 16,
+                            letterSpacing: -.36,
                             fontWeight: FontWeight.w500,
                             color: isCompleted
                                 ? context.appColors.mutedForeground
                                 : isFailed
                                 ? context.appColors.destructive
                                 : context.appColors.foreground,
-                            decoration: (isCompleted || isFailed)
+                            decoration: isFailed
                                 ? TextDecoration.lineThrough
                                 : TextDecoration.none,
                             decorationColor: isCompleted
@@ -489,10 +495,14 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
         ),
       ),
     );
-    return RowActions(
-      handleKey: widget.actionsKey,
-      onOpen: _showActions,
-      child: row,
+    return Container(
+      margin: const EdgeInsets.only(bottom: 7),
+      decoration: context.panel(radius: 17),
+      child: RowActions(
+        handleKey: widget.actionsKey,
+        onOpen: _showActions,
+        child: row,
+      ),
     );
   }
 
@@ -501,6 +511,10 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
     showEvolveSheet<void>(
       context: context,
       title: widget.goal.title,
+      initialChildSize:
+          ((322 + MediaQuery.paddingOf(context).bottom) /
+                  MediaQuery.sizeOf(context).height)
+              .clamp(.4, .92),
       itemsBuilder: (sheet) {
         Widget action(IconData icon, String label, VoidCallback callback) =>
             EvolveListRow(

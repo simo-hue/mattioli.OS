@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/theme.dart';
+import '../kit/evolve_header.dart';
+import '../kit/evolve_surface.dart';
 import '../../core/coach_consent.dart';
 import '../../core/coach_endpoint.dart';
 import '../../core/coach_prompts.dart';
@@ -554,7 +556,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
       padding: const EdgeInsets.all(16),
       child: Container(
         padding: const EdgeInsets.all(20),
-        decoration: AppTheme.glassCardDecoration(context, radius: 16),
+        decoration: context.panel(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -566,7 +568,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
                   child: Icon(
                     LucideIcons.keyRound,
                     size: 24,
-                    color: Theme.of(context).colorScheme.primary,
+                    color: context.signal,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -716,7 +718,29 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // 2. Chat Area
+            // Keep the introduction clear of the keyboard and message stream.
+            if (_messages.length == 1 &&
+                MediaQuery.viewInsetsOf(context).bottom == 0 &&
+                MediaQuery.sizeOf(context).height > 620 &&
+                MediaQuery.textScalerOf(context).scale(14) < 22)
+              EvolveHeader(
+                title: context.t.tutorial.virtualCoach,
+                shape: FieldShape.pulse,
+                action: Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: FractionallySizedBox(
+                    widthFactor: .68,
+                    child: Text(
+                      context.t.tutorial.readyToHelpYouStayDisciplined,
+                      style: TextStyle(
+                        color: colors.foreground,
+                        fontSize: 14,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             Expanded(
               child: ListView.builder(
                 controller: _scrollController,
@@ -742,59 +766,6 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
                 },
               ),
             ),
-
-            // Suggested Prompts & Coach Card
-            // 1. Coach Card (only when empty)
-            if (_messages.length == 1 &&
-                MediaQuery.viewInsetsOf(context).bottom == 0 &&
-                MediaQuery.sizeOf(context).height > 620)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: AppTheme.glassCardDecoration(context, radius: 16),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 40,
-                        height: 40,
-                        child: Icon(
-                          LucideIcons.sparkles,
-                          size: 24,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              context.t.tutorial.virtualCoach,
-                              style: TextStyle(
-                                color: colors.foreground,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              context.t.tutorial.readyToHelpYouStayDisciplined,
-                              style: TextStyle(
-                                color: colors.mutedForeground,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
 
             // With no transport there is nothing to send to: the setup card
             // replaces the suggestions + composer entirely.
@@ -867,10 +838,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
               Container(
                 margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: colors.cardElevated,
-                  borderRadius: BorderRadius.circular(28),
-                ),
+                decoration: context.panel(radius: 28),
                 child: Row(
                   children: [
                     Expanded(
@@ -963,10 +931,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
 
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: colors.card,
-          borderRadius: BorderRadius.circular(20),
-        ),
+        decoration: context.panel(radius: 20),
         child: Text(
           prompt.label,
           style: TextStyle(
@@ -999,7 +964,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
           maxWidth: MediaQuery.sizeOf(context).width * (isUser ? 0.81 : 1),
         ),
         decoration: BoxDecoration(
-          color: isUser ? colors.cardElevated : null,
+          color: isUser ? context.signal.withValues(alpha: .13) : null,
           borderRadius: BorderRadius.circular(22),
         ),
         child: Column(

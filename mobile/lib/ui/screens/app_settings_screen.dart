@@ -7,6 +7,7 @@ import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/app_logger.dart';
 import '../../core/theme.dart';
+import '../kit/evolve_surface.dart';
 import '../../providers/settings_provider.dart';
 import '../../core/coach_consent.dart';
 import '../../core/coach_endpoint.dart';
@@ -526,29 +527,24 @@ class AppSettingsScreen extends ConsumerWidget {
     bool isLocked = false,
     bool isComingSoon = false,
   }) {
-    final primaryColor = Theme.of(context).colorScheme.primary;
+    final primaryColor = context.signal;
     final isDisabled = isLocked || isComingSoon;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
-          SizedBox.square(
-            dimension: 28,
-            child: Icon(
-              icon,
-              size: 18,
-              color: isDisabled
-                  ? context.appColors.mutedForeground
-                  : primaryColor,
-            ),
+          EvolveIconTile(
+            icon: icon,
+            tint: isDisabled ? context.appColors.mutedForeground : primaryColor,
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       title,
@@ -558,7 +554,7 @@ class AppSettingsScreen extends ConsumerWidget {
                             ? context.appColors.mutedForeground
                             : context.appColors.foreground,
                         fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                     if (isLocked) ...[
@@ -641,7 +637,7 @@ class AppSettingsScreen extends ConsumerWidget {
     String? trailingText,
     required VoidCallback onTap,
   }) {
-    final primaryColor = Theme.of(context).colorScheme.primary;
+    final primaryColor = context.signal;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(20),
@@ -649,10 +645,7 @@ class AppSettingsScreen extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
-            SizedBox.square(
-              dimension: 28,
-              child: Icon(icon, size: 18, color: primaryColor),
-            ),
+            EvolveIconTile(icon: icon, tint: primaryColor),
             const SizedBox(width: 16),
             Expanded(
               child: Text(
@@ -661,7 +654,7 @@ class AppSettingsScreen extends ConsumerWidget {
                   fontFamily: 'Inter',
                   color: context.appColors.foreground,
                   fontSize: 15,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),

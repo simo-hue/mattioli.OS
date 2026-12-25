@@ -10,6 +10,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../../core/theme.dart';
+import '../kit/evolve_header.dart';
+import '../kit/evolve_surface.dart';
 import '../../core/data_mode.dart';
 import '../../core/rtl.dart';
 import '../../providers/user_provider.dart';
@@ -162,7 +164,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverAppBar(
-            expandedHeight: 200,
+            expandedHeight: 236,
             pinned: true,
             stretch: true,
             backgroundColor: context.appColors.background,
@@ -180,150 +182,176 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 StretchMode.zoomBackground,
                 StretchMode.blurBackground,
               ],
-              background: Container(
-                padding: const EdgeInsets.only(top: 60),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    GestureDetector(
-                      onTap: _pickImage,
-                      child: Stack(
-                        children: [
-                          Container(
-                            width: 90,
-                            height: 90,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: context.appColors.cardElevated,
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(45),
-                              child: _profileImage != null
-                                  ? Image.file(
-                                      _profileImage!,
-                                      fit: BoxFit.cover,
-                                    )
-                                  : ProfileAvatarImage(
-                                      avatarUrl: userProfile.avatarUrl,
-                                      isPrivate: isPrivateMode,
-                                    ),
-                            ),
-                          ),
-                          PositionedDirectional(
-                            bottom: 0,
-                            end: 0,
-                            child: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: primaryColor,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: context.appColors.background,
-                                  width: 2,
-                                ),
-                              ),
-                              child: Icon(
-                                LucideIcons.camera,
-                                size: 14,
-                                color: context.appColors.background,
-                              ),
-                            ),
-                          ),
+              background: Stack(
+                children: [
+                  PositionedDirectional(
+                    top: 0,
+                    start: 0,
+                    end: 0,
+                    height: 164,
+                    child: ShaderMask(
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (bounds) => const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.white,
+                          Colors.white,
+                          Colors.transparent,
                         ],
-                      ),
+                        stops: [0, .54, 1],
+                      ).createShader(bounds),
+                      child: const EvolveField(shape: FieldShape.pulse),
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      userProfile.displayName,
-                      style: TextStyle(
-                        color: context.appColors.foreground,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.8,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
+                  ),
+                  Container(
+                    padding: const EdgeInsets.only(top: 60),
+                    child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        if (!isPrivateMode)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: primaryColor.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: const Color(
-                                  0xFF10B981,
-                                ).withValues(alpha: 0.2),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  LucideIcons.shieldCheck,
-                                  size: 10,
-                                  color: Color(0xFF10B981),
+                        GestureDetector(
+                          onTap: _pickImage,
+                          child: Stack(
+                            children: [
+                              Container(
+                                width: 90,
+                                height: 90,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: context.appColors.cardElevated,
                                 ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  context.t.profile.accountVerified,
-                                  style: const TextStyle(
-                                    color: Color(0xFF10B981),
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(45),
+                                  child: _profileImage != null
+                                      ? Image.file(
+                                          _profileImage!,
+                                          fit: BoxFit.cover,
+                                        )
+                                      : ProfileAvatarImage(
+                                          avatarUrl: userProfile.avatarUrl,
+                                          isPrivate: isPrivateMode,
+                                        ),
+                                ),
+                              ),
+                              PositionedDirectional(
+                                bottom: 0,
+                                end: 0,
+                                child: Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    color: primaryColor,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: context.appColors.background,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    LucideIcons.camera,
+                                    size: 14,
+                                    color: context.appColors.background,
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
-                        if (isPro) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(
-                                0xFFEAB308,
-                              ).withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: const Color(
-                                  0xFFEAB308,
-                                ).withValues(alpha: 0.2),
                               ),
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  LucideIcons.crown,
-                                  size: 10,
-                                  color: Color(0xFFEAB308),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          userProfile.displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: context.appColors.foreground,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.8,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (!isPrivateMode)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 3,
                                 ),
-                                SizedBox(width: 4),
-                                Text(
-                                  'PRO',
-                                  style: TextStyle(
-                                    color: Color(0xFFEAB308),
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
+                                decoration: BoxDecoration(
+                                  color: primaryColor.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: const Color(
+                                      0xFF10B981,
+                                    ).withValues(alpha: 0.2),
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
-                        ],
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      LucideIcons.shieldCheck,
+                                      size: 10,
+                                      color: Color(0xFF10B981),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      context.t.profile.accountVerified,
+                                      style: const TextStyle(
+                                        color: Color(0xFF10B981),
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            if (isPro) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(
+                                    0xFFEAB308,
+                                  ).withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: const Color(
+                                      0xFFEAB308,
+                                    ).withValues(alpha: 0.2),
+                                  ),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      LucideIcons.crown,
+                                      size: 10,
+                                      color: Color(0xFFEAB308),
+                                    ),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'PRO',
+                                      style: TextStyle(
+                                        color: Color(0xFFEAB308),
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -536,10 +564,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       child: EvolveListSection(
         children: [
           EvolveListRow(
-            leading: EvolveIconTile(
-              icon: icon,
-              tint: Theme.of(context).colorScheme.primary,
-            ),
+            leading: EvolveIconTile(icon: icon, tint: context.signal),
             title: title,
             subtitle: subtitle,
             showChevron: true,

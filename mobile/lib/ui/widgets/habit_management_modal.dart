@@ -107,14 +107,15 @@ class _LockedClassRow extends StatelessWidget {
 
 class HabitManagementModal extends ConsumerStatefulWidget {
   final Goal? edit;
-  const HabitManagementModal({super.key, this.edit});
+  final bool startAtForm;
+  const HabitManagementModal({super.key, this.edit, this.startAtForm = false});
 
-  static Future<void> show(BuildContext context, {Goal? edit}) {
+  static Future<void> show(BuildContext context, {Goal? edit, bool startAtForm = false}) {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => HabitManagementModal(edit: edit),
+      builder: (context) => HabitManagementModal(edit: edit, startAtForm: startAtForm),
     );
   }
 
@@ -195,6 +196,11 @@ class _HabitManagementModalState extends ConsumerState<HabitManagementModal> {
     if (widget.edit != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _onEdit(widget.edit!);
+      });
+    } else if (widget.startAtForm) {
+      // The dock opens at the form. Scroll back for the full management list.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _revealForm(immediate: true);
       });
     }
     _selectedColor = kEvolveDefaultPalette[0];
@@ -292,14 +298,14 @@ class _HabitManagementModalState extends ConsumerState<HabitManagementModal> {
 
   /// Brings the add/edit form into view. Replaces the old `animateTo(0)`, which
   /// pointed at the form only while it was the FIRST sliver.
-  void _revealForm() {
+  void _revealForm({bool immediate = false}) {
     final ctx = _formKey.currentContext;
     if (ctx != null) {
       unawaited(Scrollable.ensureVisible(
         ctx,
-        duration: const Duration(milliseconds: 400),
+        duration: immediate ? Duration.zero : const Duration(milliseconds: 400),
         curve: Curves.easeInOut,
-        alignment: 0.1,
+        alignment: immediate || widget.edit != null ? 0 : 0.1,
       ));
       return;
     }
@@ -836,8 +842,9 @@ class _HabitManagementModalState extends ConsumerState<HabitManagementModal> {
     final activeMode =
         classLocked ? HabitTrackingMode.checkbox : _trackingMode;
 
+    final sheetHeight = MediaQuery.sizeOf(context).height * .85;
     return Container(
-      height: MediaQuery.of(context).size.height * 0.85,
+      height: sheetHeight,
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -851,56 +858,36 @@ class _HabitManagementModalState extends ConsumerState<HabitManagementModal> {
             child: Column(
               children: [
                 const EvolveGrabber(),
-                // Header
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const SizedBox(width: 40),
-                    Text(
-                      context.t.habits.manageHabits,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: context.appColors.foreground,
-                        letterSpacing: -0.5,
+                    Expanded(
+                      child: Text(
+                        context.t.habits.manageHabits,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 24,
+                          fontWeight: FontWeight.w500,
+                          color: context.appColors.foreground,
+                          letterSpacing: -.7,
+                        ),
                       ),
                     ),
                     IconButton(
+                      tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                       onPressed: () => Navigator.pop(context),
-                      icon: Icon(
-                        LucideIcons.x,
-                        color: context.appColors.mutedForeground,
-                        size: 20,
-                      ),
+                      icon: Icon(LucideIcons.x, color: context.appColors.mutedForeground, size: 20),
                     ),
                   ],
                 ),
-                Text(
-                  context.t.habits.dragToReorder,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13,
-                    color: context.appColors.mutedForeground,
-                  ),
-                ),
-                const SizedBox(height: 24),
-
-                // Habits List Section Header
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    context.t.common.habits,
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.foreground,
+                if (habits.isNotEmpty)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      context.t.habits.dragToReorder,
+                      style: TextStyle(fontSize: 13, color: context.appColors.mutedForeground),
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
               ],
             ),
           ),
@@ -1023,51 +1010,42 @@ class _HabitManagementModalState extends ConsumerState<HabitManagementModal> {
           // actions here; creating one is not.
           SliverToBoxAdapter(
             key: _formKey,
-            child: Column(
-              children: [
-                const SizedBox(height: 24),
-                // Add/Edit Section
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: context.appColors.card,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: context.appColors.border,
-                      width: 1,
-                    ),
-                  ),
+            // A short form should still align with the top of the sheet.
+            // Otherwise a single unrelated list row floats above Add Habit.
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: widget.startAtForm || widget.edit != null
+                    ? sheetHeight - 32
+                    : 0,
+              ),
+              child: Align(
+                alignment: AlignmentDirectional.topStart,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          Container(
-                            width: 28,
-                            height: 28,
-                            decoration: BoxDecoration(
-                              color: context.appColors.border.withValues(
-                                alpha: 0.3,
+                          Expanded(
+                            child: Text(
+                              _editingHabit != null
+                                  ? context.t.habits.editHabit
+                                  : context.t.habits.addHabit,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w500,
+                                fontSize: 24,
+                                letterSpacing: -.7,
+                                color: context.appColors.foreground,
                               ),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              LucideIcons.plus,
-                              size: 14,
-                              color: context.appColors.foreground,
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          Text(
-                            _editingHabit != null
-                                ? context.t.habits.editHabit
-                                : context.t.habits.addHabit,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 15,
-                              color: context.appColors.foreground,
+                          if (widget.startAtForm || widget.edit != null)
+                            IconButton(
+                              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                              onPressed: () => Navigator.pop(context),
+                              icon: Icon(LucideIcons.x, color: context.appColors.mutedForeground, size: 20),
                             ),
-                          ),
                         ],
                       ),
                       const SizedBox(height: 16),
@@ -1566,7 +1544,7 @@ class _HabitManagementModalState extends ConsumerState<HabitManagementModal> {
                     ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
           // Extra space at bottom

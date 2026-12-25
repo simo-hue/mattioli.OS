@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/theme.dart';
+import '../kit/evolve_surface.dart';
 import '../../core/haptics.dart';
 import '../../providers/mood_provider.dart';
 import '../kit/evolve_button.dart';
@@ -15,6 +16,7 @@ class DailyCheckInModal extends ConsumerStatefulWidget {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (context) => const DailyCheckInModal(),
     );
@@ -34,7 +36,8 @@ class _DailyCheckInModalState extends ConsumerState<DailyCheckInModal> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final moods = ref.read(dailyMoodsProvider);
       final today = DateTime.now();
-      final dateKey = '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+      final dateKey =
+          '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
       final todayMood = moods[dateKey];
       if (todayMood != null) {
         setState(() {
@@ -45,128 +48,93 @@ class _DailyCheckInModalState extends ConsumerState<DailyCheckInModal> {
     });
   }
 
-  String _getMoodEmoji(int value) {
-    if (value >= 9) return '🤩';
-    if (value >= 7) return '😊';
-    if (value >= 5) return '😐';
-    if (value >= 3) return '😔';
-    return '😫';
-  }
+  IconData get _moodIcon => switch (_mood.round()) {
+    >= 9 => LucideIcons.laugh,
+    >= 7 => LucideIcons.smile,
+    >= 5 => LucideIcons.meh,
+    >= 3 => LucideIcons.frown,
+    _ => LucideIcons.annoyed,
+  };
 
-  String _getEnergyEmoji(int value) {
-    if (value >= 9) return '⚡️';
-    if (value >= 7) return '⚡️';
-    if (value >= 5) return '🔋';
-    if (value >= 3) return '🪫';
-    return '💤';
-  }
+  IconData get _energyIcon => switch (_energy.round()) {
+    >= 7 => LucideIcons.zap,
+    >= 5 => LucideIcons.batteryMedium,
+    >= 3 => LucideIcons.batteryLow,
+    _ => LucideIcons.moon,
+  };
 
   @override
   Widget build(BuildContext context) {
     final moods = ref.watch(dailyMoodsProvider);
     final today = DateTime.now();
-    final dateKey = '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+    final dateKey =
+        '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
     final isFirstTime = !moods.containsKey(dateKey);
-    return Container(
+    final colors = context.appColors;
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: context.appColors.card,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        color: colors.card,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Handle bar
-          const EvolveGrabber(),
-          const SizedBox(height: 24),
-
-          // Header
-          Text(
-            context.t.habits.dailyCheckIn,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              color: context.appColors.foreground,
-              letterSpacing: -0.5,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            context.t.habits.trackYourMoodAndEnergy,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 14,
-              color: context.appColors.mutedForeground,
-            ),
-          ),
-          const SizedBox(height: 32),
-
-          // Form Card
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: context.appColors.cardElevated,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: 20),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Center(child: EvolveGrabber()),
+              const SizedBox(height: 16),
+              Semantics(
+                header: true,
+                child: Text(
                   context.t.habits.dailyCheckIn,
                   style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: context.appColors.foreground,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w500,
+                    color: colors.foreground,
+                    letterSpacing: -.8,
                   ),
                 ),
-                const SizedBox(height: 24),
-
-                // Mood Section
-                _buildSliderSection(
-                  label: context.t.habits.mood,
-                  icon: LucideIcons.heart,
-                  value: _mood,
-                  emoji: _getMoodEmoji(_mood.round()),
-                  onChanged: (val) => setState(() => _mood = val),
-                ),
-
-                const SizedBox(height: 32),
-
-                // Energy Section
-                _buildSliderSection(
-                  label: context.t.habits.energy,
-                  icon: LucideIcons.zap,
-                  value: _energy,
-                  emoji: _getEnergyEmoji(_energy.round()),
-                  onChanged: (val) => setState(() => _energy = val),
-                ),
-
-                const SizedBox(height: 32),
-
-                // Update Button
-                EvolveButton(
-                  label: isFirstTime
-                      ? context.t.habits.enter
-                      : context.t.habits.update,
-                  icon: LucideIcons.save,
-                  haptic: EvolveButtonHaptic.success,
-                  onPressed: () async {
-                    await ref.read(dailyMoodsProvider.notifier).saveMood(
-                      DateTime.now(),
-                      _mood.round(),
-                      _energy.round(),
-                    );
-                    if (!context.mounted) return;
-                    Navigator.pop(context);
-                  },
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                context.t.habits.trackYourMoodAndEnergy,
+                style: TextStyle(fontSize: 14, color: colors.mutedForeground),
+              ),
+              const SizedBox(height: 24),
+              _buildSliderSection(
+                label: context.t.habits.mood,
+                icon: _moodIcon,
+                value: _mood,
+                onChanged: (val) => setState(() => _mood = val),
+              ),
+              const SizedBox(height: 16),
+              _buildSliderSection(
+                label: context.t.habits.energy,
+                icon: _energyIcon,
+                value: _energy,
+                onChanged: (val) => setState(() => _energy = val),
+              ),
+              const SizedBox(height: 24),
+              EvolveButton(
+                label: isFirstTime
+                    ? context.t.common.actions.save
+                    : context.t.habits.update,
+                haptic: EvolveButtonHaptic.success,
+                onPressed: () async {
+                  await ref
+                      .read(dailyMoodsProvider.notifier)
+                      .saveMood(DateTime.now(), _mood.round(), _energy.round());
+                  if (!context.mounted) return;
+                  Navigator.pop(context);
+                },
+              ),
+            ],
           ),
-          const SizedBox(height: 40), // Safe area bottom
-        ],
+        ),
       ),
     );
   }
@@ -175,56 +143,92 @@ class _DailyCheckInModalState extends ConsumerState<DailyCheckInModal> {
     required String label,
     required IconData icon,
     required double value,
-    required String emoji,
     required ValueChanged<double> onChanged,
   }) {
-    return Column(
-      children: [
-        Row(
-          children: [
-            Icon(icon, size: 18, color: context.appColors.mutedForeground),
-            const SizedBox(width: 8),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 15,
-                color: context.appColors.mutedForeground,
-                fontWeight: FontWeight.w500,
+    final colors = context.appColors;
+    final accent = context.signal;
+    final numbers = MaterialLocalizations.of(context);
+    String score(double v) =>
+        '${numbers.formatDecimal(v.round())} / ${numbers.formatDecimal(10)}';
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      decoration: BoxDecoration(
+        color: colors.background.withValues(alpha: .68),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        children: [
+          ExcludeSemantics(
+            child: Row(
+              children: [
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 180),
+                  child: Icon(
+                    icon,
+                    key: ValueKey(icon),
+                    size: 23,
+                    color: accent,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: colors.foreground,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  score(value),
+                  style: TextStyle(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: accent,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Semantics(
+            label: label,
+            child: SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                activeTrackColor: accent,
+                inactiveTrackColor: colors.border,
+                activeTickMarkColor: colors.background.withValues(alpha: .55),
+                inactiveTickMarkColor: colors.mutedForeground,
+                tickMarkShape: const RoundSliderTickMarkShape(
+                  tickMarkRadius: 1,
+                ),
+                thumbColor: accent,
+                overlayColor: accent.withValues(alpha: .1),
+                trackHeight: 7,
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 9),
+              ),
+              child: Slider(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 22,
+                ),
+                value: value,
+                min: 0,
+                max: 10,
+                divisions: 10,
+                semanticFormatterCallback: score,
+                onChanged: (v) {
+                  onChanged(v);
+                  ref.hapticAction();
+                },
               ),
             ),
-            const Spacer(),
-            Text(
-              '$emoji ${value.round()}/10',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: context.appColors.foreground,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            activeTrackColor: Theme.of(context).colorScheme.primary,
-            inactiveTrackColor: context.appColors.border,
-            thumbColor: Theme.of(context).colorScheme.primary,
-            overlayColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
-            trackHeight: 4,
-            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 10),
           ),
-          child: Slider(
-            value: value,
-            min: 0,
-            max: 10,
-            divisions: 10,
-            onChanged: (v) {
-              onChanged(v);
-              ref.hapticAction();
-            },
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

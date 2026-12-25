@@ -185,7 +185,7 @@ class _AddGoalBarState extends ConsumerState<AddGoalBar> {
                           fontFamily: 'Inter',
                           fontSize: 15,
                           color: isLimitReached
-                              ? const Color(0xFFEAB308)
+                              ? context.appColors.gold
                               : context.appColors.mutedForeground,
                         ),
                       ),

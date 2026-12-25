@@ -1,3 +1,5 @@
+import '../../kit/evolve_surface.dart';
+import '../../kit/evolve_spinner.dart';
 import 'package:flutter/material.dart';
 import '../../kit/evolve_async_error.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,10 +29,8 @@ class HabitCalendarioTabWidget extends ConsumerWidget {
           ],
         );
       },
-      loading: () => const SizedBox(
-        height: 200,
-        child: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () =>
+          const SizedBox(height: 200, child: Center(child: EvolveSpinner())),
       error: (err, stack) => SizedBox(
         height: 200,
         child: Center(
@@ -98,9 +98,9 @@ class _CalendarioAnnualeCard extends StatelessWidget {
                 children: days.map((status) {
                   Color color;
                   if (status == 1) {
-                    color = const Color(0xFF10B981); // Verde per completato
+                    color = context.appColors.success; // Verde per completato
                   } else if (status == 2) {
-                    color = const Color(0xFFEF4444); // Mancato (Red)
+                    color = context.appColors.destructive; // Mancato (Red)
                   } else {
                     color = context.appColors.muted.withValues(
                       alpha: 0.5,
@@ -120,17 +120,19 @@ class _CalendarioAnnualeCard extends StatelessWidget {
 
           const SizedBox(height: 12),
 
-          Row(
+          Wrap(
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               _buildLegendItem(
                 context,
-                const Color(0xFF10B981),
+                context.appColors.success,
                 context.t.statistics.completed2,
               ),
               const SizedBox(width: 12),
               _buildLegendItem(
                 context,
-                const Color(0xFFEF4444),
+                context.appColors.destructive,
                 context.t.statistics.missed2,
               ),
               const SizedBox(width: 12),
@@ -183,31 +185,35 @@ class _CalendarioStatsCard extends StatelessWidget {
         : 0;
 
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
+      child: Wrap(
+        runSpacing: 6,
+        spacing: 10,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.spaceAround,
         children: [
           _buildStatItem(
             context,
             '$completed',
             context.t.statistics.completed,
-            const Color(0xFF10B981),
+            context.appColors.success,
           ),
           _buildStatItem(
             context,
             '$missed',
             context.t.statistics.missed,
-            const Color(0xFFEF4444),
+            context.appColors.destructive,
           ),
           _buildStatItem(
             context,
             '$rate%',
             context.t.statistics.rate,
-            Theme.of(context).colorScheme.primary,
+            context.signal,
           ),
         ],
       ),

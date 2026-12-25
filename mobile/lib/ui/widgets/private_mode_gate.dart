@@ -1,3 +1,4 @@
+import '../kit/evolve_spinner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -230,7 +231,7 @@ class _RecoveryScaffold extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        CircularProgressIndicator(color: colors.primary, strokeWidth: 3),
+        EvolveSpinner(color: colors.primary),
         const SizedBox(height: 20),
         Text(
           context.t.privateRecovery.preparing,

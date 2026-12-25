@@ -1,4 +1,5 @@
 {
+  "cropImage": "اقتصاص الصورة",
   "macroTargets": {
     "sectionTitle": "هدف رقمي",
     "none": "بدون",
@@ -525,8 +526,8 @@
     "importWaitMessage": "قد يستغرق هذا بضع ثوان...",
     "importInvalidFile": "ملف النسخة الاحتياطية غير صالح",
     "importInvalidFormat": "الملف المحدد ليس نسخة احتياطية صالحة",
-    "jsonCsvFormat": "تنسيق JSON / CSV",
-    "exportedDataTitle": "بياناتي المصدَّرة من Growth",
+    "jsonCsvFormat": "تنسيق JSON",
+    "exportedDataTitle": "بياناتي المصدَّرة من Evolve",
     "resetData": "إعادة تعيين البيانات",
     "confirmDataReset": "تأكيد إعادة تعيين البيانات",
     "dataResetSuccess": "تمت إعادة تعيين البيانات بنجاح!",
@@ -881,6 +882,7 @@
     "addMonthlyGoal": "أضف هدفاً شهرياً...",
     "addWeeklyGoal": "أضف هدفاً أسبوعياً...",
     "addQuarterlyGoal": "أضف هدفاً ربع سنوي...",
+    "activeLegend": "نشطة",
     "performanceAnalysis": "تحليل الأداء",
     "bestYear": "أفضل سنة",
     "mostProductiveYear": "أكثر سنة إنتاجية",
@@ -1263,6 +1265,7 @@
     "lifeGridLabel": "الحياة بالأشهر: {lived} من {total} مُعاشة"
   },
   "appLogs": {
+    "shareFile": "مشاركة السجلات",
     "title": "سجلات التطبيق",
     "menuSubtitle": "عرض الأخطاء والتحذيرات والسجلات التقنية",
     "filterAll": "الكل",

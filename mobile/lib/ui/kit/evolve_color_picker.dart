@@ -176,8 +176,8 @@ class _SwatchCell extends StatelessWidget {
   Widget build(BuildContext context) {
     // Contrast against the swatch itself so the ring/check stay legible on
     // both pale (gold/cyan) and dark colours, in either theme.
-    final bool isLight = color.computeLuminance() > 0.6;
-    final Color contrast = isLight ? Colors.black : Colors.white;
+    final contrast = foregroundOn(color);
+    final isLight = contrast == Colors.black;
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -239,8 +239,8 @@ class _CustomCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final bool showColor = currentColor != null && !locked;
-    final bool isLight = showColor && currentColor!.computeLuminance() > 0.6;
-    final Color contrast = isLight ? Colors.black : Colors.white;
+    final contrast = showColor ? foregroundOn(currentColor!) : Colors.white;
+    final isLight = contrast == Colors.black;
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,

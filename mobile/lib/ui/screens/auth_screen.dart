@@ -1,3 +1,4 @@
+import '../kit/evolve_spinner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -266,28 +267,30 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                                         vertical: 10,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: AppColors.destructive.withValues(
-                                          alpha: 0.1,
-                                        ),
+                                        color: context.appColors.destructive
+                                            .withValues(alpha: 0.1),
                                         borderRadius: BorderRadius.circular(12),
                                         border: Border.all(
-                                          color: AppColors.destructive
+                                          color: context.appColors.destructive
                                               .withValues(alpha: 0.3),
                                         ),
                                       ),
                                       child: Row(
                                         children: [
-                                          const Icon(
+                                          Icon(
                                             LucideIcons.circleAlert,
                                             size: 16,
-                                            color: AppColors.destructive,
+                                            color:
+                                                context.appColors.destructive,
                                           ),
                                           const SizedBox(width: 8),
                                           Expanded(
                                             child: Text(
                                               error,
-                                              style: const TextStyle(
-                                                color: AppColors.destructive,
+                                              style: TextStyle(
+                                                color: context
+                                                    .appColors
+                                                    .destructive,
                                                 fontSize: 12,
                                                 fontWeight: FontWeight.w500,
                                               ),
@@ -410,8 +413,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                         SizedBox(height: isCompact ? 10 : 24),
 
                         // Toggle Mode
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        Wrap(
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          alignment: WrapAlignment.center,
                           children: [
                             Text(
                               _mode == AuthMode.login
@@ -439,8 +444,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                         ),
                         SizedBox(height: isCompact ? 2 : 8),
                         // Legal Links
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        Wrap(
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          alignment: WrapAlignment.center,
                           children: [
                             TextButton(
                               onPressed: () =>
@@ -507,9 +514,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
               child: Container(
                 color: Colors.black.withValues(alpha: 0.5),
                 child: Center(
-                  child: CircularProgressIndicator(
-                    color: context.appColors.foreground,
-                  ),
+                  child: EvolveSpinner(color: context.appColors.foreground),
                 ),
               ),
             ),
@@ -571,7 +576,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
       onTap: isLoading ? null : _handleSubmit,
       child: Container(
         width: double.infinity,
-        height: isCompact ? 46 : 52,
+        constraints: BoxConstraints(minHeight: isCompact ? 46 : 52),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
           color: primaryColor,
           borderRadius: BorderRadius.circular(28),
@@ -581,11 +587,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
               ? SizedBox(
                   width: 24,
                   height: 24,
-                  child: CircularProgressIndicator(
-                    color: primaryColor.computeLuminance() > 0.5
-                        ? Colors.black
-                        : Colors.white,
-                    strokeWidth: 2,
+                  child: EvolveSpinner(
+                    color: foregroundOn(primaryColor),
                   ),
                 )
               : Text(
@@ -593,9 +596,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                       ? context.t.auth.signIn
                       : context.t.auth.createAccount,
                   style: TextStyle(
-                    color: primaryColor.computeLuminance() > 0.5
-                        ? Colors.black
-                        : Colors.white,
+                    color: foregroundOn(primaryColor),
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.2,
@@ -621,7 +622,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
       borderRadius: BorderRadius.circular(18),
       child: Container(
         width: double.infinity,
-        height: isCompact ? 46 : 52,
+        constraints: BoxConstraints(minHeight: isCompact ? 46 : 52),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
           color: context.appColors.card,
           borderRadius: BorderRadius.circular(18),
@@ -636,13 +638,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
               Icon(icon, size: 20, color: context.appColors.foreground),
               const SizedBox(width: 14),
             ],
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                color: context.appColors.foreground,
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
+            Flexible(
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  color: context.appColors.foreground,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],

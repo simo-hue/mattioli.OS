@@ -48,17 +48,22 @@ class SyncOffBanner extends ConsumerWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
       decoration: BoxDecoration(
-        color: AppColors.destructive.withValues(alpha: 0.10),
+        color: context.appColors.destructive.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.destructive.withValues(alpha: 0.35)),
+        border: Border.all(
+          color: context.appColors.destructive.withValues(alpha: 0.35),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 1),
-            child: Icon(LucideIcons.cloudOff,
-                size: 18, color: AppColors.destructive),
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(
+              LucideIcons.cloudOff,
+              size: 18,
+              color: context.appColors.destructive,
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -79,10 +84,10 @@ class SyncOffBanner extends ConsumerWidget {
                       Navigator.of(context).push(IcloudSyncScreen.route()),
                   child: Text(
                     context.t.icloudSync.bannerAction,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.destructive,
+                      color: context.appColors.destructive,
                     ),
                   ),
                 ),

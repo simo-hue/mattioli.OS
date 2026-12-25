@@ -1,3 +1,5 @@
+import '../../kit/evolve_spinner.dart';
+import 'metric_grid.dart';
 import 'package:flutter/material.dart';
 import '../../kit/evolve_async_error.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -116,7 +118,7 @@ class HabitOverviewTabWidget extends ConsumerWidget {
                   ],
                 );
               },
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const Center(child: EvolveSpinner()),
               error: (err, stack) => Center(
                 child: EvolveAsyncError(
                   error: err,
@@ -126,7 +128,7 @@ class HabitOverviewTabWidget extends ConsumerWidget {
               ),
             );
           },
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Center(child: EvolveSpinner()),
           error: (err, stack) => Center(
             child: EvolveAsyncError(
               error: err,
@@ -136,7 +138,7 @@ class HabitOverviewTabWidget extends ConsumerWidget {
           ),
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const Center(child: EvolveSpinner()),
       error: (err, stack) => Center(
         child: EvolveAsyncError(
           error: err,
@@ -154,25 +156,19 @@ class _TopStatsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.count(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisCount: 2,
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
-      childAspectRatio: 1.8,
+    return MetricGrid(
       children: [
         _StatCard(
           title: context.t.statistics.currentStreak,
           value: '${stats.currentStreak}',
           subtitle: context.t.common.days,
-          valueColor: const Color(0xFFEF4444), // Red
+          valueColor: context.appColors.destructive, // Red
         ),
         _StatCard(
           title: context.t.statistics.record,
           value: '${stats.bestStreak}',
           subtitle: context.t.common.days,
-          valueColor: const Color(0xFFEAB308), // Yellow
+          valueColor: context.appColors.gold, // Yellow
         ),
         _StatCard(
           title: context.t.statistics.completation,
@@ -185,7 +181,7 @@ class _TopStatsGrid extends StatelessWidget {
           title: context.t.statistics.missed,
           value: '${stats.missedDays}',
           subtitle: context.t.common.days,
-          valueColor: const Color(0xFFEF4444), // Red
+          valueColor: context.appColors.destructive, // Red
         ),
       ],
     );
@@ -291,9 +287,9 @@ class _TrendUltimi30Giorni extends StatelessWidget {
               final status = statuses[index];
               Color color;
               if (status == 1) {
-                color = Colors.green;
+                color = context.appColors.success;
               } else if (status == 2) {
-                color = const Color(0xFFFF0000); // Red
+                color = context.appColors.destructive; // Red
               } else {
                 color = context.appColors.muted.withValues(
                   alpha: 0.3,
@@ -319,8 +315,8 @@ class _TrendUltimi30Giorni extends StatelessWidget {
                   Container(
                     width: 10,
                     height: 10,
-                    decoration: const BoxDecoration(
-                      color: Colors.green,
+                    decoration: BoxDecoration(
+                      color: context.appColors.success,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -341,8 +337,8 @@ class _TrendUltimi30Giorni extends StatelessWidget {
                   Container(
                     width: 10,
                     height: 10,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFFF0000),
+                    decoration: BoxDecoration(
+                      color: context.appColors.destructive,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -463,19 +459,19 @@ class _CorrelazioniSectionState extends State<_CorrelazioniSection> {
         // POSITIVE CORRELATIONS
         Row(
           children: [
-            const Icon(
+            Icon(
               LucideIcons.trendingUp,
               size: 16,
-              color: Color(0xFF10B981),
+              color: context.appColors.success,
             ),
             const SizedBox(width: 8),
             Text(
               context.t.statistics.positiveCorrelations,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF10B981),
+                color: context.appColors.success,
               ),
             ),
           ],
@@ -506,7 +502,7 @@ class _CorrelazioniSectionState extends State<_CorrelazioniSection> {
                               value:
                                   '+${(c['percentage'] / 100).toStringAsFixed(2)}',
                             ),
-                        strengthColor: const Color(0xFF10B981),
+                        strengthColor: context.appColors.success,
                         subtitle: context.t.statistics.habitTogetherPercent(
                           percentage: c['percentage'] as int,
                         ),
@@ -516,7 +512,7 @@ class _CorrelazioniSectionState extends State<_CorrelazioniSection> {
                               percentage: c['percentage'] as int,
                               otherGoal: goal.title,
                             ),
-                        borderColor: const Color(0xFF10B981),
+                        borderColor: context.appColors.success,
                       ),
                     );
                   },
@@ -527,7 +523,7 @@ class _CorrelazioniSectionState extends State<_CorrelazioniSection> {
           _buildDots(
             displayPositives.length,
             _positiveIndex,
-            const Color(0xFF10B981),
+            context.appColors.success,
           ),
 
         const SizedBox(height: 32),
@@ -535,19 +531,19 @@ class _CorrelazioniSectionState extends State<_CorrelazioniSection> {
         // NEGATIVE CORRELATIONS
         Row(
           children: [
-            const Icon(
+            Icon(
               LucideIcons.trendingDown,
               size: 16,
-              color: Color(0xFFEF4444),
+              color: context.appColors.destructive,
             ),
             const SizedBox(width: 8),
             Text(
               context.t.statistics.negativeCorrelations,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFFEF4444),
+                color: context.appColors.destructive,
               ),
             ),
           ],
@@ -577,7 +573,7 @@ class _CorrelazioniSectionState extends State<_CorrelazioniSection> {
                           value:
                               '+${(c['percentage'] / 100).toStringAsFixed(2)}',
                         ),
-                        strengthColor: const Color(0xFFEF4444),
+                        strengthColor: context.appColors.destructive,
                         subtitle: context.t.statistics.habitTogetherPercent(
                           percentage: c['percentage'] as int,
                         ),
@@ -587,7 +583,7 @@ class _CorrelazioniSectionState extends State<_CorrelazioniSection> {
                               percentage: c['percentage'] as int,
                               otherGoal: goal.title,
                             ),
-                        borderColor: const Color(0xFFEF4444),
+                        borderColor: context.appColors.destructive,
                       ),
                     );
                   },
@@ -598,7 +594,7 @@ class _CorrelazioniSectionState extends State<_CorrelazioniSection> {
           _buildDots(
             displayNegatives.length,
             _negativeIndex,
-            const Color(0xFFEF4444),
+            context.appColors.destructive,
           ),
 
         const SizedBox(height: 32),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/time_formatting.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -637,6 +638,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final use24h = ref.watch(settingsProvider.select((s) => s.timeFormat24h));
     final colors = context.appColors;
     final userProfile = ref.watch(userProfileProvider);
     // Setup is needed only when NEITHER transport is available: no Pro
@@ -760,6 +762,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
                     child: _buildMessageBubble(
                       message,
                       colors,
+                      use24h: use24h,
                       isStreaming: isStreaming,
                     ),
                   );
@@ -947,6 +950,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
   Widget _buildMessageBubble(
     ChatMessage message,
     AppColorsExtension colors, {
+    required bool use24h,
     bool isStreaming = false,
   }) {
     final isUser = message.isUser;
@@ -998,7 +1002,10 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
 
             const SizedBox(height: 4),
             Text(
-              "${message.timestamp.hour}:${message.timestamp.minute.toString().padLeft(2, '0')}",
+              AppTimeFormatting.formatTimeOfDay(
+                TimeOfDay.fromDateTime(message.timestamp),
+                use24hFormat: use24h,
+              ),
               style: TextStyle(color: colors.mutedForeground, fontSize: 10),
             ),
           ],

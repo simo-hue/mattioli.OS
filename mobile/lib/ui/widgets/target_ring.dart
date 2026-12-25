@@ -42,7 +42,7 @@ class TargetRing extends StatelessWidget {
     final colors = context.appColors;
     final accentColor = accent ?? colors.primary;
     const limitAmber = kTargetWarningAmber;
-    const missRed = Color(0xFFEF4444);
+    final missRed = colors.destructive;
 
     final Color fillColor = switch (verdict.outcome) {
       TargetOutcome.met => colors.success,

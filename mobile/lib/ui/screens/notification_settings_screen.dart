@@ -141,7 +141,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
                 ref: ref,
                 icon: LucideIcons.bellRing,
                 title: context.t.notifications.eveningReview,
-                subtitle: context.t.notifications.eveningReview,
+                subtitle: context.t.notifications.eveningReviewBody,
                 value: settings.eveningReview,
                 onChanged: (val) {
                   if (val) NotificationService().requestPermissions();
@@ -378,17 +378,19 @@ class NotificationSettingsScreen extends ConsumerWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.amber.withValues(alpha: 0.2),
+                          color: context.appColors.gold.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(4),
                           border: Border.all(
-                            color: Colors.amber.withValues(alpha: 0.4),
+                            color: context.appColors.gold.withValues(
+                              alpha: 0.4,
+                            ),
                           ),
                         ),
-                        child: const Text(
+                        child: Text(
                           'PRO',
                           style: TextStyle(
                             fontFamily: 'Inter',
-                            color: Colors.amber,
+                            color: context.appColors.gold,
                             fontSize: 9,
                             fontWeight: FontWeight.w700,
                           ),
@@ -403,7 +405,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
                     subtitle,
                     style: TextStyle(
                       fontFamily: 'Inter',
-                      color: AppColors.mutedForeground.withValues(alpha: 0.6),
+                      color: context.appColors.mutedForeground,
                       fontSize: 12,
                     ),
                   ),

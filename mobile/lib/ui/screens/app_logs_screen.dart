@@ -1,3 +1,4 @@
+import '../kit/evolve_surface.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -112,7 +113,7 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
     final text = _formatLogs(AppLogger.logs);
     final tempDir = await getTemporaryDirectory();
     final file = File(
-      '${tempDir.path}/mattioli_logs_${DateTime.now().millisecondsSinceEpoch}.txt',
+      '${tempDir.path}/evolve_logs_${DateTime.now().millisecondsSinceEpoch}.txt',
     );
     await file.writeAsString(text);
 
@@ -121,7 +122,7 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
     // ignore: deprecated_member_use
     await Share.shareXFiles(
       [XFile(file.path)],
-      text: 'Exported App Logs',
+      text: context.t.appLogs.title,
       sharePositionOrigin: box != null
           ? box.localToGlobal(Offset.zero) & box.size
           : null,
@@ -207,9 +208,14 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
                   children: [
                     Icon(LucideIcons.share, size: 16, color: colors.foreground),
                     const SizedBox(width: 10),
-                    Text(
-                      'Share Logs File',
-                      style: TextStyle(color: colors.foreground, fontSize: 14),
+                    Flexible(
+                      child: Text(
+                        context.t.appLogs.shareFile,
+                        style: TextStyle(
+                          color: colors.foreground,
+                          fontSize: 14,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -220,9 +226,14 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
                   children: [
                     Icon(LucideIcons.copy, size: 16, color: colors.foreground),
                     const SizedBox(width: 10),
-                    Text(
-                      context.t.appLogs.copyAll,
-                      style: TextStyle(color: colors.foreground, fontSize: 14),
+                    Flexible(
+                      child: Text(
+                        context.t.appLogs.copyAll,
+                        style: TextStyle(
+                          color: colors.foreground,
+                          fontSize: 14,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -237,9 +248,14 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
                       color: colors.destructive,
                     ),
                     const SizedBox(width: 10),
-                    Text(
-                      context.t.appLogs.clearLogsAction,
-                      style: TextStyle(color: colors.destructive, fontSize: 14),
+                    Flexible(
+                      child: Text(
+                        context.t.appLogs.clearLogsAction,
+                        style: TextStyle(
+                          color: colors.destructive,
+                          fontSize: 14,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -279,7 +295,7 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
                   decoration: InputDecoration(
                     hintText: context.t.appLogs.searchPlaceholder,
                     hintStyle: TextStyle(
-                      color: colors.mutedForeground.withValues(alpha: 0.5),
+                      color: colors.mutedForeground,
                       fontSize: 13,
                     ),
                     prefixIcon: Icon(
@@ -306,7 +322,9 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
           // Filter chips + stats bar
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
+            child: Wrap(
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 _buildFilterChip(
                   context,
@@ -334,7 +352,7 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
                   label: context.t.appLogs.filterWarnings,
                   count: warningCount,
                   isActive: _activeFilter == AppLogLevel.warning,
-                  color: const Color(0xFFEAB308),
+                  color: context.appColors.gold,
                   onTap: () => setState(
                     () => _activeFilter = _activeFilter == AppLogLevel.warning
                         ? null
@@ -347,7 +365,7 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
                   label: context.t.appLogs.filterInfo,
                   count: infoCount,
                   isActive: _activeFilter == AppLogLevel.info,
-                  color: const Color(0xFF3B82F6),
+                  color: context.signal,
                   onTap: () => setState(
                     () => _activeFilter = _activeFilter == AppLogLevel.info
                         ? null
@@ -455,7 +473,7 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
             child: Icon(
               LucideIcons.fileCheck,
               size: 28,
-              color: colors.mutedForeground.withValues(alpha: 0.5),
+              color: colors.mutedForeground,
             ),
           ),
           const SizedBox(height: 16),
@@ -492,11 +510,11 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
         levelIcon = LucideIcons.circleX;
         break;
       case AppLogLevel.warning:
-        levelColor = const Color(0xFFEAB308);
+        levelColor = context.appColors.gold;
         levelIcon = LucideIcons.triangleAlert;
         break;
       case AppLogLevel.info:
-        levelColor = const Color(0xFF3B82F6);
+        levelColor = context.signal;
         levelIcon = LucideIcons.info;
         break;
     }
@@ -524,7 +542,9 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Header row: level badge + timestamp
-                Row(
+                Wrap(
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -556,13 +576,12 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
                         ],
                       ),
                     ),
-                    const Spacer(),
                     Text(
                       entry.formattedTimestamp,
                       style: TextStyle(
                         fontFamily: kMonospaceFontFamily,
                         fontFamilyFallback: kMonospaceFontFallback,
-                        color: colors.mutedForeground.withValues(alpha: 0.6),
+                        color: colors.mutedForeground,
                         fontSize: 10,
                       ),
                     ),
@@ -618,15 +637,17 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
                       Icon(
                         LucideIcons.layers,
                         size: 11,
-                        color: colors.mutedForeground.withValues(alpha: 0.5),
+                        color: colors.mutedForeground,
                       ),
                       const SizedBox(width: 4),
-                      Text(
-                        context.t.appLogs.stackTraceAvailable,
-                        style: TextStyle(
-                          color: colors.mutedForeground.withValues(alpha: 0.5),
-                          fontSize: 10,
-                          fontStyle: FontStyle.italic,
+                      Flexible(
+                        child: Text(
+                          context.t.appLogs.stackTraceAvailable,
+                          style: TextStyle(
+                            color: colors.mutedForeground,
+                            fontSize: 10,
+                            fontStyle: FontStyle.italic,
+                          ),
                         ),
                       ),
                     ],
@@ -649,10 +670,10 @@ class _AppLogsScreenState extends State<AppLogsScreen> {
         levelColor = colors.destructive;
         break;
       case AppLogLevel.warning:
-        levelColor = const Color(0xFFEAB308);
+        levelColor = context.appColors.gold;
         break;
       case AppLogLevel.info:
-        levelColor = const Color(0xFF3B82F6);
+        levelColor = context.signal;
         break;
     }
 

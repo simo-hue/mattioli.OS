@@ -1,3 +1,4 @@
+import '../kit/evolve_toast.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui';
@@ -172,6 +173,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         !_isNameDialogOpen &&
         !_isWelcomeDialogOpen &&
         !_isDashboardTutorialShowing) {
+      // Replaying the tour from another tab needs the Home anchors mounted.
+      _onItemTapped(1, bypassTutorialLock: true);
       unawaited(_showWelcomeScreen());
     }
   }
@@ -189,12 +192,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             barrierColor: Colors.black,
             transitionDuration: const Duration(milliseconds: 500),
             pageBuilder: (context, animation, secondaryAnimation) {
-              return _TourPage(
-                animation: animation,
-                title: context.t.tutorial.welcomeToEvolve,
-                subtitle: context.t.tutorial.welcomeDesc,
-                label: context.t.habits.startTour,
-                onPressed: () => Navigator.pop(context, true),
+              return PopScope(
+                canPop: false,
+                child: _TourPage(
+                  animation: animation,
+                  title: context.t.tutorial.welcomeToEvolve,
+                  subtitle: context.t.tutorial.welcomeDesc,
+                  label: context.t.habits.startTour,
+                  onPressed: () => Navigator.pop(context, true),
+                ),
               );
             },
           ) ??
@@ -366,12 +372,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             context,
                           ).colorScheme.primary,
                           foregroundColor:
-                              Theme.of(
-                                    context,
-                                  ).colorScheme.primary.computeLuminance() >
-                                  0.5
-                              ? Colors.black
-                              : Colors.white,
+                              Theme.of(context).colorScheme.onPrimary,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -1247,8 +1248,10 @@ class _NamePromptDialogState extends ConsumerState<_NamePromptDialog> {
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(context.t.habits.errorSavingPleaseTryAgain)),
+    showEvolveToast(
+      context,
+      message: context.t.habits.errorSavingPleaseTryAgain,
+      kind: EvolveToastKind.error,
     );
   }
 
@@ -1369,12 +1372,7 @@ class _NamePromptDialogState extends ConsumerState<_NamePromptDialog> {
                         context.t.habits.startNow,
                         style: TextStyle(
                           color:
-                              Theme.of(
-                                    context,
-                                  ).colorScheme.primary.computeLuminance() >
-                                  0.5
-                              ? Colors.black
-                              : Colors.white,
+                              Theme.of(context).colorScheme.onPrimary,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                           letterSpacing: -0.2,

@@ -1,3 +1,4 @@
+import '../../kit/evolve_spinner.dart';
 import 'package:flutter/material.dart';
 import '../../kit/evolve_async_error.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,10 +56,8 @@ class HabitMiglioramentoTabWidget extends ConsumerWidget {
           ],
         );
       },
-      loading: () => const SizedBox(
-        height: 200,
-        child: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () =>
+          const SizedBox(height: 200, child: Center(child: EvolveSpinner())),
       error: (err, stack) => SizedBox(
         height: 200,
         child: Center(
@@ -99,19 +98,21 @@ class _SerieNegativaCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 LucideIcons.trendingDown,
                 size: 20,
-                color: Color(0xFFEF4444),
+                color: context.appColors.destructive,
               ),
               const SizedBox(width: 8),
-              Text(
-                context.t.statistics.worstNegativeStreak,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: context.appColors.foreground,
+              Flexible(
+                child: Text(
+                  context.t.statistics.worstNegativeStreak,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: context.appColors.foreground,
+                  ),
                 ),
               ),
             ],
@@ -122,11 +123,11 @@ class _SerieNegativaCard extends StatelessWidget {
             children: [
               Text(
                 '$days',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 48,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFFEF4444),
+                  color: context.appColors.destructive,
                   height: 1,
                 ),
               ),
@@ -234,17 +235,17 @@ class _StreakInterrottiCard extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: const Color(0xFFEF4444).withValues(alpha: 0.1),
+              color: context.appColors.destructive.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
             child: Text(
               '$days',
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFFEF4444),
+                color: context.appColors.destructive,
               ),
             ),
           ),

@@ -1,3 +1,5 @@
+import '../../kit/evolve_surface.dart';
+import '../../kit/evolve_spinner.dart';
 import 'package:flutter/material.dart';
 import '../../kit/evolve_async_error.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,7 +45,7 @@ class _GlobalTrendTabWidgetState extends ConsumerState<GlobalTrendTabWidget> {
             return Container(
               height: 300,
               alignment: Alignment.center,
-              child: const CircularProgressIndicator(),
+              child: const EvolveSpinner(),
             );
           },
           error: (err, stack) => Container(
@@ -83,9 +85,26 @@ class _GlobalTrendTabWidgetState extends ConsumerState<GlobalTrendTabWidget> {
 
     if (trendData.isEmpty) {
       return Container(
-        height: 300,
-        alignment: Alignment.center,
-        child: const CircularProgressIndicator(),
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: context.panel(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              context.t.statistics.performanceEvolution,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 20),
+            _buildPremiumSelector(),
+            const SizedBox(height: 32),
+            Text(
+              context.t.macroGoals.noData,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: context.appColors.mutedForeground),
+            ),
+          ],
+        ),
       );
     }
 
@@ -193,7 +212,7 @@ class _GlobalTrendTabWidgetState extends ConsumerState<GlobalTrendTabWidget> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
-      decoration: AppTheme.glassPanelDecoration(context, radius: 24),
+      decoration: context.panel(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -226,8 +245,9 @@ class _GlobalTrendTabWidgetState extends ConsumerState<GlobalTrendTabWidget> {
           const SizedBox(height: 20),
           _buildPremiumSelector(),
           const SizedBox(height: 32),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.end,
+            runSpacing: 8,
             children: [
               Text(
                 percentage,
@@ -252,8 +272,8 @@ class _GlobalTrendTabWidgetState extends ConsumerState<GlobalTrendTabWidget> {
                     decoration: BoxDecoration(
                       color:
                           (isPositive
-                                  ? const Color(0xFF10B981)
-                                  : const Color(0xFFEF4444))
+                                  ? context.appColors.success
+                                  : context.appColors.destructive)
                               .withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -266,8 +286,8 @@ class _GlobalTrendTabWidgetState extends ConsumerState<GlobalTrendTabWidget> {
                               : LucideIcons.trendingDown,
                           size: 14,
                           color: isPositive
-                              ? const Color(0xFF10B981)
-                              : const Color(0xFFEF4444),
+                              ? context.appColors.success
+                              : context.appColors.destructive,
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -277,8 +297,8 @@ class _GlobalTrendTabWidgetState extends ConsumerState<GlobalTrendTabWidget> {
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: isPositive
-                                ? const Color(0xFF10B981)
-                                : const Color(0xFFEF4444),
+                                ? context.appColors.success
+                                : context.appColors.destructive,
                           ),
                         ),
                       ],
@@ -373,7 +393,7 @@ class _GlobalTrendTabWidgetState extends ConsumerState<GlobalTrendTabWidget> {
                       spots: spots,
                       isCurved: true,
                       curveSmoothness: 0.35,
-                      color: Theme.of(context).colorScheme.primary,
+                      color: context.signal,
                       barWidth: 4,
                       isStrokeCapRound: true,
                       dotData: FlDotData(
@@ -383,21 +403,15 @@ class _GlobalTrendTabWidgetState extends ConsumerState<GlobalTrendTabWidget> {
                               radius: 3,
                               color: Colors.white,
                               strokeWidth: 2,
-                              strokeColor: Theme.of(
-                                context,
-                              ).colorScheme.primary,
+                              strokeColor: context.signal,
                             ),
                       ),
                       belowBarData: BarAreaData(
                         show: true,
                         gradient: LinearGradient(
                           colors: [
-                            Theme.of(
-                              context,
-                            ).colorScheme.primary.withValues(alpha: 0.2),
-                            Theme.of(
-                              context,
-                            ).colorScheme.primary.withValues(alpha: 0.0),
+                            context.signal.withValues(alpha: 0.2),
+                            context.signal.withValues(alpha: 0.0),
                           ],
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
@@ -518,7 +532,7 @@ class _MiglioriAbitudiniSectionState
                 _MiglioreCard(
                   title: context.t.statistics.everythingIsGreat,
                   rate: '100%',
-                  color: const Color(0xFF10B981),
+                  color: context.appColors.success,
                   streak: '0 ${context.t.common.days}',
                   desc: context.t.statistics.allHabitsStableDescription,
                 ),
@@ -530,7 +544,7 @@ class _MiglioriAbitudiniSectionState
                 return _MiglioreCard(
                   title: habit.title,
                   rate: '${rate.toStringAsFixed(0)}%',
-                  color: const Color(0xFF10B981),
+                  color: context.appColors.success,
                   streak: '${item['streak']} ${context.t.common.days}',
                   desc: context.t.statistics.habitCompletionPeriodDescription(
                     rate: rate.toStringAsFixed(0),
@@ -543,19 +557,21 @@ class _MiglioriAbitudiniSectionState
           children: [
             Row(
               children: [
-                const Icon(
+                Icon(
                   LucideIcons.trophy,
                   size: 16,
-                  color: Color(0xFF10B981),
+                  color: context.appColors.success,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  context.t.statistics.bestHabitsTitle,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: context.appColors.foreground,
+                Flexible(
+                  child: Text(
+                    context.t.statistics.bestHabitsTitle,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: context.appColors.foreground,
+                    ),
                   ),
                 ),
               ],
@@ -571,51 +587,58 @@ class _MiglioriAbitudiniSectionState
             ),
             const SizedBox(height: 16),
 
-            SizedBox(
-              height: 180,
-              child: PageView.builder(
-                controller: _pageController,
-                itemCount: cards.length,
-                onPageChanged: (index) => setState(() => _currentPage = index),
-                itemBuilder: (context, index) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: cards[index],
-                  );
-                },
+            if (cards.length == 1 ||
+                MediaQuery.textScalerOf(context).scale(14) > 18)
+              for (final card in cards)
+                Padding(padding: const EdgeInsets.only(bottom: 12), child: card)
+            else ...[
+              SizedBox(
+                height: MediaQuery.textScalerOf(
+                  context,
+                ).scale(180).clamp(180.0, double.infinity),
+                child: PageView.builder(
+                  controller: _pageController,
+                  itemCount: cards.length,
+                  onPageChanged: (index) =>
+                      setState(() => _currentPage = index),
+                  itemBuilder: (context, index) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: cards[index],
+                    );
+                  },
+                ),
               ),
-            ),
 
-            const SizedBox(height: 12),
-            Center(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(cards.length, (index) {
-                  final isActive = _currentPage == index;
-                  return AnimatedContainer(
-                    duration: const Duration(milliseconds: 300),
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    width: isActive ? 16 : 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: isActive
-                          ? const Color(0xFF10B981)
-                          : context.appColors.mutedForeground.withValues(
-                              alpha: 0.3,
-                            ),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  );
-                }),
+              const SizedBox(height: 12),
+              Center(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(cards.length, (index) {
+                    final isActive = _currentPage == index;
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 300),
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      width: isActive ? 16 : 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: isActive
+                            ? context.appColors.success
+                            : context.appColors.mutedForeground.withValues(
+                                alpha: 0.3,
+                              ),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    );
+                  }),
+                ),
               ),
-            ),
+            ],
           ],
         );
       },
-      loading: () => const SizedBox(
-        height: 200,
-        child: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () =>
+          const SizedBox(height: 200, child: Center(child: EvolveSpinner())),
       error: (err, stack) => SizedBox(
         height: 200,
         child: Center(
@@ -654,32 +677,37 @@ class _MiglioreCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: color,
-                      shape: BoxShape.circle,
+              Flexible(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: context.appColors.foreground,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        title,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: context.appColors.foreground,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -707,7 +735,7 @@ class _MiglioreCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          Expanded(
+          Flexible(
             child: Text(
               desc,
               style: TextStyle(
@@ -721,7 +749,9 @@ class _MiglioreCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Row(
+          Wrap(
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               const Icon(LucideIcons.flame, size: 14, color: Colors.grey),
               const SizedBox(width: 6),
@@ -802,7 +832,7 @@ class _AbitudiniCriticheSectionState
                   title: context.t.statistics.everythingIsGreat,
                   drop: '0%',
                   trend: 'trending_up',
-                  color: const Color(0xFF10B981),
+                  color: context.appColors.success,
                   streak: '0 ${context.t.common.days}',
                   desc: context.t.statistics.allHabitsStableDescription,
                 ),
@@ -817,7 +847,7 @@ class _AbitudiniCriticheSectionState
                   drop: '-${drop.toStringAsFixed(0)}%',
                   trend: 'trending_down',
                   color: drop > 30
-                      ? const Color(0xFFEF4444)
+                      ? context.appColors.destructive
                       : const Color(0xFFF97316),
                   streak: '$negStreak ${context.t.common.days}',
                   desc: context.t.statistics.habitLostConsistencyDescription(
@@ -831,19 +861,21 @@ class _AbitudiniCriticheSectionState
           children: [
             Row(
               children: [
-                const Icon(
+                Icon(
                   LucideIcons.flame,
                   size: 16,
-                  color: Color(0xFFEF4444),
+                  color: context.appColors.destructive,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  context.t.statistics.criticalHabits,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: context.appColors.foreground,
+                Flexible(
+                  child: Text(
+                    context.t.statistics.criticalHabits,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: context.appColors.foreground,
+                    ),
                   ),
                 ),
               ],
@@ -859,51 +891,58 @@ class _AbitudiniCriticheSectionState
             ),
             const SizedBox(height: 16),
 
-            SizedBox(
-              height: 180,
-              child: PageView.builder(
-                controller: _pageController,
-                itemCount: cards.length,
-                onPageChanged: (index) => setState(() => _currentPage = index),
-                itemBuilder: (context, index) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: cards[index],
-                  );
-                },
+            if (cards.length == 1 ||
+                MediaQuery.textScalerOf(context).scale(14) > 18)
+              for (final card in cards)
+                Padding(padding: const EdgeInsets.only(bottom: 12), child: card)
+            else ...[
+              SizedBox(
+                height: MediaQuery.textScalerOf(
+                  context,
+                ).scale(180).clamp(180.0, double.infinity),
+                child: PageView.builder(
+                  controller: _pageController,
+                  itemCount: cards.length,
+                  onPageChanged: (index) =>
+                      setState(() => _currentPage = index),
+                  itemBuilder: (context, index) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: cards[index],
+                    );
+                  },
+                ),
               ),
-            ),
 
-            const SizedBox(height: 12),
-            Center(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(cards.length, (index) {
-                  final isActive = _currentPage == index;
-                  return AnimatedContainer(
-                    duration: const Duration(milliseconds: 300),
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    width: isActive ? 16 : 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: isActive
-                          ? const Color(0xFFEF4444)
-                          : context.appColors.mutedForeground.withValues(
-                              alpha: 0.3,
-                            ),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  );
-                }),
+              const SizedBox(height: 12),
+              Center(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(cards.length, (index) {
+                    final isActive = _currentPage == index;
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 300),
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      width: isActive ? 16 : 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: isActive
+                            ? context.appColors.destructive
+                            : context.appColors.mutedForeground.withValues(
+                                alpha: 0.3,
+                              ),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    );
+                  }),
+                ),
               ),
-            ),
+            ],
           ],
         );
       },
-      loading: () => const SizedBox(
-        height: 200,
-        child: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () =>
+          const SizedBox(height: 200, child: Center(child: EvolveSpinner())),
       error: (err, stack) => SizedBox(
         height: 200,
         child: Center(
@@ -944,32 +983,37 @@ class _CriticaCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: color,
-                      shape: BoxShape.circle,
+              Flexible(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: context.appColors.foreground,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        title,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: context.appColors.foreground,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -997,7 +1041,7 @@ class _CriticaCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          Expanded(
+          Flexible(
             child: Text(
               desc,
               style: TextStyle(
@@ -1011,7 +1055,9 @@ class _CriticaCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Row(
+          Wrap(
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               const Icon(LucideIcons.calendarX, size: 14, color: Colors.grey),
               const SizedBox(width: 6),

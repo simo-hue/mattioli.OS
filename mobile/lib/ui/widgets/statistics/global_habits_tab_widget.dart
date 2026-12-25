@@ -1,3 +1,5 @@
+import '../../kit/evolve_surface.dart';
+import '../../kit/evolve_spinner.dart';
 import 'package:flutter/material.dart';
 import '../../kit/evolve_async_error.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -160,7 +162,7 @@ class _GlobalHabitsTabWidgetState extends ConsumerState<GlobalHabitsTabWidget> {
           ],
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const Center(child: EvolveSpinner()),
       error: (err, stack) => Center(
         child: EvolveAsyncError(
           error: err,
@@ -198,11 +200,7 @@ class _GlobalHabitsTabWidgetState extends ConsumerState<GlobalHabitsTabWidget> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              _getSortIcon(_sortBy),
-              size: 14,
-              color: Theme.of(context).colorScheme.primary,
-            ),
+            Icon(_getSortIcon(_sortBy), size: 14, color: context.signal),
             const SizedBox(width: 8),
             Text(
               tSortBy(context, _sortBy),
@@ -305,7 +303,7 @@ class _GlobalHabitsTabWidgetState extends ConsumerState<GlobalHabitsTabWidget> {
             Icon(
               filter == 'active' ? LucideIcons.activity : LucideIcons.layers,
               size: 14,
-              color: Theme.of(context).colorScheme.primary,
+              color: context.signal,
             ),
             const SizedBox(width: 8),
             Text(
@@ -481,22 +479,25 @@ class _HabitDetailCard extends ConsumerWidget {
             // Stats
             Expanded(
               flex: 5,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: Wrap(
+                runSpacing: 8,
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: WrapAlignment.spaceBetween,
                 children: [
                   _buildStatColumn(
                     context,
                     context.t.statistics.best,
                     '${habit['best']}${context.t.statistics.daysShortUnit}',
                     icon: LucideIcons.trophy,
-                    iconColor: const Color(0xFFEAB308),
+                    iconColor: context.appColors.gold,
                   ),
                   _buildStatColumn(
                     context,
                     context.t.statistics.worst,
                     '${habit['worst']}${context.t.statistics.daysShortUnit}',
                     icon: LucideIcons.trendingDown,
-                    iconColor: const Color(0xFFEF4444),
+                    iconColor: context.appColors.destructive,
                     isDanger: true,
                   ),
                   _buildStatColumn(
@@ -541,14 +542,16 @@ class _HabitDetailCard extends ConsumerWidget {
               ),
               const SizedBox(width: 4),
             ],
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 9,
-                fontWeight: FontWeight.w600,
-                color: context.appColors.mutedForeground,
-                letterSpacing: 0.5,
+            Flexible(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 9,
+                  fontWeight: FontWeight.w600,
+                  color: context.appColors.mutedForeground,
+                  letterSpacing: 0.5,
+                ),
               ),
             ),
           ],
@@ -561,7 +564,7 @@ class _HabitDetailCard extends ConsumerWidget {
             fontSize: 14,
             fontWeight: isBold ? FontWeight.w600 : FontWeight.w700,
             color: isDanger
-                ? const Color(0xFFEF4444)
+                ? context.appColors.destructive
                 : context.appColors.foreground,
           ),
         ),

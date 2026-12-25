@@ -1,3 +1,5 @@
+import '../../kit/evolve_surface.dart';
+import '../../kit/evolve_spinner.dart';
 import 'package:flutter/material.dart';
 import '../../kit/evolve_async_error.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -141,7 +143,7 @@ class GlobalAlertsTabWidget extends ConsumerWidget {
               ],
             );
           },
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Center(child: EvolveSpinner()),
           error: (err, stack) => Center(
             child: EvolveAsyncError(
               error: err,
@@ -151,7 +153,7 @@ class GlobalAlertsTabWidget extends ConsumerWidget {
           ),
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const Center(child: EvolveSpinner()),
       error: (err, stack) => Center(
         child: EvolveAsyncError(
           error: err,
@@ -408,7 +410,9 @@ class _AreeMiglioramentoSectionState extends State<_AreeMiglioramentoSection> {
 
         // Carousel
         SizedBox(
-          height: 160,
+          height: MediaQuery.textScalerOf(
+            context,
+          ).scale(160).clamp(160.0, double.infinity),
           child: PageView.builder(
             controller: _pageController,
             itemCount: cards.length,
@@ -437,7 +441,7 @@ class _AreeMiglioramentoSectionState extends State<_AreeMiglioramentoSection> {
                 height: 6,
                 decoration: BoxDecoration(
                   color: isActive
-                      ? Theme.of(context).colorScheme.primary
+                      ? context.signal
                       : context.appColors.mutedForeground.withValues(
                           alpha: 0.3,
                         ),
@@ -513,11 +517,11 @@ class _MiglioramentoCard extends StatelessWidget {
 
               Text(
                 '$successRate ${context.t.statistics.succ}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFFEF4444),
+                  color: context.appColors.destructive,
                 ),
               ),
             ],
@@ -526,10 +530,10 @@ class _MiglioramentoCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
+              Icon(
                 LucideIcons.circleAlert,
                 size: 14,
-                color: Color(0xFFEF4444),
+                color: context.appColors.destructive,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -538,11 +542,11 @@ class _MiglioramentoCard extends StatelessWidget {
                   children: [
                     Text(
                       context.t.statistics.blackDay,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFFEF4444),
+                        color: context.appColors.destructive,
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -570,8 +574,8 @@ class _MiglioramentoCard extends StatelessWidget {
                             ),
                             TextSpan(
                               text: dayCompletion,
-                              style: const TextStyle(
-                                color: Color(0xFFEF4444),
+                              style: TextStyle(
+                                color: context.appColors.destructive,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -667,7 +671,9 @@ class _AnalisiFallimentiSectionState extends State<_AnalisiFallimentiSection> {
         const SizedBox(height: 16),
 
         SizedBox(
-          height: 150,
+          height: MediaQuery.textScalerOf(
+            context,
+          ).scale(150).clamp(150.0, double.infinity),
           child: PageView.builder(
             controller: _pageController,
             itemCount: cards.length,
@@ -741,25 +747,30 @@ class _FailureDetailCard extends StatelessWidget {
                 decoration: BoxDecoration(color: color, shape: BoxShape.circle),
               ),
               const SizedBox(width: 8),
-              Text(
-                title,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: context.appColors.foreground,
+              Flexible(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: context.appColors.foreground,
+                  ),
                 ),
               ),
             ],
           ),
           const Spacer(),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            runSpacing: 8,
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
             children: [
               _StatMiniItem(
                 label: context.t.statistics.worstStreak,
                 value: worstStreak,
-                color: const Color(0xFFEF4444),
+                color: context.appColors.destructive,
               ),
               _StatMiniItem(
                 label: context.t.statistics.frequency,
@@ -825,13 +836,15 @@ class _PatternRecuperoSectionState extends State<_PatternRecuperoSection> {
               color: context.appColors.foreground,
             ),
             const SizedBox(width: 8),
-            Text(
-              context.t.statistics.recoveryPatterns,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: context.appColors.foreground,
+            Flexible(
+              child: Text(
+                context.t.statistics.recoveryPatterns,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: context.appColors.foreground,
+                ),
               ),
             ),
           ],
@@ -854,8 +867,11 @@ class _PatternRecuperoSectionState extends State<_PatternRecuperoSection> {
             color: context.appColors.card,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Wrap(
+            runSpacing: 8,
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
             children: [
               Text(
                 context.t.statistics.avgRecoveryTime,
@@ -881,7 +897,9 @@ class _PatternRecuperoSectionState extends State<_PatternRecuperoSection> {
         const SizedBox(height: 16),
 
         SizedBox(
-          height: 130,
+          height: MediaQuery.textScalerOf(
+            context,
+          ).scale(130).clamp(130.0, double.infinity),
           child: PageView.builder(
             controller: _pageController,
             itemCount: cards.length,
@@ -908,7 +926,7 @@ class _PatternRecuperoSectionState extends State<_PatternRecuperoSection> {
                 height: 6,
                 decoration: BoxDecoration(
                   color: isActive
-                      ? Theme.of(context).colorScheme.primary
+                      ? context.signal
                       : context.appColors.mutedForeground.withValues(
                           alpha: 0.3,
                         ),
@@ -951,27 +969,31 @@ class _RecoveryDetailCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: color,
-                      shape: BoxShape.circle,
+              Flexible(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: context.appColors.foreground,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        title,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: context.appColors.foreground,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               Text(
                 time,
@@ -990,7 +1012,7 @@ class _RecoveryDetailCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 6,
-              backgroundColor: AppColors.muted,
+              backgroundColor: context.appColors.muted,
               valueColor: AlwaysStoppedAnimation<Color>(color),
             ),
           ),
@@ -1093,13 +1115,15 @@ class _ConfrontoPerformanceSectionState
               color: context.appColors.foreground,
             ),
             const SizedBox(width: 8),
-            Text(
-              context.t.statistics.performanceComparison,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: context.appColors.foreground,
+            Flexible(
+              child: Text(
+                context.t.statistics.performanceComparison,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: context.appColors.foreground,
+                ),
               ),
             ),
           ],
@@ -1116,7 +1140,9 @@ class _ConfrontoPerformanceSectionState
         const SizedBox(height: 16),
 
         SizedBox(
-          height: 220,
+          height: MediaQuery.textScalerOf(
+            context,
+          ).scale(220).clamp(220.0, double.infinity),
           child: PageView.builder(
             controller: _pageController,
             itemCount: cards.length,
@@ -1143,7 +1169,7 @@ class _ConfrontoPerformanceSectionState
                 height: 6,
                 decoration: BoxDecoration(
                   color: isActive
-                      ? Theme.of(context).colorScheme.primary
+                      ? context.signal
                       : context.appColors.mutedForeground.withValues(
                           alpha: 0.3,
                         ),
@@ -1185,27 +1211,31 @@ class _PerformanceComparisonCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFEF4444),
-                      shape: BoxShape.circle,
+              Flexible(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: context.appColors.destructive,
+                        shape: BoxShape.circle,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: context.appColors.foreground,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        title,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: context.appColors.foreground,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -1230,14 +1260,14 @@ class _PerformanceComparisonCard extends StatelessWidget {
             label: context.t.statistics.best,
             value: '$best ${context.t.statistics.daysShortUnit}',
             progress: 0.3,
-            color: Theme.of(context).colorScheme.primary,
+            color: context.signal,
           ),
           const SizedBox(height: 16),
           _PerformanceBar(
             label: context.t.statistics.worst,
             value: '$worst ${context.t.statistics.daysShortUnit}',
             progress: 0.9,
-            color: const Color(0xFFEF4444),
+            color: context.appColors.destructive,
           ),
           const Spacer(),
           RichText(
@@ -1313,7 +1343,7 @@ class _PerformanceBar extends StatelessWidget {
           child: LinearProgressIndicator(
             value: progress,
             minHeight: 5,
-            backgroundColor: AppColors.muted,
+            backgroundColor: context.appColors.muted,
             valueColor: AlwaysStoppedAnimation<Color>(color),
           ),
         ),

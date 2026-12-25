@@ -708,9 +708,7 @@ class _SavePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
-    final foreground = accent.computeLuminance() > 0.6
-        ? Colors.black
-        : Colors.white;
+    final foreground = foregroundOn(accent);
     return CupertinoButton(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       borderRadius: BorderRadius.circular(999),
@@ -959,9 +957,7 @@ class GoalLogCard extends ConsumerWidget {
                               done ? LucideIcons.check : LucideIcons.x,
                               key: ValueKey(status),
                               size: 16,
-                              color: iconColor.computeLuminance() > .179
-                                  ? Colors.black
-                                  : Colors.white,
+                              color: foregroundOn(iconColor),
                             ),
                     ),
                   ),
@@ -991,9 +987,8 @@ class GoalLogCard extends ConsumerWidget {
                         decoration: hasStrikethrough
                             ? TextDecoration.lineThrough
                             : null,
-                        decorationColor: const Color(
-                          0xFFEF4444,
-                        ).withValues(alpha: 0.5),
+                        decorationColor: context.appColors.destructive
+                            .withValues(alpha: 0.5),
                         decorationThickness: 2,
                       ),
                     ),

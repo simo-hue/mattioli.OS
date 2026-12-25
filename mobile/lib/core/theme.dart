@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 
+/// Black and white have equal contrast at sqrt(0.05 * 1.05) - 0.05.
+/// Use the higher contrast foreground for an opaque fill.
+Color foregroundOn(Color fill) =>
+    fill.computeLuminance() > 0.17912878475 ? Colors.black : Colors.white;
+
 class AppColors {
   // --- DARK MODE ---
   static const Color background = Color(0xFF090B11);
@@ -48,6 +53,11 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
   final Color success;
   final Color destructive;
   final Color primaryTint;
+
+  /// Gold text and icons on the active card surface.
+  Color get gold => card.computeLuminance() > .5
+      ? const Color(0xFF815000)
+      : const Color(0xFFFBBF24);
 
   const AppColorsExtension({
     required this.background,
@@ -200,9 +210,7 @@ class AppTheme {
       ),
 
       colorScheme: ColorScheme.light(
-        onPrimary: primaryColor.computeLuminance() > 0.4
-            ? Colors.black
-            : Colors.white,
+        onPrimary: foregroundOn(primaryColor),
         surfaceTint: Colors.transparent,
         surfaceContainerHighest: lightColors.cardElevated,
         surfaceContainer: lightColors.card,
@@ -211,7 +219,7 @@ class AppTheme {
         secondary: primaryColor,
         surface: AppColors.lightCard,
         onSurface: AppColors.lightForeground,
-        error: AppColors.destructive,
+        error: lightColors.destructive,
         outline: AppColors.lightBorder,
       ),
       appBarTheme: const AppBarTheme(
@@ -342,9 +350,7 @@ class AppTheme {
       ),
 
       colorScheme: ColorScheme.dark(
-        onPrimary: primaryColor.computeLuminance() > 0.4
-            ? Colors.black
-            : Colors.white,
+        onPrimary: foregroundOn(primaryColor),
         surfaceTint: Colors.transparent,
         surfaceContainerHighest: darkColors.cardElevated,
         surfaceContainer: darkColors.card,

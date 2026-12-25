@@ -1,4 +1,5 @@
 {
+  "cropImage": "Recortar imagen",
   "macroTargets": {
     "sectionTitle": "Objetivo numérico",
     "none": "Ninguno",
@@ -525,8 +526,8 @@
     "importWaitMessage": "Esto podría tardar unos segundos...",
     "importInvalidFile": "Archivo de copia de seguridad no válido",
     "importInvalidFormat": "El archivo seleccionado no es válido",
-    "jsonCsvFormat": "Formato JSON/CSV",
-    "exportedDataTitle": "Mis datos exportados desde Growth",
+    "jsonCsvFormat": "Formato JSON",
+    "exportedDataTitle": "Mis datos exportados desde Evolve",
     "resetData": "Restablecer datos",
     "confirmDataReset": "Confirmar restablecimiento de datos",
     "dataResetSuccess": "Datos restablecidos correctamente",
@@ -881,6 +882,7 @@
     "addMonthlyGoal": "Agregar objetivo mensual...",
     "addWeeklyGoal": "Añadir objetivo semanal...",
     "addQuarterlyGoal": "Añadir objetivo trimestral...",
+    "activeLegend": "Activos",
     "performanceAnalysis": "Análisis de rendimiento",
     "bestYear": "Mejor año",
     "mostProductiveYear": "Año más productivo",
@@ -1263,6 +1265,7 @@
     "lifeGridLabel": "Vida en meses: {lived} de {total} vividos"
   },
   "appLogs": {
+    "shareFile": "Compartir registros",
     "title": "Registros de la App",
     "menuSubtitle": "Ver errores, advertencias y registros técnicos",
     "filterAll": "Todo",

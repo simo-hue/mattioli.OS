@@ -1,3 +1,4 @@
+import '../../kit/evolve_spinner.dart';
 import 'package:flutter/material.dart';
 import '../../kit/evolve_async_error.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -111,7 +112,7 @@ class InfoTabWidget extends ConsumerWidget {
               ],
             );
           },
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Center(child: EvolveSpinner()),
           error: (err, stack) => Center(
             child: EvolveAsyncError(
               error: err,
@@ -121,7 +122,7 @@ class InfoTabWidget extends ConsumerWidget {
           ),
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const Center(child: EvolveSpinner()),
       error: (err, stack) => Center(
         child: EvolveAsyncError(
           error: err,
@@ -133,10 +134,10 @@ class InfoTabWidget extends ConsumerWidget {
   }
 
   Widget _buildEmptyState(BuildContext context) {
-    final primaryColor = Theme.of(context).colorScheme.primary;
+    final primaryColor = context.signal;
 
     return Container(
-      decoration: AppTheme.glassPanelDecoration(context, radius: 14),
+      decoration: context.panel(),
       padding: const EdgeInsets.all(24),
       margin: const EdgeInsets.only(top: 16),
       child: Column(
@@ -442,7 +443,7 @@ class _TopHabitCorrelationsSectionState
                     height: 6,
                     decoration: BoxDecoration(
                       color: isActive
-                          ? Theme.of(context).colorScheme.primary
+                          ? context.signal
                           : context.appColors.mutedForeground.withValues(
                               alpha: 0.3,
                             ),
@@ -455,7 +456,7 @@ class _TopHabitCorrelationsSectionState
           ],
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const Center(child: EvolveSpinner()),
       error: (err, stack) => Center(
         child: EvolveAsyncError(
           error: err,
@@ -595,15 +596,13 @@ class _AbitudineChiaveCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Icon(
-                  LucideIcons.crown,
-                  size: 18,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
+                Icon(LucideIcons.crown, size: 18, color: context.signal),
               ],
             ),
             const SizedBox(height: 14),
-            Row(
+            Wrap(
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -611,9 +610,7 @@ class _AbitudineChiaveCard extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.primary.withValues(alpha: 0.15),
+                    color: context.signal.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -622,7 +619,7 @@ class _AbitudineChiaveCard extends StatelessWidget {
                       fontFamily: 'Inter',
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: Theme.of(context).colorScheme.primary,
+                      color: context.signal,
                     ),
                   ),
                 ),
@@ -661,8 +658,8 @@ class _AbitudineChiaveCard extends StatelessWidget {
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: isPositive
-                            ? const Color(0xFF10B981)
-                            : const Color(0xFFEF4444),
+                            ? context.appColors.success
+                            : context.appColors.destructive,
                       ),
                     ),
                   ],
@@ -689,24 +686,28 @@ class _AbitudineChiaveCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    Icon(
-                      LucideIcons.chartSpline,
-                      size: 14,
-                      color: context.appColors.mutedForeground,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      context.t.statistics.avgImpact,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
+                Flexible(
+                  child: Row(
+                    children: [
+                      Icon(
+                        LucideIcons.chartSpline,
+                        size: 14,
                         color: context.appColors.mutedForeground,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          context.t.statistics.avgImpact,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: context.appColors.mutedForeground,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 Text(
                   media,
@@ -811,8 +812,8 @@ class _CorrelationsSectionState extends ConsumerState<_CorrelationsSection> {
                 ? context.t.statistics.positiveCorrelation
                 : context.t.statistics.negativeCorrelation,
             tagColor: widget.isPositive
-                ? const Color(0xFF10B981)
-                : const Color(0xFFEF4444),
+                ? context.appColors.success
+                : context.appColors.destructive,
             habit1: currentGoal.title,
             habit1Color: currentGoal.color,
             habit2: otherGoal.title,
@@ -845,8 +846,8 @@ class _CorrelationsSectionState extends ConsumerState<_CorrelationsSection> {
                       : LucideIcons.trendingDown,
                   size: 16,
                   color: widget.isPositive
-                      ? const Color(0xFF10B981)
-                      : const Color(0xFFEF4444),
+                      ? context.appColors.success
+                      : context.appColors.destructive,
                 ),
                 const SizedBox(width: 8),
                 Text(
@@ -910,8 +911,8 @@ class _CorrelationsSectionState extends ConsumerState<_CorrelationsSection> {
                     decoration: BoxDecoration(
                       color: isActive
                           ? (widget.isPositive
-                                ? const Color(0xFF10B981)
-                                : const Color(0xFFEF4444))
+                                ? context.appColors.success
+                                : context.appColors.destructive)
                           : context.appColors.mutedForeground.withValues(
                               alpha: 0.3,
                             ),
@@ -924,7 +925,7 @@ class _CorrelationsSectionState extends ConsumerState<_CorrelationsSection> {
           ],
         );
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const Center(child: EvolveSpinner()),
       error: (err, stack) => Center(
         child: EvolveAsyncError(
           error: err,

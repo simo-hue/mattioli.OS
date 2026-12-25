@@ -1,3 +1,4 @@
+import '../kit/evolve_surface.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,7 +48,7 @@ class _YearlyViewWidgetState extends ConsumerState<YearlyViewWidget> {
       },
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
-        decoration: AppTheme.glassPanelDecoration(context, radius: 14),
+        decoration: context.panel(),
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 450),
           switchInCurve: Curves.easeOutQuart,

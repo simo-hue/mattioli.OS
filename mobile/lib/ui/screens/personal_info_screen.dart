@@ -229,12 +229,7 @@ class _PersonalInfoScreenState extends ConsumerState<PersonalInfoScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Theme.of(context).colorScheme.primary,
                     foregroundColor:
-                        Theme.of(
-                              context,
-                            ).colorScheme.primary.computeLuminance() >
-                            0.5
-                        ? Colors.black
-                        : Colors.white,
+                        Theme.of(context).colorScheme.onPrimary,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),
@@ -395,12 +390,12 @@ class _PersonalInfoScreenState extends ConsumerState<PersonalInfoScreen> {
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AppColors.destructive),
+              borderSide: BorderSide(color: context.appColors.destructive),
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(
-                color: AppColors.destructive,
+              borderSide: BorderSide(
+                color: context.appColors.destructive,
                 width: 1.5,
               ),
             ),

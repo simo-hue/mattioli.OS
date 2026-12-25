@@ -1,3 +1,5 @@
+import '../../kit/evolve_surface.dart';
+import '../../kit/evolve_spinner.dart';
 import 'package:flutter/material.dart';
 import '../../kit/evolve_async_error.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -86,11 +88,12 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Header & Year Selector
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    'Performance',
+                    context.t.macroGoals.performanceAnalysis,
                     style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 22,
@@ -112,10 +115,8 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
           ),
         );
       },
-      loading: () => const SizedBox(
-        height: 300,
-        child: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () =>
+          const SizedBox(height: 300, child: Center(child: EvolveSpinner())),
       error: (err, stack) => SizedBox(
         height: 300,
         child: Center(
@@ -189,7 +190,7 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
         value: bestTypeLabel,
         subtitle: '$bestTypeRate% ${context.t.macroGoals.successRate2}',
         icon: LucideIcons.brainCircuit,
-        color: Theme.of(context).colorScheme.primary,
+        color: context.signal,
         fullWidth: true,
       ),
       const SizedBox(height: 16),
@@ -208,7 +209,7 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
               context.t.common.completed,
               '$completedGoals',
               LucideIcons.circleCheck,
-              color: const Color(0xFF10B981),
+              color: context.appColors.success,
             ),
           ),
         ],
@@ -299,7 +300,7 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
               value: '$succ%',
               subtitle: '$comp ${context.t.macroGoals.completedGoals}',
               icon: LucideIcons.trophy,
-              color: const Color(0xFF10B981),
+              color: context.appColors.success,
             ),
           ),
         ],
@@ -382,11 +383,7 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              LucideIcons.calendar,
-              size: 14,
-              color: Theme.of(context).colorScheme.primary,
-            ),
+            Icon(LucideIcons.calendar, size: 14, color: context.signal),
             const SizedBox(width: 8),
             Text(
               displayLabel,
@@ -545,7 +542,7 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
     String title,
     String value,
     IconData icon, {
-    Color color = AppColors.foreground,
+    Color? color,
   }) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
@@ -572,7 +569,11 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              Icon(icon, size: 12, color: color),
+              Icon(
+                icon,
+                size: 12,
+                color: color ?? context.appColors.foreground,
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -746,13 +747,13 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
               LineChartBarData(
                 spots: compSpots,
                 isCurved: true,
-                color: const Color(0xFF10B981),
+                color: context.appColors.success,
                 barWidth: 2,
                 isStrokeCapRound: true,
                 dotData: const FlDotData(show: false),
                 belowBarData: BarAreaData(
                   show: true,
-                  color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                  color: context.appColors.success.withValues(alpha: 0.15),
                 ),
               ),
             ],
@@ -913,7 +914,7 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
             ),
             BarChartRodData(
               toY: comp,
-              color: const Color(0xFF10B981),
+              color: context.appColors.success,
               width: 10,
               borderRadius: BorderRadius.circular(2),
             ),
@@ -1011,12 +1012,7 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
                 color: context.appColors.border.withValues(alpha: 0.1),
               ),
               rodStackItems: [
-                if (comp > 0)
-                  BarChartRodStackItem(
-                    0,
-                    comp,
-                    Theme.of(context).colorScheme.primary,
-                  ),
+                if (comp > 0) BarChartRodStackItem(0, comp, context.signal),
                 if (tot > comp)
                   BarChartRodStackItem(
                     comp,
@@ -1067,7 +1063,7 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
                         text: '${context.t.macroGoals.completed2}$comp',
                         style: TextStyle(
                           fontFamily: 'Inter',
-                          color: Theme.of(context).colorScheme.primary,
+                          color: context.signal,
                           fontSize: 10,
                         ),
                       ),
@@ -1357,13 +1353,13 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
                     BarChartRodStackItem(
                       act,
                       act + fail,
-                      const Color(0xFFEF4444),
+                      context.appColors.destructive,
                     ), // Falliti - Red
                   if (comp > 0)
                     BarChartRodStackItem(
                       act + fail,
                       act + fail + comp,
-                      const Color(0xFF10B981),
+                      context.appColors.success,
                     ), // Completati - Dynamic Accent
                 ],
               ),
@@ -1418,17 +1414,17 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
                           ),
                           TextSpan(
                             text: '${context.t.macroGoals.failed2}$fail\n',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'Inter',
-                              color: Color(0xFFEF4444),
+                              color: context.appColors.destructive,
                               fontSize: 11,
                             ),
                           ),
                           TextSpan(
                             text: '${context.t.macroGoals.completed2}$comp',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'Inter',
-                              color: Color(0xFF10B981),
+                              color: context.appColors.success,
                               fontSize: 11,
                             ),
                           ),
@@ -1506,9 +1502,18 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
           ),
           const SizedBox(height: 16),
           _buildLegend([
-            _LegendItem('Attivi', const Color(0xFF3B82F6)),
-            _LegendItem('Falliti', const Color(0xFFEF4444)),
-            _LegendItem('Completati', const Color(0xFF10B981)),
+            _LegendItem(
+              context.t.macroGoals.activeLegend,
+              const Color(0xFF3B82F6),
+            ),
+            _LegendItem(
+              context.t.macroGoals.failed,
+              context.appColors.destructive,
+            ),
+            _LegendItem(
+              context.t.macroGoals.completed,
+              context.appColors.success,
+            ),
           ]),
         ],
       ),
@@ -1596,9 +1601,8 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: [
-                                    Theme.of(context).colorScheme.primary,
-                                    Theme.of(context).colorScheme.primary
-                                        .withValues(alpha: 0.7),
+                                    context.signal,
+                                    context.signal.withValues(alpha: 0.7),
                                   ],
                                 ),
                                 borderRadius: BorderRadius.circular(4),
@@ -1647,7 +1651,8 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
           // get_macro_goals_stats RPC emits a 'total' here, unlike the sibling
           // cards. Reading one left every rod at 0, and a rod whose toY equals
           // its fromY is skipped by the painter along with its whole stack.
-          final tot = ((item['active'] as num?)?.toDouble() ?? 0.0) +
+          final tot =
+              ((item['active'] as num?)?.toDouble() ?? 0.0) +
               ((item['failed'] as num?)?.toDouble() ?? 0.0) +
               ((item['completed'] as num?)?.toDouble() ?? 0.0);
           if (tot > maxX) maxX = tot;
@@ -1692,7 +1697,7 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
                   BarChartRodStackItem(
                     act + fail,
                     act + fail + comp,
-                    const Color(0xFF10B981),
+                    context.appColors.success,
                   ),
               ],
             ),
@@ -1746,9 +1751,9 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
                           ),
                           TextSpan(
                             text: '${context.t.macroGoals.completed2}$comp',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'Inter',
-                              color: Color(0xFF10B981),
+                              color: context.appColors.success,
                               fontSize: 10,
                             ),
                           ),
@@ -1803,9 +1808,15 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
           ),
           const SizedBox(height: 12),
           _buildLegend([
-            _LegendItem('Attivi', const Color(0xFF3B82F6)),
-            _LegendItem('Falliti', const Color(0xFFD97706)),
-            _LegendItem('Compl.', const Color(0xFF10B981)),
+            _LegendItem(
+              context.t.macroGoals.activeLegend,
+              const Color(0xFF3B82F6),
+            ),
+            _LegendItem(context.t.macroGoals.failed, const Color(0xFFD97706)),
+            _LegendItem(
+              context.t.macroGoals.completed,
+              context.appColors.success,
+            ),
           ]),
         ],
       ),
@@ -1856,9 +1867,9 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
                         TextSpan(
                           text:
                               '${s.y.round()}%${context.t.macroGoals.success}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'Inter',
-                            color: Color(0xFF10B981),
+                            color: context.appColors.success,
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
                           ),
@@ -1926,7 +1937,7 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
             lineBarsData: [
               LineChartBarData(
                 spots: spots,
-                color: const Color(0xFF10B981),
+                color: context.appColors.success,
                 barWidth: 3,
                 isCurved: true,
                 curveSmoothness: 0.35,
@@ -1936,7 +1947,7 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
                   getDotPainter: (spot, percent, barData, index) =>
                       FlDotCirclePainter(
                         radius: 4,
-                        color: const Color(0xFF10B981),
+                        color: context.appColors.success,
                         strokeWidth: 2,
                         strokeColor: context.appColors.card,
                       ),
@@ -1947,12 +1958,8 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Theme.of(
-                        context,
-                      ).colorScheme.primary.withValues(alpha: 0.15),
-                      Theme.of(
-                        context,
-                      ).colorScheme.primary.withValues(alpha: 0.0),
+                      context.signal.withValues(alpha: 0.15),
+                      context.signal.withValues(alpha: 0.0),
                     ],
                   ),
                 ),
@@ -2010,7 +2017,7 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
               backDrawRodData: BackgroundBarChartRodData(
                 show: true,
                 toY: math.max(5.0, maxY * 1.2),
-                color: AppColors.borderHover.withValues(alpha: 0.1),
+                color: context.appColors.borderHover.withValues(alpha: 0.1),
               ),
               rodStackItems: stacks,
             ),
@@ -2034,7 +2041,7 @@ class _MacroGoalsStatsViewState extends ConsumerState<MacroGoalsStatsView> {
             backDrawRodData: BackgroundBarChartRodData(
               show: true,
               toY: math.max(5.0, maxY * 1.2),
-              color: AppColors.borderHover.withValues(alpha: 0.1),
+              color: context.appColors.borderHover.withValues(alpha: 0.1),
             ),
             rodStackItems: rod.rodStackItems,
           ),

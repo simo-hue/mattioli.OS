@@ -1,3 +1,4 @@
+import '../../providers/goal_provider.dart' show CalendarView;
 import 'package:evolve_legal/evolve_legal.dart';
 import 'package:evolve_sync/evolve_sync.dart';
 import 'package:flutter/material.dart';
@@ -43,6 +44,11 @@ class AppSettingsScreen extends ConsumerWidget {
     // is the Pro-funded Standard proxy, so the key entry is hidden there.
     final isPrivate = ref.watch(activeDataModeProvider).isPrivate;
 
+    final defaultView = CalendarView.fromPreference(
+      settings.defaultCalendarView,
+    );
+    final calendar = context.t.common.calendarView;
+    final accent = Theme.of(context).colorScheme.primary;
     final colors = context.appColors;
 
     return Scaffold(
@@ -110,7 +116,7 @@ class AppSettingsScreen extends ConsumerWidget {
                   width: 24,
                   height: 24,
                   decoration: BoxDecoration(
-                    color: settings.accentColor,
+                    color: accent,
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: Colors.white.withValues(alpha: 0.2),
@@ -118,7 +124,7 @@ class AppSettingsScreen extends ConsumerWidget {
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: settings.accentColor.withValues(alpha: 0.3),
+                        color: accent.withValues(alpha: 0.3),
                         blurRadius: 6,
                         spreadRadius: 1,
                       ),
@@ -138,20 +144,12 @@ class AppSettingsScreen extends ConsumerWidget {
                 context: context,
                 icon: LucideIcons.calendar,
                 title: context.t.settings.calendar.defaultView,
-                trailingText: (() {
-                  final v = settings.defaultCalendarView.toLowerCase();
-                  if (v == 'week' || v == 'settimana') {
-                    return context.t.common.calendarView.week;
-                  }
-                  if (v == 'month' || v == 'mese') {
-                    return context.t.common.calendarView.month;
-                  }
-                  if (v == 'year' || v == 'anno') {
-                    return context.t.common.calendarView.year;
-                  }
-                  if (v == 'vita') return context.t.common.calendarView.life;
-                  return context.t.common.calendarView.week;
-                })(),
+                trailingText: switch (defaultView) {
+                  CalendarView.month => calendar.month,
+                  CalendarView.week => calendar.week,
+                  CalendarView.year => calendar.year,
+                  CalendarView.vita => calendar.life,
+                },
                 onTap: () {
                   ref.hapticLight();
                   showEvolveSheet<void>(
@@ -166,9 +164,7 @@ class AppSettingsScreen extends ConsumerWidget {
                               tint: context.appColors.mutedForeground,
                             ),
                             title: context.t.common.calendarView.month,
-                            selected:
-                                settings.defaultCalendarView == 'mese' ||
-                                settings.defaultCalendarView == 'month',
+                            selected: defaultView == CalendarView.month,
                             onTap: () {
                               ref
                                   .read(settingsProvider.notifier)
@@ -186,9 +182,7 @@ class AppSettingsScreen extends ConsumerWidget {
                               tint: context.appColors.mutedForeground,
                             ),
                             title: context.t.common.calendarView.week,
-                            selected:
-                                settings.defaultCalendarView == 'settimana' ||
-                                settings.defaultCalendarView == 'week',
+                            selected: defaultView == CalendarView.week,
                             onTap: () {
                               ref
                                   .read(settingsProvider.notifier)
@@ -208,9 +202,7 @@ class AppSettingsScreen extends ConsumerWidget {
                               tint: context.appColors.mutedForeground,
                             ),
                             title: context.t.common.calendarView.year,
-                            selected:
-                                settings.defaultCalendarView == 'anno' ||
-                                settings.defaultCalendarView == 'year',
+                            selected: defaultView == CalendarView.year,
                             onTap: () {
                               ref
                                   .read(settingsProvider.notifier)
@@ -228,7 +220,7 @@ class AppSettingsScreen extends ConsumerWidget {
                               tint: context.appColors.mutedForeground,
                             ),
                             title: context.t.common.calendarView.life,
-                            selected: settings.defaultCalendarView == 'vita',
+                            selected: defaultView == CalendarView.vita,
                             onTap: () {
                               ref
                                   .read(settingsProvider.notifier)
@@ -565,17 +557,19 @@ class AppSettingsScreen extends ConsumerWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.amber.withValues(alpha: 0.2),
+                          color: context.appColors.gold.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(4),
                           border: Border.all(
-                            color: Colors.amber.withValues(alpha: 0.4),
+                            color: context.appColors.gold.withValues(
+                              alpha: 0.4,
+                            ),
                           ),
                         ),
-                        child: const Text(
+                        child: Text(
                           'PRO',
                           style: TextStyle(
                             fontFamily: 'Inter',
-                            color: Colors.amber,
+                            color: context.appColors.gold,
                             fontSize: 9,
                             fontWeight: FontWeight.w700,
                           ),
@@ -648,26 +642,34 @@ class AppSettingsScreen extends ConsumerWidget {
             EvolveIconTile(icon: icon, tint: primaryColor),
             const SizedBox(width: 16),
             Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  color: context.appColors.foreground,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
-                ),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 10,
+                runSpacing: 4,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      color: context.appColors.foreground,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  if (trailingText != null)
+                    Text(
+                      trailingText,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        color: context.appColors.mutedForeground,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                ],
               ),
             ),
-            if (trailingText != null)
-              Text(
-                trailingText,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  color: context.appColors.mutedForeground,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
             trailing ?? const SizedBox.shrink(),
             const SizedBox(width: 4),
             DirectionalIcon(
@@ -786,7 +788,7 @@ class AppSettingsScreen extends ConsumerWidget {
             const SizedBox(height: 32),
             Center(
               child: EvolveColorSwatchGrid(
-                selected: currentColor,
+                selected: Theme.of(context).colorScheme.primary,
                 palette: [
                   // Same render-time readability rule the whole app uses, so a
                   // swatch never shows a colour the user would not actually see.
@@ -795,7 +797,7 @@ class AppSettingsScreen extends ConsumerWidget {
                   ))
                     AppSettingsNotifier.readableAccent(
                       c,
-                      settings.themeMode,
+                      context.isNight ? 'dark' : 'light',
                       platformIsDark:
                           MediaQuery.platformBrightnessOf(context) ==
                           Brightness.dark,
@@ -864,8 +866,9 @@ class AppSettingsScreen extends ConsumerWidget {
               ),
               title: Row(
                 children: [
-                  Text(context.t.settings.appearance.customColor),
-                  const Spacer(),
+                  Expanded(
+                    child: Text(context.t.settings.appearance.customColor),
+                  ),
                   if (isTooDark)
                     Icon(
                       LucideIcons.triangleAlert,
@@ -947,7 +950,7 @@ class AppSettingsScreen extends ConsumerWidget {
                     backgroundColor: isTooDark
                         ? context.appColors.border
                         : Theme.of(dialogContext).colorScheme.primary,
-                    foregroundColor: context.appColors.background,
+                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -994,7 +997,9 @@ class AppSettingsScreen extends ConsumerWidget {
 
     // Apply the color in the middle of the animation
     Future.delayed(const Duration(milliseconds: 400), () {
-      ref.read(settingsProvider.notifier).setAccentColor(newColor);
+      if (ref.context.mounted) {
+        ref.read(settingsProvider.notifier).setAccentColor(newColor);
+      }
     });
 
     // Remove overlay after animation
@@ -1419,6 +1424,7 @@ class _ValidationDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       backgroundColor: context.appColors.card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(28),
@@ -1449,7 +1455,7 @@ class _ValidationDialog extends StatelessWidget {
             context.t.settings.appearance.visibilityCheckPrompt,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: context.appColors.mutedForeground.withValues(alpha: 0.8),
+              color: context.appColors.mutedForeground,
               fontSize: 14,
               height: 1.5,
             ),
@@ -1462,7 +1468,8 @@ class _ValidationDialog extends StatelessWidget {
             },
             child: Container(
               width: double.infinity,
-              height: 56,
+              constraints: const BoxConstraints(minHeight: 56),
+              padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 color: testColor,
                 borderRadius: BorderRadius.circular(16),
@@ -1477,10 +1484,9 @@ class _ValidationDialog extends StatelessWidget {
               child: Center(
                 child: Text(
                   context.t.settings.confirmDialog.confirm,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: testColor.computeLuminance() > 0.5
-                        ? Colors.black
-                        : Colors.white,
+                    color: foregroundOn(testColor),
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1,
                   ),
@@ -1494,7 +1500,7 @@ class _ValidationDialog extends StatelessWidget {
             child: Text(
               context.t.settings.confirmDialog.goBack,
               style: TextStyle(
-                color: testColor.withValues(alpha: 0.6),
+                color: context.appColors.mutedForeground,
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),
@@ -1650,9 +1656,7 @@ class _LanguageTransitionState extends State<_LanguageTransition>
                   Text(
                     widget.language.toUpperCase(),
                     style: TextStyle(
-                      color: widget.color.computeLuminance() > 0.5
-                          ? Colors.black
-                          : Colors.white,
+                      color: foregroundOn(widget.color),
                       fontSize: 24,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 2,

@@ -1,3 +1,5 @@
+import '../../kit/evolve_surface.dart';
+import '../../kit/evolve_spinner.dart';
 import 'package:flutter/material.dart';
 import '../../kit/evolve_async_error.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -67,10 +69,8 @@ class HabitPerformanceTabWidget extends ConsumerWidget {
           ],
         );
       },
-      loading: () => const SizedBox(
-        height: 200,
-        child: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () =>
+          const SizedBox(height: 200, child: Center(child: EvolveSpinner())),
       error: (err, stack) => SizedBox(
         height: 200,
         child: Center(
@@ -158,7 +158,7 @@ class _PerformanceChartCard extends StatelessWidget {
                 width: double.infinity,
                 height: fillHeight,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary,
+                  color: context.signal,
                   borderRadius: BorderRadius.circular(6),
                 ),
               ),
@@ -186,7 +186,7 @@ class _GiornoForteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primaryColor = Theme.of(context).colorScheme.primary;
+    final primaryColor = context.signal;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -248,20 +248,20 @@ class _GiornoDeboleCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFEF4444).withValues(alpha: 0.05),
+        color: context.appColors.destructive.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: const Color(0xFFEF4444).withValues(alpha: 0.2),
+          color: context.appColors.destructive.withValues(alpha: 0.2),
           width: 1,
         ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const Icon(
+          Icon(
             LucideIcons.triangleAlert,
             size: 22,
-            color: Color(0xFFEF4444),
+            color: context.appColors.destructive,
           ),
           const SizedBox(width: 14),
           Expanded(

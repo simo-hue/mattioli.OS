@@ -1,3 +1,4 @@
+import '../kit/evolve_spinner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:evolve_legal/evolve_legal.dart';
@@ -157,8 +158,7 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
   @override
   Widget build(BuildContext context) {
     final primaryColor = Theme.of(context).colorScheme.primary;
-    final isLightBg = primaryColor.computeLuminance() > 0.5;
-    final activeTextColor = isLightBg ? Colors.black : Colors.white;
+    final activeTextColor = Theme.of(context).colorScheme.onPrimary;
     final disabledTextColor =
         context.appColors.mutedForeground.computeLuminance() > 0.7
         ? Colors.grey[600]!
@@ -296,9 +296,9 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                         title: context.t.consent.systemNotifications,
                         description: context.t.consent.notificationsDescription,
                         trailing: _notificationsAllowed
-                            ? const Icon(
-                                Icons.check_circle,
-                                color: Colors.green,
+                            ? Icon(
+                                LucideIcons.circleCheck,
+                                color: context.appColors.success,
                                 size: 24,
                               )
                             : ElevatedButton(
@@ -369,12 +369,12 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                       ),
                       child: Center(
                         child: _isLoading
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 24,
                                 height: 24,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
+                                child: EvolveSpinner(
+                                  radius: 9,
+                                  color: buttonTextColor,
                                 ),
                               )
                             : FittedBox(

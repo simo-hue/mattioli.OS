@@ -164,7 +164,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverAppBar(
-            expandedHeight: 236,
+            expandedHeight:
+                236 +
+                (MediaQuery.textScalerOf(context).scale(48) - 48).clamp(
+                  0,
+                  double.infinity,
+                ),
             pinned: true,
             stretch: true,
             backgroundColor: context.appColors.background,
@@ -282,24 +287,24 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   color: primaryColor.withValues(alpha: 0.1),
                                   borderRadius: BorderRadius.circular(20),
                                   border: Border.all(
-                                    color: const Color(
-                                      0xFF10B981,
-                                    ).withValues(alpha: 0.2),
+                                    color: context.appColors.success.withValues(
+                                      alpha: 0.2,
+                                    ),
                                   ),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(
+                                    Icon(
                                       LucideIcons.shieldCheck,
                                       size: 10,
-                                      color: Color(0xFF10B981),
+                                      color: context.appColors.success,
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
                                       context.t.profile.accountVerified,
-                                      style: const TextStyle(
-                                        color: Color(0xFF10B981),
+                                      style: TextStyle(
+                                        color: context.appColors.success,
                                         fontSize: 10,
                                         fontWeight: FontWeight.w700,
                                       ),
@@ -315,29 +320,29 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   vertical: 3,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(
-                                    0xFFEAB308,
-                                  ).withValues(alpha: 0.1),
+                                  color: context.appColors.gold.withValues(
+                                    alpha: 0.1,
+                                  ),
                                   borderRadius: BorderRadius.circular(20),
                                   border: Border.all(
-                                    color: const Color(
-                                      0xFFEAB308,
-                                    ).withValues(alpha: 0.2),
+                                    color: context.appColors.gold.withValues(
+                                      alpha: 0.2,
+                                    ),
                                   ),
                                 ),
-                                child: const Row(
+                                child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(
                                       LucideIcons.crown,
                                       size: 10,
-                                      color: Color(0xFFEAB308),
+                                      color: context.appColors.gold,
                                     ),
-                                    SizedBox(width: 4),
+                                    const SizedBox(width: 4),
                                     Text(
                                       'PRO',
                                       style: TextStyle(
-                                        color: Color(0xFFEAB308),
+                                        color: context.appColors.gold,
                                         fontSize: 10,
                                         fontWeight: FontWeight.w700,
                                       ),
@@ -434,8 +439,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   subtitle: context.t.profile.viewGuideAgain,
                   onTap: () async {
                     Navigator.pop(context); // Torna alla home
-                    // Piccola attesa per completare la transizione
-                    await Future.delayed(const Duration(milliseconds: 300));
                     unawaited(
                       ref
                           .read(tutorialProvider.notifier)

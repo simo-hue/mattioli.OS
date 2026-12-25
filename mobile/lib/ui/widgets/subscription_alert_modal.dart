@@ -98,7 +98,7 @@ class SubscriptionAlertModal extends ConsumerWidget {
     // Custom configuration based on alert type
     final Color accentColor = switch (type) {
       SubscriptionAlertType.success => colors.success,
-      SubscriptionAlertType.warning => Colors.amber,
+      SubscriptionAlertType.warning => context.appColors.gold,
       SubscriptionAlertType.error => colors.destructive,
     };
 

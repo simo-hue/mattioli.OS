@@ -1,3 +1,4 @@
+import '../../kit/evolve_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -188,7 +189,7 @@ class _GlobalMoodTabWidgetState extends ConsumerState<GlobalMoodTabWidget> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
-      decoration: AppTheme.glassPanelDecoration(context, radius: 24),
+      decoration: context.panel(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -526,7 +527,7 @@ class _ResilientHabitsSection extends StatelessWidget {
           ..sort((a, b) => b.resilience.compareTo(a.resilience));
 
     final topResilient = resilientHabits.take(2).toList();
-    final colors = [const Color(0xFF10B981), const Color(0xFFF59E0B)];
+    final colors = [context.appColors.success, const Color(0xFFF59E0B)];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -774,7 +775,7 @@ class _CorrelazioneMoodSection extends StatelessWidget {
                 child: Container(
                   height: 6,
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primary,
+                    color: context.signal,
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),

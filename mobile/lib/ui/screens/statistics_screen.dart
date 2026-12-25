@@ -374,12 +374,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Theme.of(context).colorScheme.primary,
                         foregroundColor:
-                            Theme.of(
-                                  context,
-                                ).colorScheme.primary.computeLuminance() >
-                                0.5
-                            ? Colors.black
-                            : Colors.white,
+                            Theme.of(context).colorScheme.onPrimary,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),

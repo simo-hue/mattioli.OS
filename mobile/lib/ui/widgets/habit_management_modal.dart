@@ -1419,22 +1419,22 @@ class _HabitManagementModalState extends ConsumerState<HabitManagementModal> {
                             margin: const EdgeInsets.only(bottom: 16),
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(
-                                0xFFEAB308,
-                              ).withValues(alpha: 0.1),
+                              color: context.appColors.gold.withValues(
+                                alpha: 0.1,
+                              ),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: const Color(
-                                  0xFFEAB308,
-                                ).withValues(alpha: 0.3),
+                                color: context.appColors.gold.withValues(
+                                  alpha: 0.3,
+                                ),
                                 width: 1,
                               ),
                             ),
                             child: Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   LucideIcons.lock,
-                                  color: Color(0xFFEAB308),
+                                  color: context.appColors.gold,
                                   size: 16,
                                 ),
                                 const SizedBox(width: 10),
@@ -1444,9 +1444,9 @@ class _HabitManagementModalState extends ConsumerState<HabitManagementModal> {
                                       used: currentHabitsCount,
                                       limit: 5,
                                     ),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontFamily: 'Inter',
-                                      color: Color(0xFFEAB308),
+                                      color: context.appColors.gold,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                       height: 1.3,
@@ -1457,9 +1457,11 @@ class _HabitManagementModalState extends ConsumerState<HabitManagementModal> {
                             ),
                           ),
                         ],
-                        SizedBox(
-                          width: double.infinity,
-                          height: 48,
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minHeight: 48,
+                            minWidth: double.infinity,
+                          ),
                           child: ElevatedButton(
                             onPressed: () {
                               // Tap is swallowed rather than disabled while the
@@ -1488,9 +1490,7 @@ class _HabitManagementModalState extends ConsumerState<HabitManagementModal> {
                               foregroundColor:
                                   (!isPro && currentHabitsCount >= 5)
                                   ? Colors.black
-                                  : (_selectedColor.computeLuminance() > 0.5
-                                        ? Colors.black
-                                        : Colors.white),
+                                  : Theme.of(context).colorScheme.onPrimary,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
@@ -1498,12 +1498,9 @@ class _HabitManagementModalState extends ConsumerState<HabitManagementModal> {
                             ),
                             child: _isSaving
                                 ? EvolveSpinner(
-                                    color:
-                                        Theme.of(context).colorScheme.primary
-                                                    .computeLuminance() >
-                                                0.5
-                                            ? Colors.black
-                                            : Colors.white,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onPrimary,
                                     radius: 10,
                                   )
                                 : Row(
@@ -1517,23 +1514,16 @@ class _HabitManagementModalState extends ConsumerState<HabitManagementModal> {
                                         ),
                                         const SizedBox(width: 8),
                                       ],
-                                      Text(
-                                        (!isPro && currentHabitsCount >= 5)
-                                            ? context.t.common.unlockEvolvePro
-                                            : context.t.habits.addHabit,
-                                        style: TextStyle(
-                                          fontFamily: 'Inter',
-                                          fontWeight: FontWeight.w700,
-                                          color:
-                                              (!isPro && currentHabitsCount >= 5)
-                                                  ? Colors.black
-                                                  : (Theme.of(context)
-                                                                  .colorScheme
-                                                                  .primary
-                                                                  .computeLuminance() >
-                                                              0.5
-                                                          ? Colors.black
-                                                          : Colors.white),
+                                      Flexible(
+                                        child: Text(
+                                          (!isPro && currentHabitsCount >= 5)
+                                              ? context.t.common.unlockEvolvePro
+                                              : context.t.habits.addHabit,
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(
+                                            fontFamily: 'Inter',
+                                            fontWeight: FontWeight.w700,
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -1685,10 +1675,10 @@ class _HabitListItem extends StatelessWidget {
           ),
           IconButton(
             onPressed: onDelete,
-            icon: const Icon(
+            icon: Icon(
               LucideIcons.trash2,
               size: 16,
-              color: AppColors.destructive,
+              color: context.appColors.destructive,
             ),
           ),
         ],
@@ -1718,14 +1708,14 @@ class _ScreenTimeAuthBadge extends StatelessWidget {
         final isApproved = s == ScreenTimeAuthorizationStatus.approved;
 
         final badgeColor = isApproved
-            ? AppColors.success.withValues(alpha: 0.12)
-            : const Color(0xFFEAB308).withValues(alpha: 0.12);
+            ? context.appColors.success.withValues(alpha: 0.12)
+            : context.appColors.gold.withValues(alpha: 0.12);
         final borderColor = isApproved
-            ? AppColors.success.withValues(alpha: 0.3)
-            : const Color(0xFFEAB308).withValues(alpha: 0.3);
+            ? context.appColors.success.withValues(alpha: 0.3)
+            : context.appColors.gold.withValues(alpha: 0.3);
         final iconColor = isApproved
-            ? AppColors.success
-            : const Color(0xFFEAB308);
+            ? context.appColors.success
+            : context.appColors.gold;
         final icon = isApproved
             ? LucideIcons.shieldCheck
             : LucideIcons.shieldAlert;

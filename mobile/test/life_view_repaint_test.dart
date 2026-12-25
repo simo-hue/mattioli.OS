@@ -87,6 +87,21 @@ void main() {
       .whereType<CustomPainter>()
       .firstWhere((p) => p.runtimeType.toString() == '_LifeGridPainter');
 
+  testWidgets('the entire life grid fits its canvas on a compact phone', (tester) async {
+    await pump(tester, AppTheme.lightTheme(null), '1990-06-15');
+    await tester.binding.setSurfaceSize(const Size(320, 400));
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    final grid = find.byWidgetPredicate((w) =>
+        w is CustomPaint && w.painter.runtimeType.toString() == '_LifeGridPainter');
+    final size = tester.getSize(grid);
+    expect((size.width ~/ 8) * (size.height ~/ 8), greaterThanOrEqualTo(1032));
+    await tester.ensureVisible(find.text(t.habits.k85Years));
+    await tester.pumpAndSettle();
+    expect(find.text(t.habits.k85Years).hitTestable(), findsOneWidget);
+  });
+
   testWidgets('the life grid repaints when the theme changes', (tester) async {
     await pump(tester, AppTheme.darkTheme(null), '1990-06-15');
     final dark = gridPainter(tester);

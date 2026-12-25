@@ -276,5 +276,5 @@ class _StepButton extends StatelessWidget {
 
   /// Black or white for legible contrast on [bg].
   Color _onAccent(Color bg) =>
-      bg.computeLuminance() > 0.5 ? Colors.black : Colors.white;
+      foregroundOn(bg);
 }

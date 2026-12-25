@@ -432,17 +432,18 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
   /// "Restore purchases" and the renewal disclaimer, neither of which belongs
   /// on a screen where there is nothing to buy or restore.
   Widget _buildLegalLinksRow(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Wrap(
+      alignment: WrapAlignment.center,
+      runSpacing: 8,
       children: [
         GestureDetector(
           onTap: () => _openLegalUrl(LegalUrls.privacy(_lang)),
           child: Text(
             context.t.subscription.privacyPolicy,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 12,
-              color: Colors.amber,
+              color: context.appColors.gold,
               fontWeight: FontWeight.w600,
               decoration: TextDecoration.underline,
             ),
@@ -456,10 +457,10 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           onTap: () => _openLegalUrl(LegalUrls.appleEula),
           child: Text(
             context.t.subscription.termsEula,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 12,
-              color: Colors.amber,
+              color: context.appColors.gold,
               fontWeight: FontWeight.w600,
               decoration: TextDecoration.underline,
             ),
@@ -498,13 +499,13 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                   shape: BoxShape.circle,
                   color: context.appColors.success.withValues(alpha: .1),
                   border: Border.all(
-                    color: Colors.green.withValues(alpha: 0.3),
+                    color: context.appColors.success.withValues(alpha: 0.3),
                   ),
                 ),
-                child: const Icon(
+                child: Icon(
                   LucideIcons.shieldCheck,
                   size: 32,
-                  color: Colors.green,
+                  color: context.appColors.success,
                 ),
               ),
               const SizedBox(height: 16),
@@ -585,9 +586,9 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
             centerTitle: true,
           ),
           body: _isFetchingProducts
-              ? const Center(child: EvolveSpinner(color: Colors.amber))
+              ? Center(child: EvolveSpinner(color: context.appColors.gold))
               : RefreshIndicator(
-                  color: Colors.amber,
+                  color: context.appColors.gold,
                   backgroundColor: context.appColors.card,
                   // Private mode has nothing to refresh, and reaching the store
                   // from here is not merely pointless — it is unsafe. The
@@ -649,7 +650,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
         if (_isLoading)
           Container(
             color: Colors.black.withValues(alpha: 0.5),
-            child: const Center(child: EvolveSpinner(color: Colors.amber)),
+            child: Center(child: EvolveSpinner(color: context.appColors.gold)),
           ),
       ],
     );
@@ -666,13 +667,15 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.amber.withValues(alpha: 0.1),
-              border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
+              color: context.appColors.gold.withValues(alpha: 0.1),
+              border: Border.all(
+                color: context.appColors.gold.withValues(alpha: 0.3),
+              ),
             ),
-            child: const Icon(
+            child: Icon(
               LucideIcons.sparkles,
               size: 32,
-              color: Colors.amber,
+              color: context.appColors.gold,
             ),
           ),
           const SizedBox(height: 16),
@@ -765,7 +768,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
             color: context.appColors.card,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(icon, size: 18, color: Colors.amber),
+          child: Icon(icon, size: 18, color: context.appColors.gold),
         ),
         const SizedBox(width: 16),
         Expanded(
@@ -994,14 +997,14 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isSelected
-                ? Colors.amber.withValues(alpha: 0.8)
+                ? context.appColors.gold.withValues(alpha: 0.8)
                 : context.appColors.border,
             width: isSelected ? 2 : 1.5,
           ),
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: Colors.amber.withValues(alpha: 0.08),
+                    color: context.appColors.gold.withValues(alpha: 0.08),
                     blurRadius: 12,
                     offset: const Offset(0, 4),
                   ),
@@ -1016,7 +1019,9 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isSelected ? Colors.amber : context.appColors.border,
+                  color: isSelected
+                      ? context.appColors.gold
+                      : context.appColors.border,
                   width: 2,
                 ),
               ),
@@ -1025,9 +1030,9 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                       child: Container(
                         width: 10,
                         height: 10,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.amber,
+                          color: context.appColors.gold,
                         ),
                       ),
                     )
@@ -1091,7 +1096,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           icon: const Icon(LucideIcons.refreshCcw, size: 16),
           label: Text(context.t.subscription.actions.restore),
           style: TextButton.styleFrom(
-            foregroundColor: Colors.amber,
+            foregroundColor: context.appColors.gold,
             textStyle: const TextStyle(
               fontFamily: 'Inter',
               fontSize: 13,
@@ -1128,12 +1133,14 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: context.appColors.success.withValues(alpha: .1),
-              border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
+              border: Border.all(
+                color: context.appColors.success.withValues(alpha: 0.3),
+              ),
             ),
-            child: const Icon(
+            child: Icon(
               LucideIcons.shieldCheck,
               size: 32,
-              color: Colors.green,
+              color: context.appColors.success,
             ),
           ),
           const SizedBox(height: 16),
@@ -1232,7 +1239,7 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                 context,
                 context.t.subscription.status.label,
                 context.t.subscription.status.active,
-                valueColor: Colors.green,
+                valueColor: context.appColors.success,
               ),
               if (expiration != null) ...[
                 const Divider(height: 32),
@@ -1328,14 +1335,14 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
               color: context.appColors.card,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: AppColors.destructive.withValues(alpha: 0.1),
+                color: context.appColors.destructive.withValues(alpha: 0.1),
               ),
             ),
             child: Center(
               child: Text(
                 context.t.subscription.actions.cancel,
-                style: const TextStyle(
-                  color: AppColors.destructive,
+                style: TextStyle(
+                  color: context.appColors.destructive,
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
@@ -1364,12 +1371,12 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
               color: context.appColors.card.withValues(alpha: 0.95),
               borderRadius: BorderRadius.circular(28),
               border: Border.all(
-                color: Colors.amber.withValues(alpha: 0.3),
+                color: context.appColors.gold.withValues(alpha: 0.3),
                 width: 1.5,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.amber.withValues(alpha: 0.1),
+                  color: context.appColors.gold.withValues(alpha: 0.1),
                   blurRadius: 30,
                   spreadRadius: 5,
                 ),
@@ -1381,17 +1388,17 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: Colors.amber.withValues(alpha: 0.1),
+                    color: context.appColors.gold.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: Colors.amber.withValues(alpha: 0.2),
+                      color: context.appColors.gold.withValues(alpha: 0.2),
                       width: 2,
                     ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     LucideIcons.sparkles,
                     size: 40,
-                    color: Colors.amber,
+                    color: context.appColors.gold,
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -1489,14 +1496,14 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isSelected
-                ? Colors.amber.withValues(alpha: 0.8)
+                ? context.appColors.gold.withValues(alpha: 0.8)
                 : context.appColors.border,
             width: isSelected ? 2 : 1.5,
           ),
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: Colors.amber.withValues(alpha: 0.08),
+                    color: context.appColors.gold.withValues(alpha: 0.08),
                     blurRadius: 12,
                     offset: const Offset(0, 4),
                   ),
@@ -1511,7 +1518,9 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isSelected ? Colors.amber : context.appColors.border,
+                  color: isSelected
+                      ? context.appColors.gold
+                      : context.appColors.border,
                   width: 2,
                 ),
               ),
@@ -1520,9 +1529,9 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                       child: Container(
                         width: 10,
                         height: 10,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.amber,
+                          color: context.appColors.gold,
                         ),
                       ),
                     )

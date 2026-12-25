@@ -2978,32 +2978,26 @@ final allHabitCorrelationsProvider = FutureProvider<List<Map<String, dynamic>>>(
 
 // ─── Calendar view enum & provider ───────────────────────────────────────────
 
-enum CalendarView { month, week, year, vita }
+enum CalendarView {
+  month,
+  week,
+  year,
+  vita;
+
+  static CalendarView fromPreference(String value) =>
+      switch (value.toLowerCase()) {
+        'month' || 'mese' || 'giorno' => month,
+        'year' || 'anno' => year,
+        'life' || 'vita' => vita,
+        _ => week,
+      };
+}
 
 class CalendarViewNotifier extends Notifier<CalendarView> {
   @override
-  CalendarView build() {
-    final defaultViewStr = ref.watch(
-      settingsProvider.select((s) => s.defaultCalendarView),
-    );
-    return _parseView(defaultViewStr);
-  }
-
-  CalendarView _parseView(String viewStr) {
-    switch (viewStr) {
-      case 'mese':
-      case 'giorno': // Fallback for old values
-        return CalendarView.month;
-      case 'settimana':
-        return CalendarView.week;
-      case 'anno':
-        return CalendarView.year;
-      case 'vita':
-        return CalendarView.vita;
-      default:
-        return CalendarView.week;
-    }
-  }
+  CalendarView build() => CalendarView.fromPreference(
+    ref.watch(settingsProvider.select((s) => s.defaultCalendarView)),
+  );
 
   void setView(CalendarView v) => state = v;
 }

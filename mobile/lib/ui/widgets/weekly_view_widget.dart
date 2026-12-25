@@ -1,3 +1,4 @@
+import '../kit/evolve_surface.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -162,11 +163,20 @@ class _WeeklyViewWidgetState extends ConsumerState<WeeklyViewWidget> {
             color: context.appColors.mutedForeground,
           ),
           children: [
-            TextSpan(text: t.weeklyView.best, style: TextStyle(color: context.appColors.success)),
+            TextSpan(
+              text: t.weeklyView.best,
+              style: TextStyle(color: context.appColors.success),
+            ),
             TextSpan(text: ": $bestDayName ${bestPercent.round()}%  •  "),
-            TextSpan(text: t.weeklyView.avg, style: const TextStyle(color: Colors.amber)),
+            TextSpan(
+              text: t.weeklyView.avg,
+              style: TextStyle(color: context.appColors.gold),
+            ),
             TextSpan(text: ": $avgPercent%  •  "),
-            TextSpan(text: t.weeklyView.worst, style: TextStyle(color: context.appColors.destructive)),
+            TextSpan(
+              text: t.weeklyView.worst,
+              style: TextStyle(color: context.appColors.destructive),
+            ),
             TextSpan(text: ": $worstDayName ${worstPercent.round()}%"),
           ],
         ),
@@ -195,7 +205,7 @@ class _WeeklyViewWidgetState extends ConsumerState<WeeklyViewWidget> {
       },
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-        decoration: AppTheme.glassPanelDecoration(context, radius: 14),
+        decoration: context.panel(),
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 450),
           switchInCurve: Curves.easeOutQuart,
@@ -235,14 +245,16 @@ class _WeeklyViewWidgetState extends ConsumerState<WeeklyViewWidget> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      _formatDateRange(context),
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: context.appColors.foreground,
-                        letterSpacing: -0.5,
+                    Flexible(
+                      child: Text(
+                        _formatDateRange(context),
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: context.appColors.foreground,
+                          letterSpacing: -0.5,
+                        ),
                       ),
                     ),
                     Row(
@@ -264,14 +276,20 @@ class _WeeklyViewWidgetState extends ConsumerState<WeeklyViewWidget> {
                     RadarChartData(
                       dataSets: [
                         RadarDataSet(
-                          fillColor: isPrivacy 
-                              ? context.appColors.mutedForeground.withValues(alpha: 0.2) 
-                              : context.appColors.primary.withValues(alpha: 0.2),
-                          borderColor: isPrivacy 
-                              ? context.appColors.mutedForeground 
-                              : context.appColors.primary.withValues(alpha: 0.8),
+                          fillColor: isPrivacy
+                              ? context.appColors.mutedForeground.withValues(
+                                  alpha: 0.2,
+                                )
+                              : context.signal.withValues(alpha: 0.2),
+                          borderColor: isPrivacy
+                              ? context.appColors.mutedForeground
+                              : context.signal.withValues(alpha: 0.8),
                           entryRadius: 4,
-                          dataEntries: completionData.map((val) => RadarEntry(value: val < 0 ? 0 : val)).toList(),
+                          dataEntries: completionData
+                              .map(
+                                (val) => RadarEntry(value: val < 0 ? 0 : val),
+                              )
+                              .toList(),
                           borderWidth: 2,
                         ),
                       ],

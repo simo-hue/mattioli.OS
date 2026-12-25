@@ -144,6 +144,9 @@ Future<GlobalKey> _pumpHome(
     ProviderScope(
       overrides: [
         sharedPrefsProvider.overrideWithValue(prefs),
+        globalTrendProvider.overrideWith((ref, timeframe) async => []),
+        bestHabitsProvider.overrideWith((ref, timeframe) async => []),
+        criticalHabitsProvider.overrideWith((ref) async => []),
         authProvider.overrideWith(_Auth.new),
         goalsProvider.overrideWith(_Habits.new),
         habitLogsProvider.overrideWith(_Logs.new),
@@ -178,6 +181,73 @@ Future<GlobalKey> _pumpHome(
 
 void main() {
   setUpAll(() => initializeDateFormatting());
+
+  testWidgets(
+    'Empty trends finish loading and keep the range selector usable',
+    (tester) async {
+      await _pumpHome(
+        tester,
+        size: const Size(320, 568),
+        textScale: 1.5,
+        light: true,
+      );
+      await tester.tap(find.byTooltip('Statistics'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Trend'));
+      await tester.pumpAndSettle();
+      expect(find.text(t.macroGoals.noData), findsOneWidget);
+      await tester.tap(find.text(t.common.calendarView.month));
+      await tester.pumpAndSettle();
+      expect(find.text(t.macroGoals.noData), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+    },
+  );
+
+  test('saved calendar names resolve consistently across app versions', () {
+    for (final (raw, expected) in [
+      ('month', CalendarView.month),
+      ('MESE', CalendarView.month),
+      ('giorno', CalendarView.month),
+      ('year', CalendarView.year),
+      ('anno', CalendarView.year),
+      ('vita', CalendarView.vita),
+      ('life', CalendarView.vita),
+      ('week', CalendarView.week),
+      ('settimana', CalendarView.week),
+      ('unknown', CalendarView.week),
+    ]) {
+      expect(CalendarView.fromPreference(raw), expected, reason: raw);
+    }
+  });
+
+  for (final tab in ['Goals', 'Statistics']) {
+    testWidgets('Replay from $tab returns to the Home tour anchors', (
+      tester,
+    ) async {
+      await _pumpHome(tester, reduceMotion: true);
+      await tester.tap(find.byTooltip(tab));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Simo'));
+      await tester.pumpAndSettle();
+      final replay = find.text(t.profile.repeatTutorial);
+      await tester.ensureVisible(replay);
+      await tester.pumpAndSettle();
+      await tester.tap(replay);
+      await tester.pumpAndSettle();
+      expect(find.text(t.habits.startTour), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text(t.habits.startTour), findsOneWidget);
+      await tester.tap(find.text(t.habits.startTour));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text(t.tutorial.dailyCheckinDesc), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 2));
+    });
+  }
+
   testWidgets('The dial follows habit logging with motion disabled', (
     tester,
   ) async {

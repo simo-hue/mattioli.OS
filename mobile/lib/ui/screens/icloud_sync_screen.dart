@@ -1,3 +1,5 @@
+import '../kit/evolve_spinner.dart';
+import '../kit/evolve_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -79,25 +81,28 @@ class _IcloudSyncScreenState extends ConsumerState<IcloudSyncScreen> {
     await _refreshDiagnostics();
   }
 
-  Future<void> _runAction(
+  Future<bool> _runAction(
     Future<PrivateSyncStatus> Function(PrivateSyncService service) action,
   ) async {
-    if (_busy) return;
+    if (_busy) return false;
     setState(() => _busy = true);
     try {
       final status = await action(ref.read(privateSyncServiceProvider));
-      if (!mounted) return;
+      if (!mounted) return false;
       setState(() => _status = status);
       // The counts are the whole point after a sync: they say whether it
       // actually moved anything, which the status line alone cannot.
       await _refreshDiagnostics();
       // enable()/disable() flipped the per-device flag — rebuild any widget
       // watching it (e.g. the dashboard SyncOffBanner) so it reflects the change.
+      if (!mounted) return false;
       refreshSyncEnabled(ref);
+      return true;
     } catch (e, stack) {
       AppLogger.error('iCloud sync action failed', e, stack);
       // Re-read so the UI reflects the real state after a failure.
       await _refresh();
+      return false;
     } finally {
       // Guard both the setState and the haptic: the user may have popped this
       // screen while the async action was in flight, disposing the widget.
@@ -154,10 +159,22 @@ class _IcloudSyncScreenState extends ConsumerState<IcloudSyncScreen> {
       isDestructive: true,
     );
     if (confirmed != true) return;
-    await _runAction((service) => service.resetSyncFromThisDevice());
+    final success = await _runAction(
+      (service) => service.resetSyncFromThisDevice(),
+    );
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(context.t.icloudSync.resetFromDeviceDone)),
+    if (!success) {
+      showEvolveToast(
+        context,
+        message: context.t.genericErrorRetry,
+        kind: EvolveToastKind.error,
+      );
+      return;
+    }
+    showEvolveToast(
+      context,
+      message: context.t.icloudSync.resetFromDeviceDone,
+      kind: EvolveToastKind.success,
     );
   }
 
@@ -332,8 +349,10 @@ class _IcloudSyncScreenState extends ConsumerState<IcloudSyncScreen> {
             if (!sheetContext.mounted) return;
             Navigator.pop(sheetContext);
             if (!mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(context.t.icloudSync.detailsCopied)),
+            showEvolveToast(
+              context,
+              message: context.t.icloudSync.detailsCopied,
+              kind: EvolveToastKind.success,
             );
           },
           icon: const Icon(LucideIcons.copy, size: 16),
@@ -372,7 +391,7 @@ class _IcloudSyncScreenState extends ConsumerState<IcloudSyncScreen> {
         centerTitle: true,
       ),
       body: status == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: EvolveSpinner())
           : SingleChildScrollView(
               padding: const EdgeInsets.all(20),
               child: Column(
@@ -550,10 +569,10 @@ class _IcloudSyncScreenState extends ConsumerState<IcloudSyncScreen> {
                 ],
               ),
             ),
-            const DirectionalIcon(
+            DirectionalIcon(
               LucideIcons.chevronRight,
               LucideIcons.chevronLeft,
-              color: AppColors.mutedForeground,
+              color: context.appColors.mutedForeground,
               size: 16,
             ),
           ],

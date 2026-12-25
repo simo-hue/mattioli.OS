@@ -52,9 +52,7 @@ class EvolveButton extends ConsumerWidget {
     final Color foreground = switch (style) {
       EvolveButtonStyle.filled => Theme.of(context).colorScheme.onPrimary,
       EvolveButtonStyle.destructive =>
-        colors.destructive.computeLuminance() > 0.6
-            ? Colors.black
-            : Colors.white,
+        foregroundOn(colors.destructive),
       EvolveButtonStyle.tinted => accent,
       EvolveButtonStyle.secondary => colors.foreground,
       EvolveButtonStyle.plain => accent,

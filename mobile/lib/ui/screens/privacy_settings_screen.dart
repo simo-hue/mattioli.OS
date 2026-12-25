@@ -207,7 +207,7 @@ class PrivacySettingsScreen extends ConsumerWidget {
                 title: isPrivateMode
                     ? context.t.privacy.deletePrivateData
                     : context.t.privacy.deleteAccountData,
-                titleColor: AppColors.destructive,
+                titleColor: context.appColors.destructive,
                 onTap: () {
                   ref.hapticHeavy();
                   _showDeleteOrResetModal(context, ref);
@@ -331,10 +331,10 @@ class PrivacySettingsScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            const DirectionalIcon(
+            DirectionalIcon(
               LucideIcons.chevronRight,
               LucideIcons.chevronLeft,
-              color: AppColors.mutedForeground,
+              color: context.appColors.mutedForeground,
               size: 16,
             ),
           ],
@@ -399,17 +399,19 @@ class PrivacySettingsScreen extends ConsumerWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.amber.withValues(alpha: 0.2),
+                          color: context.appColors.gold.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(4),
                           border: Border.all(
-                            color: Colors.amber.withValues(alpha: 0.4),
+                            color: context.appColors.gold.withValues(
+                              alpha: 0.4,
+                            ),
                           ),
                         ),
-                        child: const Text(
+                        child: Text(
                           'PRO',
                           style: TextStyle(
                             fontFamily: 'Inter',
-                            color: Colors.amber,
+                            color: context.appColors.gold,
                             fontSize: 9,
                             fontWeight: FontWeight.w700,
                           ),
@@ -424,7 +426,7 @@ class PrivacySettingsScreen extends ConsumerWidget {
                     subtitle,
                     style: TextStyle(
                       fontFamily: 'Inter',
-                      color: AppColors.mutedForeground.withValues(alpha: 0.6),
+                      color: context.appColors.mutedForeground,
                       fontSize: 12,
                     ),
                   ),
@@ -535,9 +537,10 @@ class PrivacySettingsScreen extends ConsumerWidget {
                     e,
                     stack,
                   );
+                  if (!context.mounted) return;
                   setState(() {
                     isLoading = false;
-                    errorMessage = e.toString().replaceAll('Exception: ', '');
+                    errorMessage = context.t.genericErrorRetry;
                   });
                 }
               }
@@ -838,7 +841,7 @@ class PrivacySettingsScreen extends ConsumerWidget {
       final file = XFile.fromData(
         bytes,
         mimeType: 'application/json',
-        name: 'mattioli_os_export.json',
+        name: 'evolve_export.json',
       );
 
       await SharePlus.instance.share(
@@ -963,8 +966,8 @@ class PrivacySettingsScreen extends ConsumerWidget {
                             context.t.privacy.importPreviewSkipped(
                               count: preview.totalSkipped,
                             ),
-                            style: const TextStyle(
-                              color: AppColors.destructive,
+                            style: TextStyle(
+                              color: context.appColors.destructive,
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
                             ),
@@ -1005,8 +1008,8 @@ class PrivacySettingsScreen extends ConsumerWidget {
                             RadioListTile<bool>(
                               title: Text(
                                 context.t.privacy.importModeReplace,
-                                style: const TextStyle(
-                                  color: AppColors.destructive,
+                                style: TextStyle(
+                                  color: context.appColors.destructive,
                                 ),
                               ),
                               subtitle: Text(
@@ -1017,7 +1020,7 @@ class PrivacySettingsScreen extends ConsumerWidget {
                                 ),
                               ),
                               value: true,
-                              activeColor: AppColors.destructive,
+                              activeColor: context.appColors.destructive,
                             ),
                           ],
                         ),
@@ -1040,12 +1043,7 @@ class PrivacySettingsScreen extends ConsumerWidget {
                     style: FilledButton.styleFrom(
                       backgroundColor: Theme.of(context).colorScheme.primary,
                       foregroundColor:
-                          Theme.of(
-                                context,
-                              ).colorScheme.primary.computeLuminance() >
-                              0.5
-                          ? Colors.black
-                          : Colors.white,
+                          Theme.of(context).colorScheme.onPrimary,
                     ),
                     child: Text(
                       context.t.privacy.importConfirm,
@@ -1248,7 +1246,7 @@ class PrivacySettingsScreen extends ConsumerWidget {
         await showEvolveAlert(
           context: context,
           title: context.t.privacy.importFailedTitle,
-          message: e.toString(),
+          message: context.t.genericErrorRetry,
         );
       }
     }

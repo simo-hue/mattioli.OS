@@ -71,7 +71,7 @@ class AppleHealthForm extends ConsumerWidget {
     final requested = ref.watch(healthAuthRequestedTypesProvider);
     final askedForAll = _allTypeIds.every(requested.contains);
 
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,

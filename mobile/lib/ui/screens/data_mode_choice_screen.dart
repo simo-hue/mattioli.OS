@@ -1,3 +1,4 @@
+import '../kit/evolve_spinner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -287,10 +288,7 @@ class _ModeCard extends StatelessWidget {
                   SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: primaryColor,
-                    ),
+                    child: EvolveSpinner(radius: 9, color: primaryColor),
                   )
                 else
                   Icon(

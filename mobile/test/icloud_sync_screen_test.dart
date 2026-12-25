@@ -1,3 +1,4 @@
+import 'package:mattioli_os/ui/kit/evolve_spinner.dart';
 // Widget test for the iCloud Sync settings screen (Private Mode, iOS-only).
 //
 // Drives the screen against a fake [PrivateSyncService] so we can assert the
@@ -346,7 +347,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       // The screen stays on the loading state rather than crashing.
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(EvolveSpinner), findsOneWidget);
     });
   });
 

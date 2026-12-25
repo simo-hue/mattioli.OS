@@ -302,11 +302,11 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
         : '${formatTargetAmount(progress.amount)} / '
               '${formatTargetAmount(progress.target)} $unitShort';
     final barColor = progress.isComplete
-        ? const Color(0xFF10B981)
-        : (catColor ?? Theme.of(context).colorScheme.primary);
+        ? colors.success
+        : (catColor ?? context.signal);
 
     return Padding(
-      padding: const EdgeInsets.only(top: 10, left: 32, right: 4),
+      padding: const EdgeInsetsDirectional.only(top: 10, start: 32, end: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -320,8 +320,9 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
             ),
           ),
           const SizedBox(height: 4),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
             children: [
               Text(
                 label,
@@ -335,11 +336,11 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
               if (progress.isComplete)
                 Text(
                   t.macroTargets.reached,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF10B981),
+                    color: colors.success,
                   ),
                 ),
             ],

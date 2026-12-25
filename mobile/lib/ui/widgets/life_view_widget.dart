@@ -1,3 +1,4 @@
+import '../kit/evolve_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme.dart';
@@ -15,7 +16,8 @@ import '../../i18n/translations.g.dart';
 /// current month has not been lived yet. Age is `livedMonths ~/ 12`, so without
 /// it the birthday arrived up to a month early.
 int lifeMonthsLived(DateTime birthDate, DateTime now) {
-  final months = (now.year - birthDate.year) * 12 +
+  final months =
+      (now.year - birthDate.year) * 12 +
       now.month -
       birthDate.month -
       (now.day < birthDate.day ? 1 : 0);
@@ -47,8 +49,7 @@ class LifeViewWidget extends ConsumerWidget {
     // Not reachable through the picker; reachable through synced or imported
     // data, which is where a bad value actually comes from.
     final now = DateTime.now();
-    final birthDate =
-        parsed == null || parsed.isAfter(now) ? null : parsed;
+    final birthDate = parsed == null || parsed.isAfter(now) ? null : parsed;
     if (birthDate == null) return const _NeedsDateOfBirth();
 
     final int birthYear = birthDate.year;
@@ -59,91 +60,104 @@ class LifeViewWidget extends ConsumerWidget {
     final int remainingMonths = totalMonths - livedMonths;
     final int age = (livedMonths / 12).floor();
 
-    // The screenshot shows a grid of dots.
-    // Usually these are grouped by year (12 dots per row).
-    // Let's try 24 dots per row to keep it compact and look like the screenshot.
-
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-      decoration: AppTheme.glassPanelDecoration(context, radius: 14),
-      child: Column(
-        children: [
-          // Title
-          Text(
-            context.t.habits.productiveLifeTitle,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              color: context.appColors.foreground,
-              letterSpacing: -0.5,
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // Legend
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _LegendItem(
-                color: Colors.blue.withValues(alpha: 0.4),
-                label: context.t.habits.preTracking,
-              ),
-              const SizedBox(width: 16),
-              _LegendItem(
-                color: const Color(0xFF10B981),
-                label: context.t.habits.current,
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          // Stats Block
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-            decoration: BoxDecoration(
-              color: context.appColors.card.withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: context.appColors.border.withValues(alpha: 0.5),
-                width: 1,
+    return SingleChildScrollView(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+        decoration: context.panel(),
+        child: Column(
+          children: [
+            // Title
+            Text(
+              context.t.habits.productiveLifeTitle,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: context.appColors.foreground,
+                letterSpacing: -0.5,
               ),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
+
+            const SizedBox(height: 16),
+
+            // Legend
+            Wrap(
+              alignment: WrapAlignment.center,
+              runSpacing: 8,
               children: [
-                _StatItem(
-                  value: '$livedMonths',
-                  label: context.t.habits.monthsLived,
+                _LegendItem(
+                  color: context.signal.withValues(alpha: 0.4),
+                  label: context.t.habits.preTracking,
                 ),
-                _StatItem(value: '$age', label: context.t.habits.currentAge),
-                _StatItem(
-                  value: '$remainingMonths',
-                  label: context.t.habits.remaining,
+                const SizedBox(width: 16),
+                _LegendItem(
+                  color: context.appColors.success,
+                  label: context.t.habits.current,
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 16),
+            const SizedBox(height: 16),
 
-          // Life Grid - Responsive and optimized
-          Expanded(
-            child: RepaintBoundary(
+            // Stats Block
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+              decoration: BoxDecoration(
+                color: context.appColors.card.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: context.appColors.border.withValues(alpha: 0.5),
+                  width: 1,
+                ),
+              ),
+              child: SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceAround,
+                  runSpacing: 10,
+                  spacing: 8,
+                  children: [
+                    _StatItem(
+                      value: '$livedMonths',
+                      label: context.t.habits.monthsLived,
+                    ),
+                    _StatItem(
+                      value: '$age',
+                      label: context.t.habits.currentAge,
+                    ),
+                    _StatItem(
+                      value: '$remainingMonths',
+                      label: context.t.habits.remaining,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Life Grid - Responsive and optimized
+            RepaintBoundary(
               child: LayoutBuilder(
                 builder: (context, constraints) {
+                  final columns = _LifeGridPainter.columns(
+                    constraints.maxWidth,
+                  );
+                  final rows = (totalMonths / columns).ceil();
                   return Semantics(
                     label: context.t.a11y.lifeGridLabel(
                       lived: livedMonths,
                       total: totalMonths,
                     ),
                     child: CustomPaint(
-                      size: Size(constraints.maxWidth, constraints.maxHeight),
+                      size: Size(
+                        constraints.maxWidth,
+                        rows * _LifeGridPainter.pitch,
+                      ),
                       painter: _LifeGridPainter(
                         totalMonths: totalMonths,
                         livedMonths: livedMonths,
                         currentMonth: livedMonths,
-                        accentColor: Theme.of(context).colorScheme.primary,
+                        accentColor: context.signal,
+                        currentColor: context.appColors.success,
                         borderColor: context.appColors.border,
                         foregroundColor: context.appColors.foreground,
                       ),
@@ -152,37 +166,33 @@ class LifeViewWidget extends ConsumerWidget {
                 },
               ),
             ),
-          ),
 
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                context.t.habits.birth,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: context.appColors.mutedForeground.withValues(
-                    alpha: 0.4,
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  context.t.habits.birth,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: context.appColors.mutedForeground,
+                    letterSpacing: 0.5,
                   ),
-                  letterSpacing: 0.5,
                 ),
-              ),
-              Text(
-                context.t.habits.k85Years,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: context.appColors.mutedForeground.withValues(
-                    alpha: 0.4,
+                Text(
+                  context.t.habits.k85Years,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: context.appColors.mutedForeground,
+                    letterSpacing: 0.5,
                   ),
-                  letterSpacing: 0.5,
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -197,6 +207,7 @@ class _LegendItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Container(
           width: 8,
@@ -254,7 +265,10 @@ class _LifeGridPainter extends CustomPainter {
   final int totalMonths;
   final int livedMonths;
   final int currentMonth;
+  static const pitch = 8.0;
+  static int columns(double width) => (width / pitch).floor().clamp(1, 1032);
   final Color accentColor;
+  final Color currentColor;
   final Color borderColor;
   final Color foregroundColor;
 
@@ -263,6 +277,7 @@ class _LifeGridPainter extends CustomPainter {
     required this.livedMonths,
     required this.currentMonth,
     required this.accentColor,
+    required this.currentColor,
     required this.borderColor,
     required this.foregroundColor,
   });
@@ -270,29 +285,27 @@ class _LifeGridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     const double dotSize = 4.0;
-    const double spacing = 4.0;
-    final int dotsPerRow = (size.width / (dotSize + spacing)).floor();
+    final dotsPerRow = columns(size.width);
 
     final Paint preTrackingPaint = Paint()
-      ..color = Colors.blue.withValues(alpha: 0.2);
+      ..color = accentColor.withValues(alpha: 0.4);
     final Paint livedPaint = Paint()
       ..color = accentColor.withValues(alpha: 0.8);
     final Paint currentPaint = Paint()
-      ..color = const Color(0xFF10B981)
+      ..color = currentColor
       ..style = PaintingStyle.fill;
     final Paint currentStrokePaint = Paint()
       ..color = foregroundColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
-    final Paint remainingPaint = Paint()
-      ..color = borderColor.withValues(alpha: 0.2);
+    final Paint remainingPaint = Paint()..color = borderColor;
 
     for (int i = 0; i < totalMonths; i++) {
       final int row = i ~/ dotsPerRow;
       final int col = i % dotsPerRow;
 
-      final double x = col * (dotSize + spacing) + dotSize / 2;
-      final double y = row * (dotSize + spacing) + dotSize / 2;
+      final double x = col * pitch + pitch / 2;
+      final double y = row * pitch + pitch / 2;
 
       Paint paint;
       if (i < livedMonths - 5) {
@@ -323,6 +336,7 @@ class _LifeGridPainter extends CustomPainter {
       oldDelegate.livedMonths != livedMonths ||
       oldDelegate.currentMonth != currentMonth ||
       oldDelegate.accentColor != accentColor ||
+      oldDelegate.currentColor != currentColor ||
       oldDelegate.borderColor != borderColor ||
       oldDelegate.foregroundColor != foregroundColor;
 }
@@ -336,34 +350,36 @@ class _NeedsDateOfBirth extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
-      decoration: AppTheme.glassPanelDecoration(context, radius: 14),
-      child: Column(
-        children: [
-          Text(
-            context.t.habits.productiveLifeTitle,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              color: context.appColors.foreground,
-              letterSpacing: -0.5,
+    return SingleChildScrollView(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
+        decoration: context.panel(),
+        child: Column(
+          children: [
+            Text(
+              context.t.habits.productiveLifeTitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: context.appColors.foreground,
+                letterSpacing: -0.5,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            context.t.habits.lifeViewNeedsDob,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 14,
-              height: 1.45,
-              color: context.appColors.mutedForeground,
+            const SizedBox(height: 12),
+            Text(
+              context.t.habits.lifeViewNeedsDob,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 14,
+                height: 1.45,
+                color: context.appColors.mutedForeground,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

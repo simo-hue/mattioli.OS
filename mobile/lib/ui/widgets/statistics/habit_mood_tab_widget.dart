@@ -1,3 +1,5 @@
+import '../../kit/evolve_surface.dart';
+import 'metric_grid.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -53,13 +55,7 @@ class _TopMetricsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.count(
-      crossAxisCount: 2,
-      crossAxisSpacing: 12,
-      mainAxisSpacing: 12,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: 1.8,
+    return MetricGrid(
       children: [
         _MetricCard(
           title: context.t.statistics.moodCorrelation,
@@ -136,7 +132,7 @@ class _MetricCard extends StatelessWidget {
               fontSize: 22,
               fontWeight: FontWeight.w700,
               color: isRed
-                  ? const Color(0xFFEF4444)
+                  ? context.appColors.destructive
                   : context.appColors.foreground,
               height: 1,
             ),
@@ -170,18 +166,14 @@ class _ResilienteBadge extends StatelessWidget {
         color: context.appColors.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3),
+          color: context.signal.withValues(alpha: 0.3),
           width: 1,
         ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            LucideIcons.activity,
-            size: 14,
-            color: Theme.of(context).colorScheme.primary,
-          ),
+          Icon(LucideIcons.activity, size: 14, color: context.signal),
           const SizedBox(width: 6),
           Text(
             context.t.statistics.resilient,
@@ -189,7 +181,7 @@ class _ResilienteBadge extends StatelessWidget {
               fontFamily: 'Inter',
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: Theme.of(context).colorScheme.primary,
+              color: context.signal,
             ),
           ),
         ],
@@ -299,12 +291,14 @@ class _CompletatoVsMancatoCard extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           // Legend
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          Wrap(
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.center,
             children: [
               _buildLegendItem(
                 context,
-                const Color(0xFF10B981),
+                context.appColors.success,
                 context.t.statistics.mood2,
               ),
               const SizedBox(width: 16),
@@ -351,9 +345,9 @@ class _CompletatoVsMancatoCard extends StatelessWidget {
                   heightFactor: moodPct.clamp(0.0, 1.0),
                   alignment: Alignment.bottomCenter,
                   child: Container(
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF10B981),
-                      borderRadius: BorderRadius.vertical(
+                    decoration: BoxDecoration(
+                      color: context.appColors.success,
+                      borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(4),
                       ),
                     ),
@@ -435,14 +429,14 @@ class _PerformancePerLivelloCard extends StatelessWidget {
             context,
             context.t.statistics.withHighMood,
             correlation.highMoodPct,
-            const Color(0xFF10B981),
+            context.appColors.success,
           ),
           const SizedBox(height: 16),
           _buildLevelRow(
             context,
             context.t.statistics.withLowMood,
             correlation.lowMoodPct,
-            const Color(0xFFEF4444),
+            context.appColors.destructive,
           ),
         ],
       ),
@@ -458,8 +452,10 @@ class _PerformancePerLivelloCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          alignment: WrapAlignment.spaceBetween,
           children: [
             Text(
               label,

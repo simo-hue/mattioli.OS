@@ -60,7 +60,7 @@ class ScreenTimeForm extends ConsumerWidget {
     final t = context.t.screenTime;
     final status = ref.watch(screenTimeAuthStatusProvider);
 
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,

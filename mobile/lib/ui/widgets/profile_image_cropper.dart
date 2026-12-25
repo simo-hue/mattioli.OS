@@ -1,6 +1,8 @@
+import '../kit/evolve_spinner.dart';
 import 'dart:ui' as ui;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import '../../i18n/translations.g.dart';
 import 'package:crop_image/crop_image.dart';
 
 class ProfileImageCropper extends StatefulWidget {
@@ -47,9 +49,9 @@ class _ProfileImageCropperState extends State<ProfileImageCropper> {
       appBar: AppBar(
         backgroundColor: Colors.black,
         iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text(
-          'Crop Image',
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          context.t.cropImage,
+          style: const TextStyle(color: Colors.white),
         ),
         actions: [
           if (_isProcessing)
@@ -59,19 +61,19 @@ class _ProfileImageCropperState extends State<ProfileImageCropper> {
                 child: SizedBox(
                   width: 20,
                   height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                  ),
+                  child: EvolveSpinner(radius: 10, color: Colors.white),
                 ),
               ),
             )
           else
             TextButton(
               onPressed: _cropImage,
-              child: const Text(
-                'Done',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+              child: Text(
+                context.t.common.actions.done,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
         ],

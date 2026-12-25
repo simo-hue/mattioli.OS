@@ -1,4 +1,5 @@
 {
+  "cropImage": "Bild zuschneiden",
   "macroTargets": {
     "sectionTitle": "Numerisches Ziel",
     "none": "Keins",
@@ -525,8 +526,8 @@
     "importWaitMessage": "Dies kann einige Sekunden dauern...",
     "importInvalidFile": "Ungültige Backup-Datei",
     "importInvalidFormat": "Die ausgewählte Datei ist kein gültiges Mattioli.OS-Backup",
-    "jsonCsvFormat": "JSON/CSV-Format",
-    "exportedDataTitle": "Meine aus Growth exportierten Daten",
+    "jsonCsvFormat": "JSON-Format",
+    "exportedDataTitle": "Meine aus Evolve exportierten Daten",
     "resetData": "Daten zurücksetzen",
     "confirmDataReset": "Datenrücksetzung bestätigen",
     "dataResetSuccess": "Daten erfolgreich zurückgesetzt",
@@ -881,6 +882,7 @@
     "addMonthlyGoal": "Monatsziel hinzufügen...",
     "addWeeklyGoal": "Wöchentliches Ziel hinzufügen...",
     "addQuarterlyGoal": "Vierteljährliches Ziel hinzufügen...",
+    "activeLegend": "Aktiv",
     "performanceAnalysis": "Leistungsanalyse",
     "bestYear": "Bestes Jahr",
     "mostProductiveYear": "Produktivstes Jahr",
@@ -1263,6 +1265,7 @@
     "lifeGridLabel": "Leben in Monaten: {lived} von {total} gelebt"
   },
   "appLogs": {
+    "shareFile": "Protokolle teilen",
     "title": "App-Protokolle",
     "menuSubtitle": "Fehler, Warnungen und technische Protokolle anzeigen",
     "filterAll": "Alle",

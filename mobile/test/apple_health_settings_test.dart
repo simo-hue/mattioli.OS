@@ -137,6 +137,21 @@ void main() {
     expect(find.text(t.health.noData(app: t.health.appName)), findsOneWidget);
   });
 
+  testWidgets('Health access remains reachable on a short screen with large text',
+      (tester) async {
+    await _pumpSettings(tester);
+    await tester.tap(find.text(t.health.rowTitle));
+    await tester.pumpAndSettle();
+    await tester.binding.setSurfaceSize(const Size(320, 568));
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    final access = find.text(t.health.allowAccess);
+    await tester.ensureVisible(access);
+    await tester.pumpAndSettle();
+    expect(access.hitTestable(), findsOneWidget);
+  });
+
   testWidgets('the sheet names every metric the app can read', (tester) async {
     await _pumpSettings(tester);
     await tester.tap(find.text(t.health.rowTitle));

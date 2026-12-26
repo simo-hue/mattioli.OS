@@ -32,22 +32,22 @@ class _LoggedInAuth extends AuthNotifier {
 }
 
 Map<String, dynamic> _emptyStats() => {
-      'total_goals': 0,
-      'completed_goals': 0,
-      'success_rate': 0,
-      'best_category_rate': 0,
-      'best_month_rate': 0,
-      'best_type_rate': 0,
-      'category_rates': <dynamic>[],
-      'category_distribution': <dynamic>[],
-      'category_performance': <dynamic>[],
-      'monthly_performance': <dynamic>[],
-      'type_performance': <dynamic>[],
-      'annual_progression': <dynamic>[],
-      'seasonality': <dynamic>[],
-      'monthly_history': <dynamic>[],
-      'interest_evolution': <dynamic>[],
-    };
+  'total_goals': 0,
+  'completed_goals': 0,
+  'success_rate': 0,
+  'best_category_rate': 0,
+  'best_month_rate': 0,
+  'best_type_rate': 0,
+  'category_rates': <dynamic>[],
+  'category_distribution': <dynamic>[],
+  'category_performance': <dynamic>[],
+  'monthly_performance': <dynamic>[],
+  'type_performance': <dynamic>[],
+  'annual_progression': <dynamic>[],
+  'seasonality': <dynamic>[],
+  'monthly_history': <dynamic>[],
+  'interest_evolution': <dynamic>[],
+};
 
 Future<void> _pumpHome(
   WidgetTester tester, {
@@ -66,22 +66,26 @@ Future<void> _pumpHome(
   });
   final prefs = await SharedPreferences.getInstance();
 
-  await tester.pumpWidget(ProviderScope(
-    overrides: [
-      sharedPrefsProvider.overrideWithValue(prefs),
-      authProvider.overrideWith(_LoggedInAuth.new),
-      macroGoalsStatsProvider.overrideWith((ref, year) async => _emptyStats()),
-    ],
-    child: TranslationProvider(
-      child: MaterialApp(
-        theme: AppTheme.darkTheme(null),
-        locale: const Locale('en'),
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        supportedLocales: AppLocaleUtils.supportedLocales,
-        home: const HomeScreen(),
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        sharedPrefsProvider.overrideWithValue(prefs),
+        authProvider.overrideWith(_LoggedInAuth.new),
+        macroGoalsStatsProvider.overrideWith(
+          (ref, year) async => _emptyStats(),
+        ),
+      ],
+      child: TranslationProvider(
+        child: MaterialApp(
+          theme: AppTheme.darkTheme(null),
+          locale: const Locale('en'),
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          supportedLocales: AppLocaleUtils.supportedLocales,
+          home: const HomeScreen(),
+        ),
       ),
     ),
-  ));
+  );
   // The resume decision is taken in a post-frame callback, after an async
   // profile check, so a single pump is not enough.
   for (var i = 0; i < 6; i++) {
@@ -104,8 +108,30 @@ void main() {
 
   setUp(() => LocaleSettings.setLocaleSync(AppLocale.en));
 
-  testWidgets('an interrupted flow resumes on Goals, not stranded on Home',
+  for (final goalsSeen in [false, true]) {
+    testWidgets(
+      'Skipping a resumed ${goalsSeen ? "Statistics" : "Goals"} tour returns to Today',
       (tester) async {
+        await _pumpHome(
+          tester,
+          dashboardSeen: true,
+          goalsSeen: goalsSeen,
+          statsSeen: false,
+        );
+        await tester.tap(find.text(t.tutorial.skip));
+        await tester.pumpAndSettle();
+        expect(_currentPage(tester), 1);
+        expect(find.text(t.tutorial.youAreReady), findsNothing);
+        await tester.tap(find.byTooltip(t.common.goals));
+        await tester.pumpAndSettle();
+        expect(_currentPage(tester), 2);
+      },
+    );
+  }
+
+  testWidgets('an interrupted flow resumes on Goals, not stranded on Home', (
+    tester,
+  ) async {
     await _pumpHome(
       tester,
       dashboardSeen: true,
@@ -113,13 +139,18 @@ void main() {
       statsSeen: false,
     );
 
-    expect(_currentPage(tester), 2,
-        reason: 'the goals tour can only start while page 2 is active, and '
-            'navigation is locked until the flow completes');
+    expect(
+      _currentPage(tester),
+      2,
+      reason:
+          'the goals tour can only start while page 2 is active, and '
+          'navigation is locked until the flow completes',
+    );
   });
 
-  testWidgets('an interrupted flow resumes on Statistics for the last step',
-      (tester) async {
+  testWidgets('an interrupted flow resumes on Statistics for the last step', (
+    tester,
+  ) async {
     await _pumpHome(
       tester,
       dashboardSeen: true,
@@ -141,8 +172,9 @@ void main() {
     expect(_currentPage(tester), 1);
   });
 
-  testWidgets('a fresh install is left on Home for the dashboard tour',
-      (tester) async {
+  testWidgets('a fresh install is left on Home for the dashboard tour', (
+    tester,
+  ) async {
     // Step one starts from Home; moving the page here would break the tour that
     // does work.
     await _pumpHome(

@@ -118,6 +118,8 @@ class AppBottomNavBar extends ConsumerWidget {
                                       ? null
                                       : () => onTap(index),
                                   style: TextButton.styleFrom(
+                                    // The tour blocks taps but still highlights these icons.
+                                    disabledForegroundColor: colors.foreground,
                                     foregroundColor: currentIndex == index
                                         ? context.signal
                                         : colors.mutedForeground,

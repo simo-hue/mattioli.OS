@@ -68,3 +68,12 @@ class StatsTutorialNotifier extends ModeAwareTutorialNotifier {
 final statsTutorialProvider = NotifierProvider<StatsTutorialNotifier, bool>(
   StatsTutorialNotifier.new,
 );
+
+/// Skip all remaining sections in the active data mode, just like finishing.
+Future<void> skipTutorial(WidgetRef ref) async {
+  await Future.wait([
+    ref.read(tutorialProvider.notifier).setTutorialSeen(true),
+    ref.read(goalsTutorialProvider.notifier).setTutorialSeen(true),
+    ref.read(statsTutorialProvider.notifier).setTutorialSeen(true),
+  ]);
+}

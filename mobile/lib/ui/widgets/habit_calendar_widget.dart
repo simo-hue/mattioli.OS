@@ -138,12 +138,22 @@ class _HabitCalendarWidgetState extends ConsumerState<HabitCalendarWidget> {
                 ),
               );
             },
-            child: _buildCalendarPage(
-              targetDate,
-              habits,
-              logs,
-              isPrivacy,
-              couldNotVerifyByGoal,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final page = _buildCalendarPage(
+                  targetDate,
+                  habits,
+                  logs,
+                  isPrivacy,
+                  couldNotVerifyByGoal,
+                );
+                // In landscape even the month heading and weekdays can
+                // exceed the viewport. Let them scroll with the grid.
+                if (constraints.maxHeight < 180) {
+                  return SingleChildScrollView(primary: false, child: page);
+                }
+                return page;
+              },
             ),
           );
         },

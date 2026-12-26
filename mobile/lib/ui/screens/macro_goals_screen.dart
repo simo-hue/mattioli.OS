@@ -20,16 +20,19 @@ import '../widgets/macro_goals/add_goal_bar.dart';
 import '../widgets/macro_goals/macro_goals_stats_view.dart';
 import '../../core/haptics.dart';
 import '../../providers/tutorial_provider.dart';
+import '../widgets/tutorial_overlay.dart';
 import '../../i18n/translations.g.dart';
 
 class MacroGoalsScreen extends ConsumerStatefulWidget {
   final bool isActive;
   final VoidCallback? onFinishTutorial;
+  final VoidCallback? onSkipTutorial;
   final GlobalKey? statsNavKey;
   const MacroGoalsScreen({
     super.key,
     required this.isActive,
     this.onFinishTutorial,
+    this.onSkipTutorial,
     this.statsNavKey,
   });
 
@@ -39,12 +42,7 @@ class MacroGoalsScreen extends ConsumerStatefulWidget {
 
 class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
     with AutomaticKeepAliveClientMixin {
-  static const int _performanceTutorialIndex = 7;
-
   bool _showStats = false;
-  bool _didFinishGoalsTutorial = false;
-  int _goalsTutorialIndex = 0;
-  bool _isRefreshingGoalsTutorialGeometry = false;
 
   static const int _basePage = 4000;
   late PageController _pageController;
@@ -52,7 +50,6 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
   bool _isInternalChange = false;
   MacroGoalsViewState? _anchorState;
 
-  final GlobalKey _goalsTutorialOverlayKey = GlobalKey();
   final GlobalKey _planSelectorKey = GlobalKey();
   final GlobalKey _addGoalKey = GlobalKey();
   final GlobalKey _goalsListKey = GlobalKey();
@@ -133,388 +130,36 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
     return s;
   }
 
-  @override
-  void didUpdateWidget(covariant MacroGoalsScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!oldWidget.isActive && widget.isActive) {
-      setState(() {});
-    }
-    if (oldWidget.isActive && !widget.isActive) {
-      _clearGoalsTutorialState();
-    }
-  }
-
-  Widget _buildTutorialContent(
-    String title,
-    String description, {
-    bool isFirst = false,
-    bool isLast = false,
-    required VoidCallback onPreviousPressed,
-    required VoidCallback onNextPressed,
-    String? nextButtonLabel,
-  }) {
-    final mediaQuery = MediaQuery.of(context);
-    final size = mediaQuery.size;
-    final isLandscape = size.width > size.height;
-    final horizontalMargin = isLandscape ? 16.0 : 20.0;
-    final availableWidth = math.max(240.0, size.width - (horizontalMargin * 2));
-    final maxWidth = math.min(availableWidth, isLandscape ? 480.0 : 520.0);
-    final availableHeight = math.max(
-      160.0,
-      size.height - mediaQuery.padding.vertical,
-    );
-    final maxHeight = isLandscape
-        ? math.min(220.0, math.max(160.0, availableHeight - 48.0))
-        : math.min(360.0, math.max(220.0, availableHeight - 96.0));
-    final cardPadding = isLandscape
-        ? const EdgeInsets.all(16)
-        : const EdgeInsets.all(22);
-
-    return SizedBox(
-      width: maxWidth,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight),
-        child: Container(
-          padding: cardPadding,
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: Theme.of(
-                context,
-              ).colorScheme.primary.withValues(alpha: 0.5),
-              width: 1.5,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.2),
-                blurRadius: 20,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: SingleChildScrollView(
-            physics: const ClampingScrollPhysics(),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      LucideIcons.info,
-                      color: Theme.of(context).colorScheme.primary,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: Theme.of(context).colorScheme.onSurface,
-                          fontSize: isLandscape ? 17.0 : 18.0,
-                          fontFamily: 'Inter',
-                          letterSpacing: 0,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: isLandscape ? 10.0 : 12.0),
-                Text(
-                  description,
-                  style: TextStyle(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.onSurface.withValues(alpha: 0.7),
-                    fontFamily: 'Inter',
-                    fontSize: isLandscape ? 13 : 14,
-                    height: isLandscape ? 1.38 : 1.5,
-                  ),
-                ),
-                SizedBox(height: isLandscape ? 14.0 : 20.0),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 10,
-                  runSpacing: 8,
-                  children: [
-                    if (!isFirst)
-                      TextButton(
-                        onPressed: () {
-                          ref.hapticSelection();
-                          onPreviousPressed();
-                        },
-                        child: Text(
-                          context.t.tutorial.back,
-                          style: TextStyle(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurface.withValues(alpha: 0.5),
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      )
-                    else
-                      const SizedBox.shrink(),
-                    ElevatedButton(
-                      onPressed: () {
-                        ref.hapticSelection();
-                        onNextPressed();
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Theme.of(context).colorScheme.primary,
-                        foregroundColor:
-                            Theme.of(context).colorScheme.onPrimary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        elevation: 0,
-                      ),
-                      child: Text(
-                        nextButtonLabel ??
-                            (isLast
-                                ? context.t.tutorial.finish
-                                : context.t.tutorial.next),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  List<_GoalsTutorialStep> _buildGoalsTutorialSteps() {
-    return [
-      _GoalsTutorialStep(
-        targetKey: _planSelectorKey,
-        title: context.t.tutorial.planningType,
-        description: context.t.tutorial.hereYouCanSelectTheTime,
-      ),
-      _GoalsTutorialStep(
-        targetKey: _addGoalKey,
-        title: context.t.tutorial.newGoal,
-        description: context.t.tutorial.fromHereYouCanInsertA,
-      ),
-      _GoalsTutorialStep(
-        targetKey: _tutorialCheckboxKey,
-        title: context.t.tutorial.completeOrFail,
-        description: context.t.tutorial.markGoalDesc,
-      ),
-      _GoalsTutorialStep(
-        targetKey: _tutorialActionsKey,
-        title: context.t.tutorial.category,
-        description: context.t.tutorial.assignCategoryDesc,
-      ),
-      _GoalsTutorialStep(
-        targetKey: _tutorialActionsKey,
-        title: context.t.tutorial.reschedule,
-        description: context.t.tutorial.rescheduleGoalDesc,
-      ),
-      _GoalsTutorialStep(
-        targetKey: _tutorialActionsKey,
-        title: context.t.tutorial.edit,
-        description: context.t.tutorial.editGoalDesc,
-      ),
-      _GoalsTutorialStep(
-        targetKey: _tutorialActionsKey,
-        title: context.t.tutorial.delete,
-        description: context.t.tutorial.deleteGoalDesc,
-      ),
-      _GoalsTutorialStep(
-        targetKey: _performanceToggleKey,
-        showStats: true,
-        title: context.t.tutorial.analysisStats,
-        description: context.t.tutorial.analyticsTabDesc,
-        nextButtonLabel: widget.statsNavKey == null
-            ? context.t.tutorial.goToStats
-            : context.t.tutorial.continueLabel,
-      ),
-      if (widget.statsNavKey != null)
-        _GoalsTutorialStep(
-          showStats: true,
-          title: context.t.tutorial.habitStatistics,
-          description: context.t.tutorial.toViewStatisticsForYourDaily,
-          nextButtonLabel: context.t.tutorial.goToStats,
-        ),
-    ];
-  }
-
-  int get _goalsTutorialStepCount => widget.statsNavKey == null ? 8 : 9;
-
-  int get _clampedGoalsTutorialIndex {
-    return _goalsTutorialIndex.clamp(0, _goalsTutorialStepCount - 1).toInt();
-  }
-
-  void _goToGoalsTutorialStep(int index) {
-    if (index < 0) return;
-    final steps = _buildGoalsTutorialSteps();
-    if (index >= steps.length) {
-      _finishGoalsTutorial(advanceToStats: true);
-      return;
-    }
-
-    setState(() {
-      _goalsTutorialIndex = index;
-      _showStats = steps[index].showStats;
-    });
-    _scheduleGoalsTutorialGeometryRefresh();
-  }
-
-  void _scheduleGoalsTutorialGeometryRefresh() {
-    if (_isRefreshingGoalsTutorialGeometry) return;
-    _isRefreshingGoalsTutorialGeometry = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _isRefreshingGoalsTutorialGeometry = false;
-      if (!mounted || !_isGoalsTutorialActive) return;
-      setState(() {});
-    });
-  }
-
-  bool get _isGoalsTutorialActive {
-    if (!mounted || !widget.isActive || _didFinishGoalsTutorial) return false;
-    return ref.read(tutorialProvider) && !ref.read(goalsTutorialProvider);
-  }
-
-  Rect? _targetRectForKey(GlobalKey? targetKey) {
-    final overlayContext = _goalsTutorialOverlayKey.currentContext;
-    final targetContext = targetKey?.currentContext;
-    if (overlayContext == null || targetContext == null) return null;
-
-    final overlayObject = overlayContext.findRenderObject();
-    final targetObject = targetContext.findRenderObject();
-    if (overlayObject is! RenderBox ||
-        targetObject is! RenderBox ||
-        !overlayObject.attached ||
-        !targetObject.attached ||
-        !targetObject.hasSize) {
-      return null;
-    }
-
-    final targetSize = targetObject.size;
-    if (targetSize.width <= 1 || targetSize.height <= 1) return null;
-
-    final targetOffset = targetObject.localToGlobal(
-      Offset.zero,
-      ancestor: overlayObject,
-    );
-    return targetOffset & targetSize;
-  }
-
-  void _clearGoalsTutorialState() {
-    _goalsTutorialIndex = 0;
-    _showStats = false;
-  }
-
   Widget _buildGoalsTutorialOverlay() {
-    final steps = _buildGoalsTutorialSteps();
-    final index = _clampedGoalsTutorialIndex;
-    final step = steps[index];
-    final targetRect = _targetRectForKey(step.targetKey);
-    if (step.targetKey != null && targetRect == null) {
-      _scheduleGoalsTutorialGeometryRefresh();
-    }
-
-    return Positioned.fill(
-      child: Material(
-        key: _goalsTutorialOverlayKey,
-        color: Colors.transparent,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final overlaySize = Size(
-              constraints.maxWidth,
-              constraints.maxHeight,
-            );
-            final showCardAtTop =
-                targetRect != null &&
-                targetRect.center.dy > overlaySize.height * 0.52;
-
-            return Stack(
-              children: [
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _GoalsTutorialScrimPainter(targetRect),
-                  ),
-                ),
-                if (targetRect != null)
-                  Positioned.fromRect(
-                    rect: targetRect.inflate(8),
-                    child: IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: Theme.of(context).colorScheme.primary,
-                            width: 2,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                Align(
-                  alignment: showCardAtTop
-                      ? Alignment.topCenter
-                      : Alignment.bottomCenter,
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      20,
-                      MediaQuery.paddingOf(context).top + 16,
-                      20,
-                      MediaQuery.paddingOf(context).bottom + 24,
-                    ),
-                    child: _buildTutorialContent(
-                      step.title,
-                      step.description,
-                      isFirst: index == 0,
-                      isLast: index == steps.length - 1,
-                      nextButtonLabel: step.nextButtonLabel,
-                      onPreviousPressed: () =>
-                          _goToGoalsTutorialStep(index - 1),
-                      onNextPressed: () {
-                        if (index == steps.length - 1 ||
-                            (index == _performanceTutorialIndex &&
-                                widget.statsNavKey == null)) {
-                          _finishGoalsTutorial(advanceToStats: true);
-                          return;
-                        }
-                        _goToGoalsTutorialStep(index + 1);
-                      },
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
+    final t = context.t.tutorial;
+    return TutorialOverlay(
+      section: context.t.common.goals,
+      steps: [
+        TutorialStep(_planSelectorKey, t.planningType, t.planningDesc),
+        TutorialStep(_addGoalKey, t.newGoal, t.newGoalDesc),
+        TutorialStep(_tutorialCheckboxKey, t.completeOrFail, t.markGoalDesc),
+        TutorialStep(_tutorialActionsKey, t.goalActions, t.goalActionsDesc),
+        TutorialStep(
+          _performanceToggleKey,
+          t.analysisStats,
+          t.analyticsTabDesc,
         ),
-      ),
+        if (widget.statsNavKey != null)
+          TutorialStep(
+            widget.statsNavKey!,
+            t.habitStatistics,
+            t.habitStatsDesc,
+          ),
+      ],
+      lastLabel: t.goToStats,
+      onSkip: widget.onSkipTutorial ?? () => skipTutorial(ref),
+      onFinish: () {
+        unawaited(
+          ref.read(goalsTutorialProvider.notifier).setTutorialSeen(true),
+        );
+        widget.onFinishTutorial?.call();
+      },
     );
-  }
-
-  void _completeGoalsTutorial() {
-    unawaited(ref.read(goalsTutorialProvider.notifier).setTutorialSeen(true));
-  }
-
-  void _finishGoalsTutorial({bool advanceToStats = false}) {
-    if (!mounted || _didFinishGoalsTutorial) return;
-
-    _didFinishGoalsTutorial = true;
-    _clearGoalsTutorialState();
-    _completeGoalsTutorial();
-
-    if (!advanceToStats || widget.onFinishTutorial == null) return;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      widget.onFinishTutorial!();
-    });
   }
 
   @override
@@ -559,18 +204,14 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
 
     ref.listen(goalsTutorialProvider, (previous, next) {
       if (next == false) {
-        _didFinishGoalsTutorial = false;
-        _clearGoalsTutorialState();
+        _showStats = false;
       }
     });
 
     final mainTutorialSeen = ref.watch(tutorialProvider);
     final goalsTutorialSeen = ref.watch(goalsTutorialProvider);
     final isGoalsTutorialPending =
-        widget.isActive &&
-        !_didFinishGoalsTutorial &&
-        mainTutorialSeen &&
-        !goalsTutorialSeen;
+        widget.isActive && mainTutorialSeen && !goalsTutorialSeen;
 
     return Scaffold(
       backgroundColor: context.appColors.background,
@@ -688,8 +329,7 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
               ),
             ),
           ),
-          if (isGoalsTutorialPending && widget.isActive)
-            _buildGoalsTutorialOverlay(),
+          if (isGoalsTutorialPending) _buildGoalsTutorialOverlay(),
         ],
       ),
     );
@@ -982,61 +622,6 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
   String _capitalizeFirst(String value) {
     if (value.isEmpty) return value;
     return value[0].toUpperCase() + value.substring(1);
-  }
-}
-
-class _GoalsTutorialStep {
-  const _GoalsTutorialStep({
-    this.targetKey,
-    this.showStats = false,
-    required this.title,
-    required this.description,
-    this.nextButtonLabel,
-  });
-
-  final GlobalKey? targetKey;
-  final bool showStats;
-  final String title;
-  final String description;
-  final String? nextButtonLabel;
-}
-
-class _GoalsTutorialScrimPainter extends CustomPainter {
-  const _GoalsTutorialScrimPainter(this.targetRect);
-
-  final Rect? targetRect;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final overlayBounds = Offset.zero & size;
-    final scrimPaint = Paint()..color = Colors.black.withValues(alpha: 0.82);
-    final target = targetRect;
-
-    if (target == null) {
-      canvas.drawRect(overlayBounds, scrimPaint);
-      return;
-    }
-
-    final highlightedRect = target.inflate(10).intersect(overlayBounds);
-    if (highlightedRect.isEmpty) {
-      canvas.drawRect(overlayBounds, scrimPaint);
-      return;
-    }
-
-    final overlayPath = Path()..addRect(overlayBounds);
-    final highlightPath = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(highlightedRect, const Radius.circular(16)),
-      );
-    canvas.drawPath(
-      Path.combine(PathOperation.difference, overlayPath, highlightPath),
-      scrimPaint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _GoalsTutorialScrimPainter oldDelegate) {
-    return oldDelegate.targetRect != targetRect;
   }
 }
 

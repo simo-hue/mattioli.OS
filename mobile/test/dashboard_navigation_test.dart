@@ -122,6 +122,7 @@ Future<GlobalKey> _pumpHome(
   WidgetTester tester, {
   Size size = const Size(390, 844),
   bool pro = false,
+  bool tour = false,
   AppLocale locale = AppLocale.en,
   double textScale = 1,
   bool light = false,
@@ -134,9 +135,9 @@ Future<GlobalKey> _pumpHome(
   addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({
     'pref_is_pro': pro,
-    'has_seen_tutorial_supabase': true,
-    'has_seen_goals_tutorial_supabase': true,
-    'has_seen_stats_tutorial_supabase': true,
+    'has_seen_tutorial_supabase': !tour,
+    'has_seen_goals_tutorial_supabase': !tour,
+    'has_seen_stats_tutorial_supabase': !tour,
   });
   final prefs = await SharedPreferences.getInstance();
   final key = GlobalKey();
@@ -181,6 +182,100 @@ Future<GlobalKey> _pumpHome(
 
 void main() {
   setUpAll(() => initializeDateFormatting());
+
+  for (final (locale, size, scale) in [
+    for (final locale in AppLocale.values) (locale, const Size(320, 568), 1.5),
+    (AppLocale.en, const Size(568, 320), 1.0),
+    (AppLocale.de, const Size(320, 568), 3.1),
+  ]) {
+    testWidgets(
+      'Guided tour follows live controls in ${locale.name} at ${scale}x',
+      (tester) async {
+        await _pumpHome(
+          tester,
+          tour: true,
+          locale: locale,
+          light: locale == AppLocale.it,
+          size: size,
+          textScale: scale,
+        );
+        final copy = t.tutorial;
+        Future<void> tap(String label) async {
+          await tester.tap(find.text(label).hitTestable().last);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+
+        await tap(t.habits.startTour);
+        expect(find.byType(ViewTabBar), findsNothing);
+        for (final description in [
+          copy.addHabitDesc,
+          copy.dailyCheckinDesc,
+          copy.coachDesc,
+          copy.openCalendarDesc,
+          copy.viewsDesc,
+        ]) {
+          expect(find.text(description), findsOneWidget);
+          if (description == copy.viewsDesc) {
+            expect(find.byType(ViewTabBar), findsOneWidget);
+            await tester.tap(find.byTooltip(copy.back));
+            await tester.pumpAndSettle();
+            expect(find.byType(ViewTabBar), findsNothing);
+            await tap(copy.next);
+          }
+          await tap(copy.next);
+        }
+        await tap(copy.goToGoals);
+        for (final description in [
+          copy.planningDesc,
+          copy.newGoalDesc,
+          copy.markGoalDesc,
+          copy.goalActionsDesc,
+          copy.analyticsTabDesc,
+        ]) {
+          expect(find.text(description), findsOneWidget);
+          await tap(copy.next);
+        }
+        await tap(copy.goToStats);
+        expect(find.text(copy.filterHabitDesc), findsOneWidget);
+        await tap(copy.next);
+        expect(find.text(copy.statsSectionsDesc), findsOneWidget);
+        await tap(copy.finish);
+        expect(find.text(copy.finishDesc), findsOneWidget);
+        await tap(t.habits.home);
+        expect(find.byType(ViewTabBar), findsNothing);
+        await tester.tap(find.byTooltip(t.common.goals));
+        await tester.pumpAndSettle();
+        expect(find.text(t.macroGoals.tutorialGoal), findsNothing);
+        expect(find.text(t.macroGoals.performanceAnalysis), findsOneWidget);
+      },
+    );
+  }
+
+  for (final welcome in [true, false]) {
+    testWidgets(
+      'Skip unlocks all tabs from ${welcome ? "welcome" : "a card"}',
+      (tester) async {
+        await _pumpHome(tester, tour: true, reduceMotion: true);
+        if (!welcome) {
+          await tester.tap(find.text(t.habits.startTour));
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(
+          find.text(welcome ? t.tutorial.skipTour : t.tutorial.skip),
+        );
+        await tester.pumpAndSettle();
+        final prefs = await SharedPreferences.getInstance();
+        for (final key in ['tutorial', 'goals_tutorial', 'stats_tutorial']) {
+          expect(prefs.getBool('has_seen_${key}_supabase'), isTrue);
+          expect(prefs.getBool('has_seen_${key}_private'), isNull);
+        }
+        await tester.tap(find.byTooltip(t.habits.statistics));
+        await tester.pumpAndSettle();
+        expect(find.text('Trend'), findsOneWidget);
+      },
+    );
+  }
 
   testWidgets(
     'Empty trends finish loading and keep the range selector usable',
@@ -242,7 +337,7 @@ void main() {
       for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(find.text(t.tutorial.dailyCheckinDesc), findsOneWidget);
+      expect(find.text(t.tutorial.addHabitDesc), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 2));
     });

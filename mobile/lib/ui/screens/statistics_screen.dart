@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../providers/tutorial_provider.dart';
+import '../widgets/tutorial_overlay.dart';
 import '../../core/theme.dart';
 import '../kit/evolve_header.dart';
 import '../kit/evolve_surface.dart';
@@ -30,10 +30,12 @@ import '../kit/evolve_sheet.dart';
 class StatisticsScreen extends ConsumerStatefulWidget {
   final bool isActive;
   final VoidCallback? onFinishTutorial;
+  final VoidCallback? onSkipTutorial;
   const StatisticsScreen({
     super.key,
     required this.isActive,
     this.onFinishTutorial,
+    this.onSkipTutorial,
   });
 
   @override
@@ -52,348 +54,22 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
   @override
   bool get wantKeepAlive => true;
 
-  bool _didFinishStatsTutorial = false;
-  int _statsTutorialIndex = 0;
-  bool _isRefreshingStatsTutorialGeometry = false;
-
-  final GlobalKey _statsTutorialOverlayKey = GlobalKey();
-
-  @override
-  void didUpdateWidget(covariant StatisticsScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!oldWidget.isActive && widget.isActive) {
-      setState(() {});
-    }
-    if (oldWidget.isActive && !widget.isActive) {
-      _clearStatsTutorialState();
-    }
-  }
-
-  void _completeStatsTutorial() {
-    unawaited(ref.read(statsTutorialProvider.notifier).setTutorialSeen(true));
-  }
-
-  void _clearStatsTutorialState() {
-    _statsTutorialIndex = 0;
-  }
-
-  void _finishStatsTutorial({bool showCompletionDialog = false}) {
-    if (!mounted || _didFinishStatsTutorial) return;
-
-    _didFinishStatsTutorial = true;
-    _clearStatsTutorialState();
-    _completeStatsTutorial();
-
-    if (!showCompletionDialog || widget.onFinishTutorial == null) return;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      widget.onFinishTutorial!();
-    });
-  }
-
-  List<_StatsTutorialStep> _buildStatsTutorialSteps() {
-    return [
-      _StatsTutorialStep(
-        targetKey: _goalDropdownKey,
-        title: context.t.tutorial.filterByHabit,
-        description: context.t.tutorial.filterHabitDesc,
-      ),
-      _StatsTutorialStep(
-        targetKey: _tabsKey,
-        title: context.t.tutorial.statisticsSections,
-        description: context.t.tutorial.statsSectionsDesc,
-      ),
-    ];
-  }
-
-  int get _statsTutorialStepCount => 2;
-
-  int get _clampedStatsTutorialIndex {
-    return _statsTutorialIndex.clamp(0, _statsTutorialStepCount - 1).toInt();
-  }
-
-  void _goToStatsTutorialStep(int index) {
-    if (index < 0) return;
-    final steps = _buildStatsTutorialSteps();
-    if (index >= steps.length) {
-      _finishStatsTutorial(showCompletionDialog: true);
-      return;
-    }
-
-    setState(() {
-      _statsTutorialIndex = index;
-    });
-    _scheduleStatsTutorialGeometryRefresh();
-  }
-
-  void _scheduleStatsTutorialGeometryRefresh() {
-    if (_isRefreshingStatsTutorialGeometry) return;
-    _isRefreshingStatsTutorialGeometry = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _isRefreshingStatsTutorialGeometry = false;
-      if (!mounted || !_isStatsTutorialActive) return;
-      setState(() {});
-    });
-  }
-
-  bool get _isStatsTutorialActive {
-    if (!mounted || !widget.isActive || _didFinishStatsTutorial) return false;
-    return ref.read(goalsTutorialProvider) && !ref.read(statsTutorialProvider);
-  }
-
-  Rect? _targetRectForKey(GlobalKey? targetKey) {
-    final overlayContext = _statsTutorialOverlayKey.currentContext;
-    final targetContext = targetKey?.currentContext;
-    if (overlayContext == null || targetContext == null) return null;
-
-    final overlayObject = overlayContext.findRenderObject();
-    final targetObject = targetContext.findRenderObject();
-    if (overlayObject is! RenderBox ||
-        targetObject is! RenderBox ||
-        !overlayObject.attached ||
-        !targetObject.attached ||
-        !targetObject.hasSize) {
-      return null;
-    }
-
-    final targetSize = targetObject.size;
-    if (targetSize.width <= 1 || targetSize.height <= 1) return null;
-
-    final targetOffset = targetObject.localToGlobal(
-      Offset.zero,
-      ancestor: overlayObject,
-    );
-    return targetOffset & targetSize;
-  }
-
   Widget _buildStatsTutorialOverlay() {
-    final steps = _buildStatsTutorialSteps();
-    final index = _clampedStatsTutorialIndex;
-    final step = steps[index];
-    final targetRect = _targetRectForKey(step.targetKey);
-    if (targetRect == null) {
-      _scheduleStatsTutorialGeometryRefresh();
-    }
-
-    return Positioned.fill(
-      child: Material(
-        key: _statsTutorialOverlayKey,
-        color: Colors.transparent,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final overlaySize = Size(
-              constraints.maxWidth,
-              constraints.maxHeight,
-            );
-            final showCardAtTop =
-                targetRect != null &&
-                targetRect.center.dy > overlaySize.height * 0.52;
-
-            return Stack(
-              children: [
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _StatsTutorialScrimPainter(targetRect),
-                  ),
-                ),
-                Positioned.fill(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () {},
-                  ),
-                ),
-                if (targetRect != null)
-                  Positioned.fromRect(
-                    rect: targetRect.inflate(8),
-                    child: IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: Theme.of(context).colorScheme.primary,
-                            width: 2,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                Align(
-                  alignment: showCardAtTop
-                      ? Alignment.topCenter
-                      : Alignment.bottomCenter,
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      20,
-                      MediaQuery.paddingOf(context).top + 16,
-                      20,
-                      MediaQuery.paddingOf(context).bottom + 24,
-                    ),
-                    child: _buildTutorialContent(
-                      step.title,
-                      step.description,
-                      isFirst: index == 0,
-                      isLast: index == steps.length - 1,
-                      onPreviousPressed: () =>
-                          _goToStatsTutorialStep(index - 1),
-                      onNextPressed: () {
-                        if (index == steps.length - 1) {
-                          _finishStatsTutorial(showCompletionDialog: true);
-                          return;
-                        }
-                        _goToStatsTutorialStep(index + 1);
-                      },
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTutorialContent(
-    String title,
-    String description, {
-    bool isFirst = false,
-    bool isLast = false,
-    required VoidCallback onPreviousPressed,
-    required VoidCallback onNextPressed,
-  }) {
-    final mediaQuery = MediaQuery.of(context);
-    final size = mediaQuery.size;
-    final isLandscape = size.width > size.height;
-    final horizontalMargin = isLandscape ? 16.0 : 20.0;
-    final availableWidth = math.max(240.0, size.width - (horizontalMargin * 2));
-    final maxWidth = math.min(availableWidth, isLandscape ? 480.0 : 520.0);
-    final availableHeight = math.max(
-      160.0,
-      size.height - mediaQuery.padding.vertical,
-    );
-    final maxHeight = isLandscape
-        ? math.min(220.0, math.max(160.0, availableHeight - 48.0))
-        : math.min(360.0, math.max(220.0, availableHeight - 96.0));
-
-    return SizedBox(
-      width: maxWidth,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight),
-        child: Container(
-          padding: EdgeInsets.all(isLandscape ? 16 : 22),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: Theme.of(
-                context,
-              ).colorScheme.primary.withValues(alpha: 0.5),
-              width: 1.5,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.2),
-                blurRadius: 20,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: SingleChildScrollView(
-            physics: const ClampingScrollPhysics(),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      LucideIcons.info,
-                      color: Theme.of(context).colorScheme.primary,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: Theme.of(context).colorScheme.onSurface,
-                          fontSize: isLandscape ? 17.0 : 18.0,
-                          fontFamily: 'Inter',
-                          letterSpacing: 0,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: isLandscape ? 10.0 : 12.0),
-                Text(
-                  description,
-                  style: TextStyle(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.onSurface.withValues(alpha: 0.7),
-                    fontFamily: 'Inter',
-                    fontSize: isLandscape ? 13 : 14,
-                    height: isLandscape ? 1.38 : 1.5,
-                  ),
-                ),
-                SizedBox(height: isLandscape ? 14.0 : 20.0),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 10,
-                  runSpacing: 8,
-                  children: [
-                    if (!isFirst)
-                      TextButton(
-                        onPressed: () {
-                          ref.hapticSelection();
-                          onPreviousPressed();
-                        },
-                        child: Text(
-                          context.t.tutorial.back,
-                          style: TextStyle(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurface.withValues(alpha: 0.5),
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      )
-                    else
-                      const SizedBox.shrink(),
-                    ElevatedButton(
-                      onPressed: () {
-                        ref.hapticSelection();
-                        onNextPressed();
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Theme.of(context).colorScheme.primary,
-                        foregroundColor:
-                            Theme.of(context).colorScheme.onPrimary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        elevation: 0,
-                      ),
-                      child: Text(
-                        isLast
-                            ? context.t.tutorial.finish
-                            : context.t.tutorial.next,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    final t = context.t.tutorial;
+    return TutorialOverlay(
+      section: context.t.statistics.statistics,
+      steps: [
+        TutorialStep(_goalDropdownKey, t.filterByHabit, t.filterHabitDesc),
+        TutorialStep(_tabsKey, t.statisticsSections, t.statsSectionsDesc),
+      ],
+      lastLabel: t.finish,
+      onSkip: widget.onSkipTutorial ?? () => skipTutorial(ref),
+      onFinish: () {
+        unawaited(
+          ref.read(statsTutorialProvider.notifier).setTutorialSeen(true),
+        );
+        widget.onFinishTutorial?.call();
+      },
     );
   }
 
@@ -436,18 +112,8 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
       });
     }
 
-    ref.listen(statsTutorialProvider, (previous, next) {
-      if (next == false) {
-        _didFinishStatsTutorial = false;
-        _clearStatsTutorialState();
-      }
-    });
-
     final isStatsTutorialPending =
-        widget.isActive &&
-        !_didFinishStatsTutorial &&
-        goalsTutorialSeen &&
-        !statsTutorialSeen;
+        widget.isActive && goalsTutorialSeen && !statsTutorialSeen;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -686,56 +352,5 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
         ),
       ],
     );
-  }
-}
-
-class _StatsTutorialStep {
-  const _StatsTutorialStep({
-    required this.targetKey,
-    required this.title,
-    required this.description,
-  });
-
-  final GlobalKey targetKey;
-  final String title;
-  final String description;
-}
-
-class _StatsTutorialScrimPainter extends CustomPainter {
-  const _StatsTutorialScrimPainter(this.targetRect);
-
-  final Rect? targetRect;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final overlayBounds = Offset.zero & size;
-    final scrimPaint = Paint()..color = Colors.black.withValues(alpha: 0.82);
-    final target = targetRect;
-
-    if (target == null) {
-      canvas.drawRect(overlayBounds, scrimPaint);
-      return;
-    }
-
-    final highlightedRect = target.inflate(10).intersect(overlayBounds);
-    if (highlightedRect.isEmpty) {
-      canvas.drawRect(overlayBounds, scrimPaint);
-      return;
-    }
-
-    final overlayPath = Path()..addRect(overlayBounds);
-    final highlightPath = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(highlightedRect, const Radius.circular(16)),
-      );
-    canvas.drawPath(
-      Path.combine(PathOperation.difference, overlayPath, highlightPath),
-      scrimPaint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _StatsTutorialScrimPainter oldDelegate) {
-    return oldDelegate.targetRect != targetRect;
   }
 }

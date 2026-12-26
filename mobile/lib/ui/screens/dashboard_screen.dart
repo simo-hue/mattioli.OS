@@ -1,6 +1,5 @@
 import '../kit/evolve_toast.dart';
 import 'dart:async';
-import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -35,8 +34,8 @@ import 'macro_goals_screen.dart';
 import 'profile_screen.dart';
 import '../../core/haptics.dart';
 import '../kit/evolve_button.dart';
-import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 import '../../providers/tutorial_provider.dart';
+import '../widgets/tutorial_overlay.dart';
 import '../../core/app_logger.dart';
 import '../../i18n/translations.g.dart';
 
@@ -67,10 +66,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   final GlobalKey _checkInKey = GlobalKey();
   final GlobalKey _aiChatKey = GlobalKey();
-  final GlobalKey _manageHabitsKey = GlobalKey();
-  final GlobalKey _viewTabKey = GlobalKey();
-  final GlobalKey _calendarBoxKey = GlobalKey();
   final GlobalKey _addHabitKey = GlobalKey();
+  final GlobalKey _viewTabKey = GlobalKey();
+  final GlobalKey _dateKey = GlobalKey();
   final GlobalKey _statsNavKey = GlobalKey();
   final GlobalKey _homeNavKey = GlobalKey();
   final GlobalKey _goalsNavKey = GlobalKey();
@@ -78,8 +76,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   bool _isNameDialogOpen = false;
   bool _isWelcomeDialogOpen = false;
   bool _isDashboardTutorialShowing = false;
-  Timer? _dashboardTutorialStartTimer;
-  TutorialCoachMark? _dashboardTutorial;
 
   @override
   void initState() {
@@ -173,7 +169,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         !_isNameDialogOpen &&
         !_isWelcomeDialogOpen &&
         !_isDashboardTutorialShowing) {
-      // Replaying the tour from another tab needs the Home anchors mounted.
+      _calendarOpen = false;
       _onItemTapped(1, bypassTutorialLock: true);
       unawaited(_showWelcomeScreen());
     }
@@ -190,7 +186,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             context: context,
             barrierDismissible: false,
             barrierColor: Colors.black,
-            transitionDuration: const Duration(milliseconds: 500),
+            transitionDuration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 250),
             pageBuilder: (context, animation, secondaryAnimation) {
               return PopScope(
                 canPop: false,
@@ -200,6 +198,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   subtitle: context.t.tutorial.welcomeDesc,
                   label: context.t.habits.startTour,
                   onPressed: () => Navigator.pop(context, true),
+                  onSkip: () {
+                    Navigator.pop(context, false);
+                    _skipTour();
+                  },
                 ),
               );
             },
@@ -210,20 +212,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     }
 
     if (shouldStartTutorial && mounted) {
-      _scheduleTutorialStart();
+      setState(() => _isDashboardTutorialShowing = true);
     }
   }
 
-  void _scheduleTutorialStart() {
-    _dashboardTutorialStartTimer?.cancel();
-    _dashboardTutorialStartTimer = Timer(const Duration(milliseconds: 350), () {
-      if (!mounted || _isNameDialogOpen) return;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && !_isNameDialogOpen) {
-          _showTutorial();
-        }
-      });
+  void _skipTour() {
+    unawaited(skipTutorial(ref));
+    setState(() {
+      _calendarOpen = false;
+      _isDashboardTutorialShowing = false;
     });
+    _onItemTapped(1, bypassTutorialLock: true);
   }
 
   void _showEndTutorialScreen() {
@@ -231,16 +230,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       context: context,
       barrierDismissible: false,
       barrierColor: Colors.black,
-      transitionDuration: const Duration(milliseconds: 500),
+      transitionDuration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 250),
       pageBuilder: (context, animation, secondaryAnimation) {
         return _TourPage(
           animation: animation,
           title: context.t.tutorial.youAreReady,
-          subtitle: context.t.tutorial.theJourneyStartsNowGiveYour,
-          label: context.t.habits.start,
+          subtitle: context.t.tutorial.finishDesc,
+          label: context.t.habits.home,
           onPressed: () {
-            ref.read(tutorialProvider.notifier).setTutorialSeen(true);
-            ref.read(calendarViewProvider.notifier).setView(CalendarView.month);
             Navigator.pop(context);
             _onItemTapped(1, bypassTutorialLock: true);
           },
@@ -249,357 +248,38 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
   }
 
-  Widget _buildTutorialContent(
-    String title,
-    String description,
-    TutorialCoachMarkController controller, {
-    bool isFirst = false,
-    bool isLast = false,
-    VoidCallback? onNextPressed,
-    String? nextButtonText,
-  }) {
-    final mediaQuery = MediaQuery.of(context);
-    final size = mediaQuery.size;
-    final isLandscape = size.width > size.height;
-    final horizontalMargin = isLandscape ? 16.0 : 20.0;
-    final availableWidth = math.max(240.0, size.width - (horizontalMargin * 2));
-    final maxWidth = math.min(availableWidth, isLandscape ? 480.0 : 520.0);
-    final availableHeight = math.max(
-      160.0,
-      size.height - mediaQuery.padding.vertical,
-    );
-    final maxHeight = isLandscape
-        ? math.min(220.0, math.max(160.0, availableHeight - 48.0))
-        : math.min(360.0, math.max(220.0, availableHeight - 96.0));
-    final cardPadding = isLandscape
-        ? const EdgeInsets.all(16)
-        : const EdgeInsets.all(22);
-
-    return Align(
-      alignment: AlignmentDirectional.topStart,
-      child: SizedBox(
-        width: maxWidth,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: maxHeight),
-          child: Container(
-            padding: cardPadding,
-            decoration: BoxDecoration(
-              color: context.appColors.card,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: Theme.of(
-                  context,
-                ).colorScheme.primary.withValues(alpha: 0.5),
-                width: 1.5,
-              ),
-            ),
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        LucideIcons.info,
-                        color: Theme.of(context).colorScheme.primary,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: context.appColors.foreground,
-                            fontSize: isLandscape ? 17.0 : 18.0,
-                            fontFamily: 'Inter',
-                            letterSpacing: 0,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: isLandscape ? 10.0 : 12.0),
-                  Text(
-                    description,
-                    style: TextStyle(
-                      color: context.appColors.mutedForeground,
-                      fontFamily: 'Inter',
-                      fontSize: isLandscape ? 13 : 14,
-                      height: isLandscape ? 1.38 : 1.5,
-                    ),
-                  ),
-                  SizedBox(height: isLandscape ? 14.0 : 20.0),
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 10,
-                    runSpacing: 8,
-                    children: [
-                      if (!isFirst)
-                        TextButton(
-                          onPressed: () {
-                            ref.hapticSelection();
-                            controller.previous();
-                          },
-                          child: Text(
-                            context.t.tutorial.back,
-                            style: TextStyle(
-                              color: context.appColors.mutedForeground,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        )
-                      else
-                        const SizedBox.shrink(),
-                      ElevatedButton(
-                        onPressed: () {
-                          ref.hapticSelection();
-                          if (onNextPressed != null) {
-                            onNextPressed();
-                          } else if (isLast) {
-                            controller.skip();
-                          } else {
-                            controller.next();
-                          }
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Theme.of(
-                            context,
-                          ).colorScheme.primary,
-                          foregroundColor:
-                              Theme.of(context).colorScheme.onPrimary,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          elevation: 0,
-                        ),
-                        child: Text(
-                          nextButtonText ??
-                              (isLast
-                                  ? context.t.tutorial.finish
-                                  : context.t.tutorial.next),
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
+  Widget _homeTutorial() {
+    final t = context.t.tutorial;
+    return TutorialOverlay(
+      section: context.t.habits.home,
+      steps: [
+        TutorialStep(_addHabitKey, context.t.habits.addHabit, t.addHabitDesc),
+        TutorialStep(
+          _checkInKey,
+          context.t.habits.dailyCheckIn,
+          t.dailyCheckinDesc,
         ),
-      ),
-    );
-  }
-
-  bool _canStartDashboardTutorial() {
-    if (!mounted ||
-        _isNameDialogOpen ||
-        _isWelcomeDialogOpen ||
-        _isDashboardTutorialShowing) {
-      return false;
-    }
-
-    final isCurrentRoute = ModalRoute.of(context)?.isCurrent ?? true;
-    if (!isCurrentRoute) return false;
-
-    return [
-      _checkInKey,
-      _aiChatKey,
-      _manageHabitsKey,
-      _viewTabKey,
-      _calendarBoxKey,
-      _goalsNavKey,
-    ].every((key) => key.currentContext != null);
-  }
-
-  void _completeDashboardTutorial() {
-    unawaited(ref.read(tutorialProvider.notifier).setTutorialSeen(true));
-  }
-
-  void _clearDashboardTutorialState({bool removeOverlay = false}) {
-    _dashboardTutorialStartTimer?.cancel();
-    if (removeOverlay) {
-      _dashboardTutorial?.removeOverlayEntry();
-    }
-    _dashboardTutorial = null;
-    _isDashboardTutorialShowing = false;
-  }
-
-  void _finishDashboardTutorial({bool advanceToGoals = false}) {
-    if (!mounted) return;
-
-    _clearDashboardTutorialState(removeOverlay: true);
-    _completeDashboardTutorial();
-
-    if (!advanceToGoals) return;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _onItemTapped(2, bypassTutorialLock: true);
-    });
-  }
-
-  void _showTutorial() {
-    if (!_canStartDashboardTutorial()) return;
-
-    final List<TargetFocus> targets = [
-      TargetFocus(
-        identify: "Daily Check-in",
-        keyTarget: _checkInKey,
-        enableTargetTab: false,
-        enableOverlayTab: false,
-        contents: [
-          TargetContent(
-            align: ContentAlign.bottom,
-            builder: (context, controller) {
-              return _buildTutorialContent(
-                context.t.tutorial.dailyCheckIn,
-                context.t.tutorial.dailyCheckinDesc,
-                controller,
-                isFirst: true,
-              );
-            },
-          ),
-        ],
-      ),
-      TargetFocus(
-        identify: "AI Chat",
-        keyTarget: _aiChatKey,
-        enableTargetTab: false,
-        enableOverlayTab: false,
-        contents: [
-          TargetContent(
-            align: ContentAlign.bottom,
-            builder: (context, controller) {
-              return _buildTutorialContent(
-                context.t.tutorial.aiChat,
-                context.t.tutorial.yourPersonalAiAssistantAskFor,
-                controller,
-              );
-            },
-          ),
-        ],
-      ),
-      TargetFocus(
-        identify: "Gestione Abitudini",
-        keyTarget: _manageHabitsKey,
-        enableTargetTab: false,
-        enableOverlayTab: false,
-        contents: [
-          TargetContent(
-            align: ContentAlign.top,
-            builder: (context, controller) {
-              return _buildTutorialContent(
-                context.t.tutorial.manageHabits,
-                context.t.tutorial.addEditOrDeleteDailyHabits,
-                controller,
-              );
-            },
-          ),
-        ],
-      ),
-      TargetFocus(
-        identify: "Viste Calendario",
-        keyTarget: _viewTabKey,
-        enableTargetTab: false,
-        enableOverlayTab: false,
-        contents: [
-          TargetContent(
-            align: ContentAlign.bottom,
-            builder: (context, controller) {
-              return _buildTutorialContent(
-                context.t.tutorial.calendarViews,
-                context.t.tutorial.navigateBetweenDifferentViewsToSee,
-                controller,
-              );
-            },
-          ),
-        ],
-      ),
-      TargetFocus(
-        identify: "Calendario Box",
-        keyTarget: _calendarBoxKey,
-        enableTargetTab: false,
-        enableOverlayTab: false,
-        contents: [
-          TargetContent(
-            align: ContentAlign.top,
-            builder: (context, controller) {
-              return _buildTutorialContent(
-                context.t.tutorial.calendar,
-                context.t.tutorial.simplyClickOnADayTo,
-                controller,
-              );
-            },
-          ),
-        ],
-      ),
-      TargetFocus(
-        identify: "Obiettivi Nav",
-        keyTarget: _goalsNavKey,
-        enableTargetTab: false,
-        enableOverlayTab: false,
-        contents: [
-          TargetContent(
-            align: ContentAlign.top,
-            builder: (context, controller) {
-              return _buildTutorialContent(
-                context.t.tutorial.movingToGoals,
-                context.t.tutorial.goalsPageDesc,
-                controller,
-                isLast: true,
-                nextButtonText: context.t.tutorial.goToGoals,
-                onNextPressed: () {
-                  _finishDashboardTutorial(advanceToGoals: true);
-                },
-              );
-            },
-          ),
-        ],
-      ),
-    ];
-
-    final tutorial = TutorialCoachMark(
-      targets: targets,
-      colorShadow: Colors.black,
-      hideSkip: true,
-      paddingFocus: 10,
-      opacityShadow: 0.85,
-      focusAnimationDuration: const Duration(milliseconds: 400),
-      unFocusAnimationDuration: Duration.zero,
-      pulseEnable: false,
+        TutorialStep(_aiChatKey, context.t.habits.aiChat, t.coachDesc),
+        TutorialStep(_dateKey, t.calendar, t.openCalendarDesc),
+        TutorialStep(_viewTabKey, t.calendarViews, t.viewsDesc),
+        TutorialStep(_goalsNavKey, t.movingToGoals, t.goalsPageDesc),
+      ],
+      onStepChanged: (step) {
+        final calendar = step.target == _viewTabKey;
+        if (_calendarOpen != calendar) setState(() => _calendarOpen = calendar);
+      },
+      lastLabel: t.goToGoals,
+      onSkip: _skipTour,
       onFinish: () {
-        _finishDashboardTutorial();
-      },
-      onSkip: () {
-        _finishDashboardTutorial();
-        return true;
+        setState(() => _isDashboardTutorialShowing = false);
+        unawaited(ref.read(tutorialProvider.notifier).setTutorialSeen(true));
+        _onItemTapped(2, bypassTutorialLock: true);
       },
     );
-    _dashboardTutorial = tutorial;
-    _isDashboardTutorialShowing = true;
-    try {
-      tutorial.show(context: context);
-    } catch (e, stack) {
-      _clearDashboardTutorialState();
-      AppLogger.warning(
-        '[Tutorial] Unable to start dashboard tutorial',
-        e,
-        stack,
-      );
-    }
   }
 
   @override
   void dispose() {
-    _dashboardTutorialStartTimer?.cancel();
-    _dashboardTutorial?.removeOverlayEntry();
     _pageController.dispose();
     _fadeController.dispose();
     _midnight?.cancel();
@@ -662,7 +342,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (index == _selectedNavIndex) return;
     if (!bypassTutorialLock && _isTutorialFlowIncomplete()) return;
 
-    if (MediaQuery.disableAnimationsOf(context) ||
+    if (bypassTutorialLock ||
+        MediaQuery.disableAnimationsOf(context) ||
         (index - _selectedNavIndex).abs() > 1) {
       _pageController.jumpToPage(index);
       setState(() => _selectedNavIndex = index);
@@ -700,7 +381,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     // Listen for tutorial reset
     ref.listen<bool>(tutorialProvider, (previous, next) {
       if (next == false && mounted && !ref.read(biometricLockActiveProvider)) {
-        _clearDashboardTutorialState(removeOverlay: true);
+        _isDashboardTutorialShowing = false;
         _runStartupOnboardingFlow();
       }
     });
@@ -729,43 +410,49 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           ),
         ),
       ),
-      body: PageView.builder(
-        controller: _pageController,
-        itemCount: 3,
-        onPageChanged: (index) {
-          setState(() => _selectedNavIndex = index);
-        },
-        physics: isTutorialNavigationLocked
-            ? const NeverScrollableScrollPhysics()
-            : const BouncingScrollPhysics(),
-        itemBuilder: (context, index) {
-          return AnimatedBuilder(
-            animation: _pageController,
-            builder: (context, child) {
-              double value = 1.0;
-              if (_pageController.position.haveDimensions) {
-                value = (_pageController.page! - index).abs();
-                // Fade and scale the adjacent page.
-                value = (1 - (value * 0.05)).clamp(0.9, 1.0);
-              } else {
-                // Initial state
-                value = index == _selectedNavIndex ? 1.0 : 0.95;
-              }
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          PageView.builder(
+            controller: _pageController,
+            itemCount: 3,
+            onPageChanged: (index) {
+              setState(() => _selectedNavIndex = index);
+            },
+            physics: isTutorialNavigationLocked
+                ? const NeverScrollableScrollPhysics()
+                : const BouncingScrollPhysics(),
+            itemBuilder: (context, index) {
+              return AnimatedBuilder(
+                animation: _pageController,
+                builder: (context, child) {
+                  double value = 1.0;
+                  if (_pageController.position.haveDimensions) {
+                    value = (_pageController.page! - index).abs();
+                    // Fade and scale the adjacent page.
+                    value = (1 - (value * 0.05)).clamp(0.9, 1.0);
+                  } else {
+                    // Initial state
+                    value = index == _selectedNavIndex ? 1.0 : 0.95;
+                  }
 
-              return Opacity(
-                opacity: ((value - 0.9) / 0.1).clamp(0.0, 1.0),
-                child: Transform.scale(scale: value, child: child),
+                  return Opacity(
+                    opacity: ((value - 0.9) / 0.1).clamp(0.0, 1.0),
+                    child: Transform.scale(scale: value, child: child),
+                  );
+                },
+                child: _getPage(index, currentView),
               );
             },
-            child: _getPage(index, currentView),
-          );
-        },
+          ),
+          if (_isDashboardTutorialShowing) _homeTutorial(),
+        ],
       ),
       bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
           ? null
           : AppBottomNavBar(
               currentIndex: _selectedNavIndex,
-              manageKey: _manageHabitsKey,
+              manageKey: _addHabitKey,
               navKeys: [_statsNavKey, _homeNavKey, _goalsNavKey],
               navigationEnabled: !isTutorialNavigationLocked,
               onTap: (index) {
@@ -927,7 +614,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   Widget _buildHomeBody(CalendarView currentView) {
     final habits = ref.watch(goalsProvider);
-    final calendar = _calendarOpen || !ref.watch(tutorialProvider);
+    final calendar = _calendarOpen;
     final compact = MediaQuery.sizeOf(context).height < 500;
     final now = DateTime.now();
     final logs = ref.watch(habitLogsProvider);
@@ -957,6 +644,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 ? context.t.tutorial.calendar
                 : MaterialLocalizations.of(context).currentDateLabel,
             action: TextButton.icon(
+              key: _dateKey,
               style: TextButton.styleFrom(
                 foregroundColor: context.appColors.foreground,
                 padding: EdgeInsets.zero,
@@ -1022,7 +710,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         body: Padding(
           padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
           child: SizedBox(
-            key: _calendarBoxKey,
             width: double.infinity,
             child:
                 habits.isEmpty &&
@@ -1091,7 +778,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     ),
                     SizedBox(height: compact ? 18 : 32),
                     EvolveButton(
-                      key: _addHabitKey,
                       label: context.t.habits.addHabit,
                       icon: LucideIcons.plus,
                       expand: false,
@@ -1127,6 +813,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       case 0:
         return StatisticsScreen(
           isActive: _selectedNavIndex == 0,
+          onSkipTutorial: _skipTour,
           onFinishTutorial: () {
             _showEndTutorialScreen();
           },
@@ -1137,6 +824,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         return MacroGoalsScreen(
           isActive: _selectedNavIndex == 2,
           statsNavKey: _statsNavKey,
+          onSkipTutorial: _skipTour,
           onFinishTutorial: () {
             _onItemTapped(0, bypassTutorialLock: true);
           },
@@ -1154,6 +842,7 @@ class _TourPage extends StatelessWidget {
     required this.subtitle,
     required this.label,
     required this.onPressed,
+    this.onSkip,
   });
 
   final Animation<double> animation;
@@ -1161,6 +850,7 @@ class _TourPage extends StatelessWidget {
   final String subtitle;
   final String label;
   final VoidCallback onPressed;
+  final VoidCallback? onSkip;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -1204,6 +894,12 @@ class _TourPage extends StatelessWidget {
               haptic: EvolveButtonHaptic.medium,
               onPressed: onPressed,
             ),
+            if (onSkip != null)
+              TextButton(
+                onPressed: onSkip,
+                style: TextButton.styleFrom(foregroundColor: context.signal),
+                child: Text(context.t.tutorial.skipTour),
+              ),
           ],
         ),
       ),
@@ -1371,8 +1067,7 @@ class _NamePromptDialogState extends ConsumerState<_NamePromptDialog> {
                       child: Text(
                         context.t.habits.startNow,
                         style: TextStyle(
-                          color:
-                              Theme.of(context).colorScheme.onPrimary,
+                          color: Theme.of(context).colorScheme.onPrimary,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                           letterSpacing: -0.2,

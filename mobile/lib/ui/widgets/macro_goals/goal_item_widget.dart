@@ -276,8 +276,9 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
   Widget _buildProgressBar(
     BuildContext context,
     MacroGoal goal,
-    Color? catColor,
-  ) {
+    Color? catColor, {
+    required bool isCompleted,
+  }) {
     final colors = context.appColors;
     final t = context.t;
     final resolvedMap = ref.watch(macroGoalProgressProvider).value ?? const {};
@@ -333,7 +334,7 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
                   color: colors.mutedForeground,
                 ),
               ),
-              if (progress.isComplete)
+              if (progress.isComplete && !isCompleted)
                 Text(
                   t.macroTargets.reached,
                   style: TextStyle(
@@ -378,12 +379,12 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
       Widget? icon;
 
       if (isCompleted) {
-        checkBg = context.signal;
+        checkBg = context.appColors.success;
         checkBorder = checkBg;
         icon = Icon(
-          LucideIcons.check,
+          Icons.check_rounded,
           color: context.appColors.background,
-          size: 16,
+          size: 19,
         );
       } else if (isFailed) {
         checkBg = context.appColors.destructive;
@@ -447,25 +448,29 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
 
                       // Title
                       Expanded(
-                        child: Text(
-                          goal.title,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 16,
-                            letterSpacing: -.36,
-                            fontWeight: FontWeight.w500,
-                            color: isCompleted
-                                ? context.appColors.mutedForeground
-                                : isFailed
-                                ? context.appColors.destructive
-                                : context.appColors.foreground,
-                            decoration: isFailed
-                                ? TextDecoration.lineThrough
-                                : TextDecoration.none,
-                            decorationColor: isCompleted
-                                ? context.appColors.mutedForeground
-                                : context.appColors.destructive,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              goal.title,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 16,
+                                letterSpacing: -.36,
+                                fontWeight: isCompleted
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                                color: isFailed
+                                    ? context.appColors.destructive
+                                    : context.appColors.foreground,
+                                decoration: isFailed
+                                    ? TextDecoration.lineThrough
+                                    : TextDecoration.none,
+                                decorationColor: context.appColors.destructive,
+                              ),
+                            ),
+                            if (isCompleted) const _GoalReachedBadge(),
+                          ],
                         ),
                       ),
 
@@ -474,7 +479,12 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
                   ),
                   // ── Numeric-target progress bar (dark until the flag flips) ─
                   if (MacroTargetsConfig.enabled && goal.hasNumericTarget)
-                    _buildProgressBar(context, goal, catColor),
+                    _buildProgressBar(
+                      context,
+                      goal,
+                      catColor,
+                      isCompleted: isCompleted,
+                    ),
                 ],
               ),
             ),
@@ -484,9 +494,11 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
     );
     return Container(
       margin: const EdgeInsets.only(bottom: 7),
-      decoration: context.panel(radius: 17).copyWith(
-        color: catColor == null ? null : context.categoryFill(catColor),
-      ),
+      decoration: context
+          .panel(radius: 17)
+          .copyWith(
+            color: catColor == null ? null : context.categoryFill(catColor),
+          ),
       child: RowActions(
         handleKey: widget.actionsKey,
         onOpen: _showActions,
@@ -540,6 +552,47 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
           ),
         ];
       },
+    );
+  }
+}
+
+class _GoalReachedBadge extends StatelessWidget {
+  const _GoalReachedBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Padding(
+      padding: const EdgeInsets.only(top: 5),
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          shape: const StadiumBorder(),
+          color: Color.alphaBlend(
+            colors.success.withValues(alpha: .09),
+            colors.card,
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(LucideIcons.trophy, size: 14, color: colors.success),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                  context.t.verification.celebrationTitle,
+                  style: TextStyle(
+                    color: colors.success,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -2636,3 +2636,12 @@ Implementation and verification complete. The local comparison gallery is availa
   - *Details*: The Home add button fades and scales as the floating bar shifts to make room. Tab widths and labels ease with the selection highlight across Statistics, Home and Goals. The add button stops accepting taps as soon as Home loses selection.
   - *Tech Notes*: Flutter implicit animations share a 280 ms ease-in-out curve and follow the system reduced-motion setting. No new dependencies, storage changes or manual setup.
   - *Verification*: All 43 focused navigation and tutorial tests plus the Flutter preview passed. Coverage includes reversing a transition, direct switching between Goals and Statistics, reduced motion and compact right-to-left layouts. Dart analysis found no issues in the changed navigation files. Reviewed transition frames and exported build/dock/navigation.gif.
+
+- [2026-12-26 19:57 CET]: Clearer completed goals
+  - *Details*: Completed goals immediately show a green check, a stronger title and a trophy badge labeled “Goal reached”. Category fills and failed rows retain their existing appearance.
+  - *Tech Notes*: GoalItemWidget uses the existing theme and localized celebration title. Completed numeric goals retain their progress values without repeating the reached label. No changes to persistence, dependencies or setup.
+  - *Verification*: All 14 focused Flutter tests passed. Analysis found no issues in the two changed Dart files. Reviewed light and dark widget renders.
+
+- [2026-12-26 19:58 CET]: Mobile patch release 1.4.3 (54)
+  - *Details*: Increased the Flutter marketing version from 1.4.2 to 1.4.3 and the build number from 53 to 54 in pubspec.yaml.
+  - *Tech Notes*: Regenerated the iOS Release configuration. Xcode confirmed version 1.4.3 and build 54 for Runner and DeviceActivityMonitorExtension. Android inherits both values from Flutter.

@@ -46,10 +46,15 @@ final _goal = MacroGoal(
   createdAt: DateTime.utc(2026, 1, 1),
 );
 
-Future<_RecordingMacroGoalsNotifier> _pumpGoalItem(WidgetTester tester) async {
+Future<_RecordingMacroGoalsNotifier> _pumpGoalItem(
+  WidgetTester tester, {
+  bool dark = true,
+  GoalStatus status = GoalStatus.active,
+}) async {
+  final goal = _goal.copyWith(status: status);
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
-  final notifier = _RecordingMacroGoalsNotifier([_goal]);
+  final notifier = _RecordingMacroGoalsNotifier([goal]);
 
   await tester.pumpWidget(
     ProviderScope(
@@ -61,11 +66,11 @@ Future<_RecordingMacroGoalsNotifier> _pumpGoalItem(WidgetTester tester) async {
       ],
       child: TranslationProvider(
         child: MaterialApp(
-          theme: AppTheme.darkTheme(null),
+          theme: dark ? AppTheme.darkTheme(null) : AppTheme.lightTheme(null),
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           supportedLocales: AppLocaleUtils.supportedLocales,
           locale: const Locale('en'),
-          home: Scaffold(body: GoalItemWidget(goal: _goal)),
+          home: Scaffold(body: GoalItemWidget(goal: goal)),
         ),
       ),
     ),
@@ -75,6 +80,44 @@ Future<_RecordingMacroGoalsNotifier> _pumpGoalItem(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('achievement appears immediately and clears on failure', (
+    tester,
+  ) async {
+    final notifier = await _pumpGoalItem(tester);
+    final title = find.text(_goal.title);
+    expect(find.text('Goal reached'), findsNothing);
+    await tester.tap(title);
+    await tester.pump();
+    expect(notifier.calls, isEmpty);
+    expect(find.text('Goal reached'), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    await tester.tap(title);
+    await tester.pump();
+    expect(find.text('Goal reached'), findsNothing);
+    expect(
+      tester.widget<Text>(title).style!.decoration,
+      TextDecoration.lineThrough,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(notifier.calls.single.status, GoalStatus.failed);
+  });
+
+  testWidgets('saved achievement is visible in a narrow light layout', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await _pumpGoalItem(tester, dark: false, status: GoalStatus.completed);
+    final title = find.text(_goal.title);
+    final colors = tester.element(title).appColors;
+    expect(tester.widget<Text>(title).style!.color, colors.foreground);
+    expect(
+      tester.widget<Text>(find.text('Goal reached')).style!.color,
+      colors.success,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'status tap is flushed when the item is disposed inside the debounce window',
     (tester) async {

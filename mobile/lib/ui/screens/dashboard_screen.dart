@@ -3,7 +3,7 @@ import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart' show DateFormat;
+import 'package:intl/intl.dart' show DateFormat, toBeginningOfSentenceCase;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/calendar_days.dart';
 import '../widgets/day_details_modal.dart';
@@ -40,7 +40,9 @@ import '../../core/app_logger.dart';
 import '../../i18n/translations.g.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.now = DateTime.now});
+
+  final DateTime Function() now;
 
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
@@ -49,14 +51,37 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen>
     with TickerProviderStateMixin {
   bool _calendarOpen = false;
+  // Null follows today's date across midnight. A past selection stays on
+  // screen until the user returns or a new day starts.
+  DateTime? _selectedDay;
+  final _dayDetails = GlobalKey<DayDetailsModalState>();
+  late DateTime _today;
   Timer? _midnight;
   late final AppLifecycleListener _lifecycle;
 
   void _refreshDay() {
     _midnight?.cancel();
-    final now = DateTime.now();
+    final now = widget.now();
+    if (_selectedDay != null &&
+        !DateUtils.isSameDay(now, _today) &&
+        _dayDetails.currentState?.hasPendingChanges != true) {
+      _selectedDay = null;
+    }
+    _today = DateUtils.dateOnly(now);
     _midnight = Timer(shiftDays(now, 1).difference(now), _refreshDay);
     if (mounted) setState(() {});
+  }
+
+  Future<void> _showDay(DateTime day, {bool calendar = false}) async {
+    final selection = calendar || DateUtils.isSameDay(day, _today) ? null : day;
+    if (_selectedDay == selection && _calendarOpen == calendar) return;
+    final details = _dayDetails.currentState;
+    if (details != null && !await details.finishEditing()) return;
+    if (!mounted) return;
+    setState(() {
+      _selectedDay = selection;
+      _calendarOpen = calendar;
+    });
   }
 
   int _selectedNavIndex = 1; // Starts on Home (now at index 1)
@@ -169,9 +194,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         !_isNameDialogOpen &&
         !_isWelcomeDialogOpen &&
         !_isDashboardTutorialShowing) {
+      final details = _dayDetails.currentState;
+      if (details != null && details.hasPendingChanges) {
+        unawaited(_prepareTour(details));
+        return;
+      }
+      _selectedDay = null;
       _calendarOpen = false;
       _onItemTapped(1, bypassTutorialLock: true);
       unawaited(_showWelcomeScreen());
+    }
+  }
+
+  Future<void> _prepareTour(DayDetailsModalState details) async {
+    _onItemTapped(1, bypassTutorialLock: true);
+    final proceed = await details.finishEditing();
+    if (!mounted) return;
+    if (proceed) {
+      _checkTutorial();
+    } else {
+      // Keeping the draft cancels replay. Restore normal tab navigation.
+      await skipTutorial(ref);
     }
   }
 
@@ -457,7 +500,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               navigationEnabled: !isTutorialNavigationLocked,
               onTap: (index) {
                 if (index == 1 && _calendarOpen) {
-                  setState(() => _calendarOpen = false);
+                  unawaited(_showDay(_today));
                 }
                 _onItemTapped(index);
               },
@@ -556,7 +599,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       ),
                     ),
                     entry(LucideIcons.house, t.habits.home, () {
-                      setState(() => _calendarOpen = false);
+                      unawaited(_showDay(_today));
                       _onItemTapped(1);
                     }, index: _calendarOpen ? null : 1),
                     entry(
@@ -573,7 +616,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     ),
                     const Divider(height: 30, indent: 14, endIndent: 14),
                     entry(LucideIcons.calendarDays, t.tutorial.calendar, () {
-                      setState(() => _calendarOpen = true);
+                      unawaited(_showDay(_today, calendar: true));
                       _onItemTapped(1);
                     }, index: _calendarOpen ? 1 : null),
                     entry(
@@ -612,11 +655,74 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
   }
 
+  Widget _dateAction({
+    Key? key,
+    required String label,
+    bool calendar = false,
+    bool showChevron = false,
+    bool highlighted = false,
+  }) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return Flexible(
+      child: TextButton(
+        key: key,
+        style: TextButton.styleFrom(
+          foregroundColor: highlighted
+              ? context.signal
+              : context.appColors.foreground,
+          padding: EdgeInsets.zero,
+          minimumSize: const Size(0, 40),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        onPressed: () {
+          ref.hapticSelection();
+          _showDay(_today, calendar: calendar);
+        },
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                calendar
+                    ? LucideIcons.calendarDays
+                    : rtl
+                    ? LucideIcons.arrowRight
+                    : LucideIcons.arrowLeft,
+                color: context.signal,
+                size: 16,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: highlighted ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+              if (showChevron) ...[
+                const SizedBox(width: 4),
+                Icon(
+                  rtl ? LucideIcons.chevronLeft : LucideIcons.chevronRight,
+                  size: 14,
+                  color: context.signal,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildHomeBody(CalendarView currentView) {
     final habits = ref.watch(goalsProvider);
     final calendar = _calendarOpen;
     final compact = MediaQuery.sizeOf(context).height < 500;
-    final now = DateTime.now();
+    final selected = _selectedDay ?? _today;
+    final past = selected != _today;
+    final dates = MaterialLocalizations.of(context);
+    final locale = LocaleSettings.currentLocale.languageCode;
     final logs = ref.watch(habitLogsProvider);
     final dateKey = DateFormat('yyyy-MM-dd', 'en');
     double? progress(DateTime day) {
@@ -630,94 +736,89 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final week = calendar
         ? <DateTime, double?>{}
         : {
-            for (final day in weekDaysFor(now))
-              day: day.isAfter(now) ? null : progress(day),
+            for (final day in weekDaysFor(_today))
+              day: day.isAfter(_today) ? null : progress(day),
           };
-    return FadeTransition(
-      opacity: _fadeAnimation,
-      child: EvolvePageColumn(
-        header: [
-          const SyncOffBanner(),
-          EvolveHeader(
-            progress: week[DateUtils.dateOnly(now)],
-            title: calendar
-                ? context.t.tutorial.calendar
-                : MaterialLocalizations.of(context).currentDateLabel,
-            action: TextButton.icon(
-              key: _dateKey,
-              style: TextButton.styleFrom(
-                foregroundColor: context.appColors.foreground,
-                padding: EdgeInsets.zero,
-                minimumSize: const Size(0, 40),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              onPressed: () {
-                ref.hapticSelection();
-                setState(() => _calendarOpen = !calendar);
-              },
-              icon: Icon(
-                calendar
-                    ? Directionality.of(context) == TextDirection.rtl
-                          ? LucideIcons.arrowRight
-                          : LucideIcons.arrowLeft
-                    : LucideIcons.calendarDays,
-                color: context.signal,
-                size: 16,
-              ),
-              label: Row(
+    return PopScope(
+      canPop: !past || _selectedNavIndex != 1,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && past && _selectedNavIndex == 1) {
+          unawaited(_showDay(_today));
+        }
+      },
+      child: FadeTransition(
+        opacity: _fadeAnimation,
+        child: EvolvePageColumn(
+          header: [
+            const SyncOffBanner(),
+            EvolveHeader(
+              progress: calendar
+                  ? null
+                  : (week[selected] ?? progress(selected)),
+              title: calendar
+                  ? context.t.tutorial.calendar
+                  : past
+                  ? toBeginningOfSentenceCase(
+                      DateFormat.EEEE(locale).format(selected),
+                      locale,
+                    )
+                  : dates.currentDateLabel,
+              action: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Flexible(
-                    child: Text(
-                      calendar
-                          ? MaterialLocalizations.of(context).currentDateLabel
-                          : DateFormat.MMMEd(
-                              LocaleSettings.currentLocale.languageCode,
-                            ).format(now),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
+                  _dateAction(
+                    key: _dateKey,
+                    label: calendar
+                        ? dates.currentDateLabel
+                        : past
+                        ? DateFormat.MMMd(locale).format(selected)
+                        : DateFormat.MMMEd(locale).format(selected),
+                    calendar: !calendar,
+                    showChevron: !calendar && !past,
                   ),
-                  if (!calendar) ...[
-                    const SizedBox(width: 4),
-                    Icon(
-                      Directionality.of(context) == TextDirection.rtl
-                          ? LucideIcons.chevronLeft
-                          : LucideIcons.chevronRight,
-                      size: 14,
-                      color: context.signal,
+                  if (past) ...[
+                    const SizedBox(width: 10),
+                    _dateAction(
+                      label: dates.currentDateLabel,
+                      highlighted: true,
                     ),
                   ],
                 ],
               ),
             ),
-          ),
-          if (calendar)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              child: ViewTabBar(key: _viewTabKey),
-            )
-          else if (!compact)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _TodayStrip(now: now, week: week),
+            if (calendar)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: ViewTabBar(key: _viewTabKey),
+              )
+            else if (!compact)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _TodayStrip(
+                  today: _today,
+                  selected: selected,
+                  week: week,
+                  onSelected: _showDay,
+                ),
+              ),
+          ],
+          body: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+            child: SizedBox(
+              width: double.infinity,
+              child:
+                  habits.isEmpty &&
+                      (!calendar || currentView != CalendarView.vita)
+                  ? _buildGlobalEmptyState()
+                  : calendar
+                  ? _buildViewContent(currentView)
+                  : DayDetailsModal(
+                      key: _dayDetails,
+                      date: selected,
+                      inline: true,
+                      now: widget.now,
+                    ),
             ),
-        ],
-        body: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
-          child: SizedBox(
-            width: double.infinity,
-            child:
-                habits.isEmpty &&
-                    (!calendar || currentView != CalendarView.vita)
-                ? _buildGlobalEmptyState()
-                : calendar
-                ? _buildViewContent(currentView)
-                : DayDetailsModal(date: DateUtils.dateOnly(now), inline: true),
           ),
         ),
       ),
@@ -1106,8 +1207,16 @@ class _HomeTabWrapperState extends State<_HomeTabWrapper>
 }
 
 class _TodayStrip extends ConsumerWidget {
-  const _TodayStrip({required this.now, required this.week});
-  final DateTime now;
+  const _TodayStrip({
+    required this.today,
+    required this.selected,
+    required this.week,
+    required this.onSelected,
+  });
+
+  final DateTime today;
+  final DateTime selected;
+  final ValueChanged<DateTime> onSelected;
   final Map<DateTime, double?> week;
 
   @override
@@ -1122,20 +1231,18 @@ class _TodayStrip extends ConsumerWidget {
           for (final day in week.keys)
             Expanded(
               child: Semantics(
-                label: dates.formatFullDate(day),
-                selected: DateUtils.isSameDay(now, day),
+                label: day == today
+                    ? '${dates.currentDateLabel}, ${dates.formatFullDate(day)}'
+                    : dates.formatFullDate(day),
+                selected: day == selected,
                 child: InkWell(
                   borderRadius: BorderRadius.circular(24),
-                  onTap: day.isAfter(now)
+                  onTap: day.isAfter(today)
                       ? null
                       : () {
+                          if (day == selected) return;
                           ref.hapticLight();
-                          showModalBottomSheet<void>(
-                            context: context,
-                            backgroundColor: Colors.transparent,
-                            isScrollControlled: true,
-                            builder: (_) => DayDetailsModal(date: day),
-                          );
+                          onSelected(day);
                         },
                   child: Column(
                     children: [
@@ -1144,7 +1251,7 @@ class _TodayStrip extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
-                          color: DateUtils.isSameDay(now, day)
+                          color: day == selected
                               ? tint
                               : colors.mutedForeground,
                         ),
@@ -1155,7 +1262,7 @@ class _TodayStrip extends ConsumerWidget {
                         child: Stack(
                           alignment: Alignment.center,
                           children: [
-                            if (!day.isAfter(now))
+                            if (!day.isAfter(today))
                               SizedBox.square(
                                 dimension: 38,
                                 child: CircularProgressIndicator(
@@ -1172,9 +1279,7 @@ class _TodayStrip extends ConsumerWidget {
                               height: 30,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: DateUtils.isSameDay(now, day)
-                                    ? tint
-                                    : null,
+                                color: day == selected ? tint : null,
                               ),
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
@@ -1183,9 +1288,9 @@ class _TodayStrip extends ConsumerWidget {
                                   style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w500,
-                                    color: DateUtils.isSameDay(now, day)
+                                    color: day == selected
                                         ? colors.background
-                                        : day.isAfter(now)
+                                        : day.isAfter(today)
                                         ? colors.mutedForeground.withValues(
                                             alpha: .75,
                                           )
@@ -1196,6 +1301,18 @@ class _TodayStrip extends ConsumerWidget {
                             ),
                           ],
                         ),
+                      ),
+                      const SizedBox(height: 3),
+                      SizedBox.square(
+                        dimension: 4,
+                        child: day == today && day != selected
+                            ? DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: tint,
+                                  shape: BoxShape.circle,
+                                ),
+                              )
+                            : null,
                       ),
                     ],
                   ),

@@ -42,8 +42,7 @@ import '../kit/evolve_sheet.dart';
 /// lands at 01:00 of yesterday, and yesterday's own midnight is `isBefore` that
 /// — so the day after the autumn transition, yesterday silently lost its quick
 /// path.
-bool _isQuickLogDay(DateTime date) {
-  final now = DateTime.now();
+bool _isQuickLogDay(DateTime date, DateTime now) {
   final yesterday = shiftDays(DateTime(now.year, now.month, now.day), -1);
   return !DateTime(date.year, date.month, date.day).isBefore(yesterday);
 }
@@ -52,14 +51,30 @@ class DayDetailsModal extends ConsumerStatefulWidget {
   final DateTime date;
 
   final bool inline;
-  const DayDetailsModal({super.key, required this.date, this.inline = false});
+  final DateTime Function() now;
+  const DayDetailsModal({
+    super.key,
+    required this.date,
+    this.inline = false,
+    this.now = DateTime.now,
+  });
 
   @override
-  ConsumerState<DayDetailsModal> createState() => _DayDetailsModalState();
+  DayDetailsModalState createState() => DayDetailsModalState();
 }
 
-class _DayDetailsModalState extends ConsumerState<DayDetailsModal> {
+class DayDetailsModalState extends ConsumerState<DayDetailsModal> {
   DateTime get date => widget.date;
+
+  @override
+  void didUpdateWidget(DayDetailsModal oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!DateUtils.isSameDay(date, oldWidget.date)) {
+      // A clean edit session can also end at midnight.
+      assert(!hasPendingChanges);
+      _editing = false;
+    }
+  }
 
   /// Edit mode, for a day older than yesterday. Never entered on a quick-log
   /// day, where the cards write directly and there is nothing to stage.
@@ -88,7 +103,7 @@ class _DayDetailsModalState extends ConsumerState<DayDetailsModal> {
       evaluateTarget(
         target: target,
         progress: amount,
-        periodIsOver: periodIsOver(target.period, date, DateTime.now()),
+        periodIsOver: periodIsOver(target.period, date, widget.now()),
       );
 
   /// Enters edit mode. A rebuild alone is enough: the cards read [_staged] and
@@ -134,12 +149,14 @@ class _DayDetailsModalState extends ConsumerState<DayDetailsModal> {
     });
   }
 
-  /// The X, the barrier and the system back gesture. A dirty sheet asks
-  /// first: the staged rows are the user's work, and a mis-tap on the X would
-  /// throw all of them away. A clean sheet closes at once — the prompt only
-  /// ever appears when there is something to lose.
-  Future<void> _requestClose() async {
-    if (_editing && _dirty) {
+  // Home keeps this state alive across tab changes. Before replacing the
+  // date or opening Calendar, let the user finish or discard this day's draft.
+  bool get hasPendingChanges => _dirty || _saving;
+
+  Future<bool> finishEditing() async {
+    if (_saving) return false;
+    if (!_editing) return true;
+    if (_dirty) {
       final discard = await showEvolveConfirm(
         context: context,
         title: context.t.habits.discardChangesTitle,
@@ -149,9 +166,18 @@ class _DayDetailsModalState extends ConsumerState<DayDetailsModal> {
         isDestructive: true,
         ref: ref,
       );
-      if (!discard || !mounted) return;
+      if (!discard || !mounted) return false;
     }
-    if (mounted) Navigator.pop(context);
+    setState(() {
+      _editing = false;
+      _staged.clear();
+      _stagedProgress.clear();
+    });
+    return true;
+  }
+
+  Future<void> _requestClose() async {
+    if (await finishEditing() && mounted) Navigator.pop(context);
   }
 
   /// Commits the staged rows. One row at a time, in list order: each write
@@ -254,7 +280,9 @@ class _DayDetailsModalState extends ConsumerState<DayDetailsModal> {
 
     // Build-time only for the HEADER (pencil vs. nothing); every tap re-asks
     // the clock. See [_isQuickLogDay].
-    final quickLog = _isQuickLogDay(date);
+    final now = widget.now();
+    final quickLog = _isQuickLogDay(date, now);
+    final today = DateUtils.isSameDay(date, now);
 
     // The day's logs with the staged rows overlaid — a plain card's staged
     // status, a quantitative card's verdict derived from its staged number —
@@ -420,13 +448,14 @@ class _DayDetailsModalState extends ConsumerState<DayDetailsModal> {
                 manuallyResolved: manuallyResolved,
                 onRelease: manuallyResolved
                     ? () {
+                        if (_saving) return;
                         // The SAME quick-log guard the card's own
                         // tap applies, re-evaluated against the
                         // clock right now: a sheet left open across
                         // 00:00 must not keep the direct path for a
                         // day that has aged out of it — and this
                         // release DELETES a goal_logs row.
-                        if (!_isQuickLogDay(date)) {
+                        if (!_isQuickLogDay(date, widget.now())) {
                           if (!_editing) {
                             _explainEdit();
                             return;
@@ -454,7 +483,8 @@ class _DayDetailsModalState extends ConsumerState<DayDetailsModal> {
                 verdict: verdict,
                 progressAmount: progressAmount,
                 onTap: () {
-                  final quickLog = _isQuickLogDay(date);
+                  if (_saving) return;
+                  final quickLog = _isQuickLogDay(date, widget.now());
                   if (!quickLog && !_editing) {
                     _explainEdit();
                     return;
@@ -536,14 +566,36 @@ class _DayDetailsModalState extends ConsumerState<DayDetailsModal> {
                 ),
                 child: Padding(
                   padding: const EdgeInsetsDirectional.only(start: 11),
-                  child: RowActions(
-                    onOpen: () =>
-                        HabitManagementModal.show(context, edit: habit),
-                    child: card,
-                  ),
+                  child: today
+                      ? RowActions(
+                          onOpen: () =>
+                              HabitManagementModal.show(context, edit: habit),
+                          child: card,
+                        )
+                      : Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 11),
+                          child: card,
+                        ),
                 ),
               );
             },
+          );
+    final editControl = _editing
+        ? _SavePill(
+            label: context.t.common.actions.save,
+            loading: _saving,
+            onPressed: _dirty && !_saving ? () => _save(habits) : null,
+          )
+        : IconButton(
+            tooltip: context.t.habits.editThisDay,
+            onPressed: _startEditing,
+            icon: Icon(
+              LucideIcons.pencil,
+              color: widget.inline
+                  ? context.signal
+                  : Theme.of(context).colorScheme.primary,
+              size: widget.inline ? 19 : null,
+            ),
           );
     if (widget.inline) {
       final done = activeHabits
@@ -553,13 +605,12 @@ class _DayDetailsModalState extends ConsumerState<DayDetailsModal> {
         children: [
           if (activeHabits.isNotEmpty) ...[
             Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(4, 15, 4, 12),
+              padding: const EdgeInsets.all(4),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Flexible(
-                    flex: 2,
+                  Expanded(
                     child: FittedBox(
+                      alignment: AlignmentDirectional.centerStart,
                       fit: BoxFit.scaleDown,
                       child: Text(
                         context.t.common.habits,
@@ -573,30 +624,65 @@ class _DayDetailsModalState extends ConsumerState<DayDetailsModal> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Semantics(
-                        label: context.t.common.completed,
-                        child: Text(
-                          '$done / ${activeHabits.length}',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                            color: done == activeHabits.length
-                                ? context.signal
-                                : context.appColors.mutedForeground,
+                  if (!_editing)
+                    SizedBox(
+                      height: 48,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Semantics(
+                          label: context.t.common.completed,
+                          child: Text(
+                            '$done / ${activeHabits.length}',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                              color: done == activeHabits.length
+                                  ? context.signal
+                                  : context.appColors.mutedForeground,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
+                  if (!quickLog) ...[
+                    const SizedBox(width: 6),
+                    if (_editing)
+                      IconButton(
+                        tooltip: context.t.common.actions.cancel,
+                        onPressed: _saving ? null : finishEditing,
+                        icon: const Icon(LucideIcons.x, size: 19),
+                      ),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.sizeOf(context).width * .34,
+                        maxHeight: 48,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: editControl,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
           ],
-          Expanded(child: habitList),
+          Expanded(
+            child: TweenAnimationBuilder<double>(
+              key: ValueKey(date),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              curve: Curves.easeOut,
+              tween: Tween(begin: .35, end: 1),
+              builder: (context, opacity, child) =>
+                  Opacity(opacity: opacity, child: child),
+              child: habitList,
+            ),
+          ),
         ],
       );
     }
@@ -662,23 +748,7 @@ class _DayDetailsModalState extends ConsumerState<DayDetailsModal> {
                   // The way into a past day, beside the way out. On a quick-log
                   // day the cards already write directly, and on a day with no
                   // scheduled habit there is nothing to enter.
-                  if (!quickLog && activeHabits.isNotEmpty)
-                    _editing
-                        ? _SavePill(
-                            label: context.t.common.actions.save,
-                            loading: _saving,
-                            onPressed: _dirty && !_saving
-                                ? () => _save(habits)
-                                : null,
-                          )
-                        : IconButton(
-                            tooltip: context.t.habits.editThisDay,
-                            onPressed: _startEditing,
-                            icon: Icon(
-                              LucideIcons.pencil,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                          ),
+                  if (!quickLog && activeHabits.isNotEmpty) editControl,
                   IconButton(
                     tooltip: context.t.common.actions.cancel,
                     onPressed: _requestClose,

@@ -8,6 +8,8 @@ import '../../core/haptics.dart';
 import '../../i18n/translations.g.dart';
 
 class AppBottomNavBar extends ConsumerWidget {
+  static const _curve = Curves.easeInOutCubic;
+
   final int currentIndex;
   final Key? manageKey;
   final ValueChanged<int> onTap;
@@ -26,7 +28,8 @@ class AppBottomNavBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
-    final primaryColor = Theme.of(context).colorScheme.primary;
+    final scheme = Theme.of(context).colorScheme;
+    final home = currentIndex == 1;
 
     final items = [
       _NavItem(
@@ -89,7 +92,7 @@ class AppBottomNavBar extends ConsumerWidget {
                         0,
                       ),
                       duration: motion,
-                      curve: Curves.easeOutCubic,
+                      curve: _curve,
                       child: FractionallySizedBox(
                         widthFactor: compact ? 1 / 3 : .5,
                         child: Container(
@@ -104,67 +107,44 @@ class AppBottomNavBar extends ConsumerWidget {
                     Row(
                       children: [
                         for (final (index, item) in items.indexed)
-                          Expanded(
-                            flex: currentIndex == index && !compact ? 2 : 1,
-                            child: Semantics(
-                              key: navKeys?[index],
-                              label: item.label,
-                              selected: currentIndex == index,
-                              child: Tooltip(
-                                message: item.label,
-                                excludeFromSemantics: true,
-                                child: TextButton(
-                                  onPressed: !navigationEnabled
-                                      ? null
-                                      : () => onTap(index),
-                                  style: TextButton.styleFrom(
-                                    // The tour blocks taps but still highlights these icons.
-                                    disabledForegroundColor: colors.foreground,
-                                    foregroundColor: currentIndex == index
-                                        ? context.signal
-                                        : colors.mutedForeground,
-                                    minimumSize: const Size.square(48),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(item.icon, size: 21),
-                                      if (currentIndex == index &&
-                                          !compact) ...[
-                                        const SizedBox(width: 7),
-                                        Flexible(
-                                          child: ExcludeSemantics(
-                                            child: Text(
-                                              item.label,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.w600,
-                                                fontSize: 14,
-                                                letterSpacing: -.3,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
+                          _tab(context, index, item, compact, motion),
                       ],
                     ),
                   ],
                 ),
               ),
             ),
-            if (currentIndex == 1) ...[
-              const SizedBox(width: 12),
-              IconButton.filled(
+            // Collapse the gap and the action together, so the centered
+            // pill moves continuously even when a swipe reverses midway.
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: home ? 1.0 : 0.0),
+              duration: motion,
+              curve: _curve,
+              builder: (context, amount, child) {
+                if (amount == 0) return const SizedBox.shrink();
+                final inactive = !home || amount < .8 || !navigationEnabled;
+                return Align(
+                  widthFactor: amount,
+                  heightFactor: 1,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 12),
+                    child: ExcludeSemantics(
+                      excluding: inactive,
+                      child: ExcludeFocus(
+                        excluding: inactive,
+                        child: IgnorePointer(
+                          ignoring: inactive,
+                          child: Opacity(
+                            opacity: amount,
+                            child: Transform.scale(scale: amount, child: child),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+              child: IconButton.filled(
                 key: manageKey,
                 onPressed: () {
                   ref.hapticLight();
@@ -173,13 +153,92 @@ class AppBottomNavBar extends ConsumerWidget {
                 tooltip: context.t.habits.addHabit,
                 style: IconButton.styleFrom(
                   minimumSize: const Size.square(58),
-                  backgroundColor: primaryColor,
-                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                  backgroundColor: scheme.primary,
+                  foregroundColor: scheme.onPrimary,
                 ),
                 icon: const Icon(LucideIcons.plus, size: 26),
               ),
-            ],
+            ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tab(
+    BuildContext context,
+    int index,
+    _NavItem item,
+    bool compact,
+    Duration motion,
+  ) {
+    final colors = context.appColors;
+    final selected = currentIndex == index;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: selected && !compact ? 1.0 : 0.0),
+      duration: motion,
+      curve: _curve,
+      builder: (context, amount, label) => Expanded(
+        // Interpolate the 1:2 width ratio with the label reveal.
+        flex: 1000 + (1000 * amount).round(),
+        child: Semantics(
+          key: navKeys?[index],
+          label: item.label,
+          selected: selected,
+          child: Tooltip(
+            message: item.label,
+            excludeFromSemantics: true,
+            child: TextButton(
+              onPressed: navigationEnabled ? () => onTap(index) : null,
+              style: TextButton.styleFrom(
+                disabledForegroundColor: colors.foreground,
+                foregroundColor: selected
+                    ? context.signal
+                    : colors.mutedForeground,
+                minimumSize: const Size.square(48),
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(item.icon, size: 21),
+                  if (amount > 0)
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          widthFactor: amount,
+                          heightFactor: 1,
+                          child: Opacity(
+                            opacity: amount * amount,
+                            child: Transform.scale(
+                              scale: amount,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: label,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(start: 7),
+          child: Text(
+            item.label,
+            maxLines: 1,
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
+              letterSpacing: -.3,
+            ),
+          ),
         ),
       ),
     );

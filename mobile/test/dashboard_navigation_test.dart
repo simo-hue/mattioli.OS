@@ -11,6 +11,7 @@ import 'package:mattioli_os/models/daily_mood.dart';
 import 'package:mattioli_os/providers/mood_provider.dart';
 import 'package:mattioli_os/ui/screens/ai_chat_screen.dart';
 import 'package:mattioli_os/ui/widgets/daily_check_in_modal.dart';
+import 'package:mattioli_os/ui/widgets/day_details_modal.dart';
 import 'package:mattioli_os/ui/widgets/pro_features_modal.dart';
 import 'package:mattioli_os/models/macro_goal.dart';
 import 'package:mattioli_os/providers/auth_provider.dart';
@@ -56,6 +57,25 @@ class _Habits extends GoalsNotifier {
 }
 
 class _Logs extends HabitLogsNotifier {
+  _Logs(this.now);
+  final DateTime Function() now;
+
+  @override
+  Future<bool> setStatus(DateTime date, String habitId, String? status) async {
+    final key = DateFormat('yyyy-MM-dd', 'en').format(date);
+    final day = {...?state[key]};
+    if (status == null) {
+      day.remove(habitId);
+    } else {
+      day[habitId] = status;
+    }
+    state = {...state, key: day};
+    return true;
+  }
+
+  @override
+  Future<void> recomputeStreaksForHabits(Set<String> habitIds) async {}
+
   @override
   Future<void> cycleStatus(DateTime date, String habitId) async {
     final key = DateFormat('yyyy-MM-dd').format(date);
@@ -67,7 +87,7 @@ class _Logs extends HabitLogsNotifier {
 
   @override
   HabitLogsMap build() => {
-    DateFormat('yyyy-MM-dd').format(DateTime.now()): {
+    DateFormat('yyyy-MM-dd', 'en').format(now()): {
       '0': 'done',
       '1': 'done',
       '4': 'done',
@@ -127,6 +147,7 @@ Future<GlobalKey> _pumpHome(
   double textScale = 1,
   bool light = false,
   bool reduceMotion = false,
+  DateTime Function() now = DateTime.now,
 }) async {
   await tester.runAsync(() => LocaleSettings.setLocale(locale));
   addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.en));
@@ -150,7 +171,7 @@ Future<GlobalKey> _pumpHome(
         criticalHabitsProvider.overrideWith((ref) async => []),
         authProvider.overrideWith(_Auth.new),
         goalsProvider.overrideWith(_Habits.new),
-        habitLogsProvider.overrideWith(_Logs.new),
+        habitLogsProvider.overrideWith(() => _Logs(now)),
         dailyMoodsProvider.overrideWith(_Moods.new),
         macroGoalsProvider.overrideWith(_Goals.new),
         userProfileProvider.overrideWith(_User.new),
@@ -170,7 +191,7 @@ Future<GlobalKey> _pumpHome(
           ),
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           supportedLocales: AppLocaleUtils.supportedLocales,
-          home: HomeScreen(key: key),
+          home: HomeScreen(key: key, now: now),
         ),
       ),
     ),
@@ -340,6 +361,137 @@ void main() {
       expect(find.text(t.tutorial.addHabitDesc), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 2));
+    });
+  }
+
+  // Friday keeps both quick logging and older days in the visible week,
+  // independent of the weekday on which the suite runs.
+  DateTime friday() => DateTime(2026, 12, 25, 12);
+
+  Future<void> tapDay(WidgetTester tester, int day) async {
+    await tester.tap(find.text('$day'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Home selects yesterday inline and logs only to that date', (
+    tester,
+  ) async {
+    await _pumpHome(tester, now: friday);
+    final dial = find.byType(EvolveDial);
+    final details = find.byType(DayDetailsModal);
+    await tapDay(tester, 26);
+    expect(tester.widget<EvolveDial>(dial).value, 4 / 6);
+    await tapDay(tester, 24);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(tester.widget<DayDetailsModal>(details).inline, isTrue);
+    expect(
+      tester.widget<DayDetailsModal>(details).date,
+      DateTime(2026, 12, 24),
+    );
+    expect(find.text('Thursday'), findsOneWidget);
+    expect(find.text('Dec 24'), findsOneWidget);
+    expect(find.byTooltip(t.habits.editThisDay), findsNothing);
+    expect(tester.widget<EvolveDial>(dial).value, 0);
+    await tester.tap(find.text('Meditate'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<EvolveDial>(dial).value, 1 / 6);
+    await tester.tap(find.text('Today'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<EvolveDial>(dial).value, 4 / 6);
+    await tapDay(tester, 24);
+    expect(find.text('1 / 6'), findsOneWidget);
+    await tapDay(tester, 25);
+    expect(find.text('4 / 6'), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+  });
+
+  testWidgets('Past drafts stay on their day until saved or discarded', (
+    tester,
+  ) async {
+    await _pumpHome(tester, now: friday, reduceMotion: true);
+    await tapDay(tester, 23);
+    final edit = find.byTooltip(t.habits.editThisDay);
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Read 20 pages'));
+    await tester.pumpAndSettle();
+    await tapDay(tester, 24);
+    await tester.tap(find.text(t.habits.keepEditing));
+    await tester.pumpAndSettle();
+    expect(find.text('Wednesday'), findsOneWidget);
+    await tester.tap(find.text(t.common.actions.save));
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 6'), findsOneWidget);
+    expect(tester.widget<EvolveDial>(find.byType(EvolveDial)).value, 1 / 6);
+    await tester.pump(const Duration(seconds: 3));
+
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Meditate'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(LucideIcons.calendarDays));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.habits.discard));
+    await tester.pumpAndSettle();
+    expect(find.byType(ViewTabBar), findsOneWidget);
+    await tester.tap(find.byTooltip(t.habits.home));
+    await tester.pumpAndSettle();
+    await tapDay(tester, 23);
+    expect(find.text('1 / 6'), findsOneWidget);
+    expect(edit, findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('4 / 6'), findsOneWidget);
+  });
+
+  testWidgets('A past-day draft survives a tab change and midnight', (
+    tester,
+  ) async {
+    var now = DateTime(2026, 12, 25, 23, 59, 45);
+    await _pumpHome(tester, now: () => now, reduceMotion: true);
+    await tapDay(tester, 23);
+    await tester.tap(find.byTooltip(t.habits.editThisDay));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Meditate'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(t.common.goals));
+    await tester.pumpAndSettle();
+    now = DateTime(2026, 12, 26);
+    await tester.pump(const Duration(seconds: 16));
+    await tester.tap(find.byTooltip(t.habits.home));
+    await tester.pumpAndSettle();
+    expect(find.text('Wednesday'), findsOneWidget);
+    await tester.tap(find.text('Today'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.habits.discard));
+    await tester.pumpAndSettle();
+    expect(find.text('Sat, Dec 26'), findsOneWidget);
+    await tapDay(tester, 23);
+    expect(find.text('0 / 6'), findsOneWidget);
+  });
+
+  for (final locale in AppLocale.values) {
+    testWidgets('Compact past-day controls in ${locale.name}', (tester) async {
+      final key = await _pumpHome(
+        tester,
+        now: friday,
+        size: const Size(320, 568),
+        textScale: 1.5,
+        locale: locale,
+        light: true,
+      );
+      final dates = MaterialLocalizations.of(key.currentContext!);
+      await tester.tap(find.text(dates.formatDecimal(23)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(t.habits.editThisDay));
+      await tester.pumpAndSettle();
+      expect(find.text(t.common.actions.save), findsOneWidget);
+      await tester.tap(find.byTooltip(t.common.actions.cancel));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(dates.currentDateLabel));
+      await tester.pumpAndSettle();
+      expect(find.text('4 / 6'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   }
 

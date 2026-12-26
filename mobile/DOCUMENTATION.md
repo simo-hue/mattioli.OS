@@ -2617,3 +2617,7 @@ Implementation and verification complete. The local comparison gallery is availa
 - [2026-12-25 19:34 CET]: Full-row goal and habit colors
   - *Details*: Applied a uniform tint to categorized goal cards, daily habit rows, habit management and both selection sheets. Removed the small goal dot and kept uncategorized cards neutral.
   - *Tech Notes*: EvolvePalette.categoryFill blends the assigned color over the card at 22% in dark mode and 18% in light mode. Added goal panel tests for both themes. All 33 focused Flutter tests passed and Dart analysis found no issues in changed files. No new dependencies or setup.
+
+- [2026-12-26 09:18 CET]: iOS archive plugin warnings
+  - *Details*: Routed mobile Flutter plugins through CocoaPods so the existing dependency warning policy applies while Runner and DeviceActivityMonitorExtension keep their diagnostics. Scoped the notification permission macro to permission_handler_apple and updated the generated Pods upgrade marker for Xcode 27.3.
+  - *Tech Notes*: Disabled Swift Package Manager in the mobile pubspec, removed the generated package references, preparation action and SwiftPM locks, and refreshed Podfile.lock. CocoaPods builds Sentry from source so the archive no longer runs the SwiftPM stub dSYM phase. Installed ffi 1.17.4 in the local Ruby user environment to restore CocoaPods 1.16.2. The unsigned Release archive succeeded with matching dSYMs for all 41 binaries. Only Xcode App Intents metadata warnings remained. Signing and distribution were outside this check.

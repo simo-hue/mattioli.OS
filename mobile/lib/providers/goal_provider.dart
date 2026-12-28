@@ -1920,7 +1920,7 @@ class HabitLogsNotifier extends Notifier<HabitLogsMap> {
   /// measurement and does not belong on the verdict row. Idempotent — a no-op
   /// when the stored status already matches, so the reconcile/increment paths
   /// can call it freely.
-  Future<void> setDerivedStatus({
+  Future<bool> setDerivedStatus({
     required String goalId,
     required String dateKey,
     required String? status,
@@ -1928,9 +1928,9 @@ class HabitLogsNotifier extends Notifier<HabitLogsMap> {
     final isPrivateMode =
         ref.read(activeDataModeProvider) == AppDataMode.private;
     final user = isPrivateMode ? null : supabase.auth.currentUser;
-    if (!isPrivateMode && user == null) return;
+    if (!isPrivateMode && user == null) return false;
 
-    if (state[dateKey]?[goalId] == status) return; // already correct
+    if (state[dateKey]?[goalId] == status) return true; // already correct
 
     final previousState = state;
     final newState = Map<String, Map<String, String>>.from(state);
@@ -2002,10 +2002,12 @@ class HabitLogsNotifier extends Notifier<HabitLogsMap> {
         }
       }
       ref.invalidate(habitStatsProvider);
+      return true;
     } catch (e, stack) {
       AppLogger.error('[HabitLogs] setDerivedStatus error', e, stack);
       state = previousState; // roll back the optimistic in-memory update
       if (!isPrivateMode) _saveToCache(previousState);
+      return false;
     }
   }
 
@@ -2075,7 +2077,7 @@ class HabitProgressNotifier extends Notifier<HabitProgressMap> {
   /// stored row. Sweeping an unloaded map therefore erases every limit-habit
   /// entry in the backfill window and tombstones the deletions to CloudKit.
   ///
-  /// So the sweep awaits this first. See [_ensureLoaded].
+  /// So the sweep awaits this first. See [ensureLoaded].
   Future<void>? _initialLoad;
 
   /// The twin of [HabitLogsNotifier._syncFailed], needed for the same reason:
@@ -2115,7 +2117,7 @@ class HabitProgressNotifier extends Notifier<HabitProgressMap> {
         _cacheSeeded = false;
         _initialLoad = _syncFromSupabase();
       } else if (!next.isLoggedIn) {
-        // Disarm the barrier with the state, or `_ensureLoaded` vouches for the
+        // Disarm the barrier with the state, or `ensureLoaded` vouches for the
         // `{}` installed here and the sweep resolves every `atMost` day to a
         // quiet success — see the login arm above for why the flags travel
         // together.
@@ -2148,7 +2150,7 @@ class HabitProgressNotifier extends Notifier<HabitProgressMap> {
   /// Awaits the in-flight initial load, if any, so a caller that must not
   /// mistake "not loaded yet" for "no data" can wait for the real map. Returns
   /// false if it never settled. Never rethrows — see [awaitStableBarrier].
-  Future<bool> _ensureLoaded() async {
+  Future<bool> ensureLoaded() async {
     final settled = await awaitStableBarrier(() => _initialLoad);
     return loadIsTrustworthy(
       settled: settled,
@@ -2282,7 +2284,7 @@ class HabitProgressNotifier extends Notifier<HabitProgressMap> {
   /// injectable for tests. A [amount] of zero removes the progress row and, for
   /// most targets, clears the verdict too. Only ever writes a `'manual'` source
   /// — a measured target's number never flows through here.
-  Future<void> setProgress({
+  Future<bool> setProgress({
     required String dateKey,
     required String goalId,
     required double amount,
@@ -2292,7 +2294,7 @@ class HabitProgressNotifier extends Notifier<HabitProgressMap> {
     final isPrivateMode =
         ref.read(activeDataModeProvider) == AppDataMode.private;
     final user = isPrivateMode ? null : supabase.auth.currentUser;
-    if (!isPrivateMode && user == null) return;
+    if (!isPrivateMode && user == null) return false;
 
     final clamped = amount < 0 ? 0.0 : amount;
     final previousState = state;
@@ -2349,7 +2351,7 @@ class HabitProgressNotifier extends Notifier<HabitProgressMap> {
       AppLogger.error('[HabitProgress] setProgress error', e, stack);
       state = previousState; // roll back the optimistic update
       if (!isPrivateMode) _saveToCache(previousState);
-      return;
+      return false;
     }
 
     // One owner of goal_logs.status per habit-day: a verified habit's verdict is
@@ -2360,7 +2362,7 @@ class HabitProgressNotifier extends Notifier<HabitProgressMap> {
     // data; the class picker keeps them mutually exclusive going forward.)
     final goalMatches = ref.read(goalsProvider).where((g) => g.id == goalId);
     if (goalMatches.isNotEmpty && goalMatches.first.verificationRule != null) {
-      return;
+      return true;
     }
 
     // Move the verdict to match the new number. "Today" is not a closed period,
@@ -2375,7 +2377,7 @@ class HabitProgressNotifier extends Notifier<HabitProgressMap> {
       progress: clamped,
       periodIsOver: over,
     );
-    await ref.read(habitLogsProvider.notifier).setDerivedStatus(
+    return ref.read(habitLogsProvider.notifier).setDerivedStatus(
           goalId: goalId,
           dateKey: dateKey,
           status: verdict.logStatus,
@@ -2467,7 +2469,7 @@ class HabitProgressNotifier extends Notifier<HabitProgressMap> {
     // as amount 0, which DELETES the amount behind it. See [_initialLoad]. A
     // barrier that gave up is NOT a load — decline the sweep rather than run it
     // on a map that may be mid-flight; the next foreground will try again.
-    if (!await _ensureLoaded()) {
+    if (!await ensureLoaded()) {
       AppLogger.warning(
         '[Targets] goal progress did not settle — skipping the manual-target '
         'sweep rather than resolving days from a possibly-unloaded map',
@@ -2648,7 +2650,7 @@ class HabitProgressNotifier extends Notifier<HabitProgressMap> {
     if (!ref.mounted) return false;
     final logs = ref.read(habitLogsProvider);
     final today = now ?? DateTime.now();
-    if (!await _ensureLoaded().timeout(loadDeadline, onTimeout: () => false)) {
+    if (!await ensureLoaded().timeout(loadDeadline, onTimeout: () => false)) {
       AppLogger.warning(
         '[Targets] goal progress did not settle — not materialising '
         '${previous.id}\'s days before its target edit; they will stay pending',

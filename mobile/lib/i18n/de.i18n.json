@@ -391,7 +391,7 @@
     "forgotPassword": "Passwort vergessen?",
     "continuePrivately": "Privat auf diesem iPhone fortfahren",
     "continueWithoutAccount": "Ohne Konto fortfahren",
-    "continueWithoutAccountSubtitle": "Alles bleibt auf diesem iPhone. Keine Registrierung, keine Grenzen.",
+    "continueWithoutAccountSubtitle": "Standardmäßig auf diesem iPhone gespeichert. Keine Registrierung, keine Grenzen.",
     "signInToSync": "Anmelden zum Synchronisieren",
     "signInToSyncSubtitle": "Nutze Evolve auf allen deinen Geräten und lass den KI-Coach von uns betreiben.",
     "chooserTitle": "Wie möchtest du Evolve nutzen?",
@@ -479,6 +479,7 @@
     "verificationFailureSummarySubtitle": "Benachrichtigen, wenn eine geprüfte Gewohnheit verpasst wird"
   },
   "privacy": {
+    "watchSync": "Gewohnheiten, aktuelle Ziele und heutiger Check-in sind auf deiner gekoppelten Watch offline verfügbar. Beim Deaktivieren werden Kopie und ungesendete Änderungen bei der nächsten Verbindung gelöscht.",
     "biometricLock": "Biometrische Sperre",
     "biometricAuthReason": "Authentifiziere dich, um den App-Schutz zu aktivieren.",
     "biometricUnlockReason": "Entsperre die App, um fortzufahren.",
@@ -589,7 +590,7 @@
     "statusUnavailable": "iCloud ist derzeit nicht verfügbar",
     "lastSyncedNever": "Noch nie synchronisiert",
     "lastSyncedAt": "Zuletzt synchronisiert {time}",
-    "bannerText": "iCloud-Sync ist aus — deine Gewohnheiten liegen nur auf diesem Gerät und gehen verloren, wenn du dein Telefon wechselst oder zurücksetzt.",
+    "bannerText": "iCloud-Sync ist aus. Beim Wechsel oder Zurücksetzen des Telefons können Gewohnheiten verloren gehen.",
     "bannerAction": "Aktivieren",
     "detailsTitle": "Synchronisierungsdetails",
     "detailsAllSynced": "Alles hochgeladen",

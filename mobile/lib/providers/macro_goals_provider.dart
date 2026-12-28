@@ -111,8 +111,8 @@ class MacroGoalsNotifier extends Notifier<MacroGoalsState> {
   MacroGoalsState build() {
     final dataMode = ref.watch(activeDataModeProvider);
     if (dataMode == AppDataMode.private) {
-      _loadFromPrivateStore();
-      return const MacroGoalsState(goals: []);
+      _initialLoad = _loadFromPrivateStore();
+      return const MacroGoalsState(goals: [], isLoading: true);
     }
 
     _serverStateApplied = false;
@@ -144,7 +144,7 @@ class MacroGoalsNotifier extends Notifier<MacroGoalsState> {
       _initialLoad = loadBarrier([_seedFromCache(user.id), _syncFromSupabase()]);
     }
 
-    return const MacroGoalsState(goals: []);
+    return MacroGoalsState(goals: const [], isLoading: _initialLoad != null);
   }
 
   /// See [GoalsNotifier._seedFromCache] — same shared blob, same owner guard.
@@ -177,7 +177,7 @@ class MacroGoalsNotifier extends Notifier<MacroGoalsState> {
       state = MacroGoalsState(goals: goals);
     } catch (e, stack) {
       AppLogger.error('[MacroGoals] Private load error', e, stack);
-      state = const MacroGoalsState(goals: []);
+      state = MacroGoalsState(goals: const [], error: t.genericErrorRetry);
     }
   }
 
@@ -268,17 +268,25 @@ class MacroGoalsNotifier extends Notifier<MacroGoalsState> {
       final goals = response.map((j) => MacroGoal.fromJson(j)).toList();
 
       _serverStateApplied = true;
-      state = state.copyWith(goals: goals);
+      state = state.copyWith(goals: goals, isLoading: false);
       _saveToCache(goals);
     } catch (e, stack) {
       AppLogger.error('[MacroGoals] Sync error', e, stack);
-      // In caso di errore manteniamo la cache locale
+      if (ref.mounted) {
+        state = state.copyWith(isLoading: false, error: t.genericErrorRetry);
+      }
     }
   }
 
   // ── CRUD (Optimistic Updates) ─────────────────────────────────────────────
 
   Future<void> addGoal(MacroGoal goal) async {
+    await persistGoal(goal);
+  }
+
+  /// A Watch goal already has a stable UUID. Keep it across phone retries
+  /// so a lost acknowledgement cannot create a second goal.
+  Future<bool> persistGoal(MacroGoal goal, {bool stableId = false}) async {
     // 1. Aggiornamento ottimistico
     final previousState = state;
     final newGoals = [...state.goals, goal];
@@ -287,16 +295,18 @@ class MacroGoalsNotifier extends Notifier<MacroGoalsState> {
     if (ref.read(activeDataModeProvider) == AppDataMode.private) {
       try {
         await ref.read(privateLocalDatabaseProvider).upsertMacroGoal(goal);
+        return true;
       } catch (e, stack) {
         AppLogger.error('[MacroGoals] Private insert error', e, stack);
         state = previousState;
+        if (stableId) return false;
         _showMacroGoalError(
           t.common.errorDuringSaving,
           t.common.macroGoalSaveFailed,
           e,
         );
       }
-      return;
+      return false;
     }
 
     _saveToCache(newGoals);
@@ -322,19 +332,19 @@ class MacroGoalsNotifier extends Notifier<MacroGoalsState> {
         t.common.macroGoalSaveFailed,
         StateError('no authenticated user'),
       );
-      return;
+      return false;
     }
 
     try {
       final payload = goal.toJson();
       payload['user_id'] = user.id; // forza l'id utente
-      payload.remove('id'); // Lasciamo generare l'UUID a Supabase se vuoto
+      if (!stableId) payload.remove('id');
 
-      final result = await supabase
-          .from('long_term_goals')
-          .insert(payload)
-          .select()
-          .single();
+      final table = supabase.from('long_term_goals');
+      final result = stableId
+          ? await table.upsert(payload, onConflict: 'id', ignoreDuplicates: true).select().maybeSingle() ??
+              await table.select().eq('user_id', user.id).eq('id', goal.id).single()
+          : await table.insert(payload).select().single();
 
       // 3. Sostituisci l'ID locale (che potrebbe essere fittizio) con quello reale
       final realGoal = MacroGoal.fromJson(result);
@@ -343,6 +353,7 @@ class MacroGoalsNotifier extends Notifier<MacroGoalsState> {
           .toList();
       state = state.copyWith(goals: updatedGoals);
       _saveToCache(updatedGoals);
+      return true;
     } catch (e, stack) {
       AppLogger.error('[MacroGoals] Insert error', e, stack);
       // Remove the optimistic (temp-id) ghost row on failure: the id the add-bar
@@ -355,6 +366,7 @@ class MacroGoalsNotifier extends Notifier<MacroGoalsState> {
       final rolledBack = state.goals.where((g) => g.id != goal.id).toList();
       state = state.copyWith(goals: rolledBack);
       _saveToCache(rolledBack);
+      if (stableId) return false;
       final context = navigatorKey.currentContext;
       if (context != null && context.mounted) {
         ErrorModal.show(
@@ -365,10 +377,15 @@ class MacroGoalsNotifier extends Notifier<MacroGoalsState> {
         );
       }
     }
+    return false;
   }
 
   Future<void> updateStatus(String id, GoalStatus status) async {
-    if (_shouldIgnoreMissingGoalMutation(id, 'status update')) return;
+    await persistStatus(id, status);
+  }
+
+  Future<bool> persistStatus(String id, GoalStatus status, {bool silent = false}) async {
+    if (_shouldIgnoreMissingGoalMutation(id, 'status update')) return false;
 
     final previousState = state;
     final newGoals = state.goals
@@ -380,16 +397,18 @@ class MacroGoalsNotifier extends Notifier<MacroGoalsState> {
       try {
         final goal = newGoals.firstWhere((g) => g.id == id);
         await ref.read(privateLocalDatabaseProvider).upsertMacroGoal(goal);
+        return true;
       } catch (e, stack) {
         AppLogger.error('[MacroGoals] Private update status error', e, stack);
         state = previousState;
+        if (silent) return false;
         _showMacroGoalError(
           t.common.errorDuringUpdate,
           t.common.macroGoalStatusSaveFailed,
           e,
         );
       }
-      return;
+      return false;
     }
 
     _saveToCache(newGoals);
@@ -398,7 +417,10 @@ class MacroGoalsNotifier extends Notifier<MacroGoalsState> {
       await supabase
           .from('long_term_goals')
           .update({'status': status.name})
-          .eq('id', id);
+          .eq('id', id)
+          .select('id')
+          .single();
+      return true;
     } catch (e, stack) {
       AppLogger.error('[MacroGoals] Update status error', e, stack);
       // Undo the optimistic write, like the Private branch above and addGoal:
@@ -418,6 +440,7 @@ class MacroGoalsNotifier extends Notifier<MacroGoalsState> {
           .toList();
       state = state.copyWith(goals: rolledBack);
       _saveToCache(rolledBack);
+      if (silent) return false;
       final context = navigatorKey.currentContext;
       if (context != null && context.mounted) {
         ErrorModal.show(
@@ -428,6 +451,7 @@ class MacroGoalsNotifier extends Notifier<MacroGoalsState> {
         );
       }
     }
+    return false;
   }
 
   Future<void> updateTitle(String id, String title) async {

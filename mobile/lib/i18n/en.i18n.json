@@ -391,7 +391,7 @@
     "forgotPassword": "Forgot password?",
     "continuePrivately": "Continue privately on this iPhone",
     "continueWithoutAccount": "Continue without an account",
-    "continueWithoutAccountSubtitle": "Everything stays on this iPhone. No sign-up, no limits.",
+    "continueWithoutAccountSubtitle": "Stored on this iPhone by default. No sign-up, no limits.",
     "signInToSync": "Sign in to sync",
     "signInToSyncSubtitle": "Use Evolve on all your devices, and let us run the AI Coach for you.",
     "chooserTitle": "How do you want to use Evolve?",
@@ -479,6 +479,7 @@
     "verificationFailureSummarySubtitle": "Notify when an auto-verified habit is missed"
   },
   "privacy": {
+    "watchSync": "Share habits, current goals and today’s check-in with your paired Watch for offline use. Turning this off clears its copy on reconnection, including unsent edits.",
     "biometricLock": "Biometric Lock",
     "biometricAuthReason": "Authenticate to enable app protection.",
     "biometricUnlockReason": "Unlock the app to continue.",
@@ -589,7 +590,7 @@
     "statusUnavailable": "iCloud is unavailable right now",
     "lastSyncedNever": "Never synced",
     "lastSyncedAt": "Last synced {time}",
-    "bannerText": "iCloud sync is off — your habits live only on this device and are lost if you change or reset your phone.",
+    "bannerText": "iCloud sync is off. Changing or resetting your phone can erase your habits.",
     "bannerAction": "Turn on",
     "detailsTitle": "Sync details",
     "detailsAllSynced": "Everything uploaded",

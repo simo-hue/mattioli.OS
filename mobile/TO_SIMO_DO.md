@@ -122,3 +122,10 @@ in-code work behind each of these is implemented and committed.
   8. **Mac claim removed from the descriptions.** All 39 previously said "One app for iPhone, iPad and Mac". The App Store record is `iosUniversal` with `TARGETED_DEVICE_FAMILY = "1,2"` — iPhone and iPad only — so that was a Guideline 2.3.1 exposure on a listing already twice-rejected for metadata. If the Mac app ships later, put the claim back then, not before.
 
   9. **Promotional text is no longer uploaded.** All 39 `promotional_text.txt` files were deleted: 38 contained only a newline, so `deliver` would have pushed an empty string and *cleared* whatever is live, and the one exception (Italian) was pre-rewrite copy. `deliver` skips fields whose file is absent, so the live values are now left alone. If you want promotional text, add the files back with real content in every locale.
+
+### 2026-12-28 — Apple Watch distribution and hardware verification
+
+- In the Apple Developer team used by Runner, confirm automatic signing for `com.simo.evolve.watchkitapp` and `com.simo.evolve.watchkitapp.widgets`. Both Watch identifiers need the existing `group.com.simo.evolve.verification` App Group. Refresh distribution profiles if signing is managed manually. Archive the **Runner** scheme in `ios/Runner.xcworkspace` for distribution.
+- Install a signed build on an iPhone paired with watchOS 10 or later. In Evolve on iPhone, open **Profile → Privacy & Security → Apple Watch**. The switch is opt-in in each mode. Wait for the first sync before going offline.
+- Before release, check the circular and rectangular complications and Smart Stack on hardware. Check dictation, Crown input, haptics, mirrored Done / Missed / Snooze actions and actual Health and Screen Time verdicts. Verify offline edits reconnect once in Private, free and Pro configurations. Confirm switching owners or disabling access clears the Watch on reconnection. Disabling access discards pending Watch edits.
+- The local archive was unsigned. No App Store or TestFlight submission was made. No database migration or API key is needed for the companion.

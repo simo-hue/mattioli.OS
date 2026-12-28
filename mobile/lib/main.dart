@@ -10,6 +10,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'dart:async';
 import 'dart:ui';
 import 'core/theme.dart';
+import 'core/watch_sync.dart';
 import 'core/supabase_config.dart';
 import 'core/sentry_service.dart';
 import 'providers/shared_prefs_provider.dart';
@@ -1025,6 +1026,9 @@ class _EvolveAppState extends ConsumerState<EvolveApp>
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final router = ref.watch(routerProvider);
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      ref.watch(watchSyncProvider);
+    }
 
     // Keep slang's active locale in sync with the user's language preference
     // (covers the private-mode case where settings load asynchronously, and any

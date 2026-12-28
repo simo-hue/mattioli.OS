@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:async';
 import 'dart:io';
 import '../../core/rtl.dart';
+import '../../core/watch_sync.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:share_plus/share_plus.dart';
@@ -126,6 +127,18 @@ class PrivacySettingsScreen extends ConsumerWidget {
                   }
                 },
               ),
+              if (Platform.isIOS) ...[
+                _buildDivider(context),
+                _buildSwitchRow(
+                  context: context,
+                  ref: ref,
+                  icon: LucideIcons.watch,
+                  title: 'Apple Watch',
+                  subtitle: context.t.privacy.watchSync,
+                  value: ref.watch(watchAccessProvider) != null,
+                  onChanged: ref.read(watchAccessProvider.notifier).setEnabled,
+                ),
+              ],
               if (!isPrivateMode) ...[
                 _buildDivider(context),
                 _buildActionRow(
@@ -1408,6 +1421,11 @@ class PrivacySettingsScreen extends ConsumerWidget {
 
   Future<void> _resetData(BuildContext context, WidgetRef ref) async {
     try {
+      // A pending offline creation must not repopulate an erased account.
+      if (Platform.isIOS && ref.read(watchAccessProvider) != null) {
+        await ref.read(watchAccessProvider.notifier).setEnabled(false);
+        if (!context.mounted) return;
+      }
       if (ref.read(activeDataModeProvider) == AppDataMode.private) {
         final privateStore = ref.read(privateLocalDatabaseProvider);
 

@@ -45,17 +45,20 @@ Future<DailyMoodsMap> fetchDailyMoodsPaginated(
 }
 
 class DailyMoodsNotifier extends Notifier<DailyMoodsMap> {
+  Future<void>? _loading;
+  Future<bool> ensureLoaded() => awaitStableBarrier(() => _loading);
+
   @override
   DailyMoodsMap build() {
     final dataMode = ref.watch(activeDataModeProvider);
     if (dataMode == AppDataMode.private) {
-      _loadFromPrivateStore();
+      _loading = _loadFromPrivateStore();
       return {};
     }
 
     ref.listen(authProvider, (previous, next) {
       if (next.isLoggedIn && next.user != null) {
-        _syncFromSupabase();
+        _loading = _syncFromSupabase();
       } else if (!next.isLoggedIn) {
         state = {};
       }
@@ -63,7 +66,7 @@ class DailyMoodsNotifier extends Notifier<DailyMoodsMap> {
 
     final authState = ref.read(authProvider);
     if (authState.isLoggedIn && authState.user != null) {
-      _syncFromSupabase();
+      _loading = _syncFromSupabase();
     }
 
     return {};
@@ -106,6 +109,10 @@ class DailyMoodsNotifier extends Notifier<DailyMoodsMap> {
   }
 
   Future<void> saveMood(DateTime date, int mood, int energy) async {
+    await persistMood(date, mood, energy);
+  }
+
+  Future<bool> persistMood(DateTime date, int mood, int energy, {bool silent = false}) async {
     if (ref.read(activeDataModeProvider) == AppDataMode.private) {
       try {
         final updatedMood = await ref
@@ -114,14 +121,15 @@ class DailyMoodsNotifier extends Notifier<DailyMoodsMap> {
         final newState = Map<String, DailyMood>.from(state);
         newState[updatedMood.date] = updatedMood;
         state = newState;
+        return true;
       } catch (e, stack) {
         AppLogger.error('[DailyMoods] Private save error', e, stack);
       }
-      return;
+      return false;
     }
 
     final user = supabase.auth.currentUser;
-    if (user == null) return;
+    if (user == null) return false;
 
     final dateKey =
         '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
@@ -143,8 +151,10 @@ class DailyMoodsNotifier extends Notifier<DailyMoodsMap> {
       final newState = Map<String, DailyMood>.from(state);
       newState[dateKey] = updatedMood;
       state = newState;
+      return true;
     } catch (e, stack) {
       AppLogger.error('[DailyMoods] Save error', e, stack);
+      if (silent) return false;
       final context = navigatorKey.currentContext;
       if (context != null && context.mounted) {
         ErrorModal.show(
@@ -155,6 +165,7 @@ class DailyMoodsNotifier extends Notifier<DailyMoodsMap> {
         );
       }
     }
+    return false;
   }
 }
 

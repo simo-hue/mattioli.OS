@@ -391,7 +391,7 @@
     "forgotPassword": "¿Olvidaste tu contraseña?",
     "continuePrivately": "Continúa de forma privada en este iPhone",
     "continueWithoutAccount": "Continuar sin cuenta",
-    "continueWithoutAccountSubtitle": "Todo se queda en este iPhone. Sin registro y sin límites.",
+    "continueWithoutAccountSubtitle": "En este iPhone de forma predeterminada. Sin registro ni límites.",
     "signInToSync": "Iniciar sesión para sincronizar",
     "signInToSyncSubtitle": "Usa Evolve en todos tus dispositivos y deja que ejecutemos el Coach de IA por ti.",
     "chooserTitle": "¿Cómo quieres usar Evolve?",
@@ -479,6 +479,7 @@
     "verificationFailureSummarySubtitle": "Avisa cuando no se completa un hábito verificado"
   },
   "privacy": {
+    "watchSync": "Comparte hábitos, objetivos actuales y el registro de hoy con tu Watch enlazado sin conexión. Al desactivarlo, se eliminarán la copia y los cambios sin enviar cuando se vuelva a conectar.",
     "biometricLock": "Bloqueo biométrico",
     "biometricAuthReason": "Autentícate para activar la protección de la app.",
     "biometricUnlockReason": "Desbloquea la app para continuar.",
@@ -589,7 +590,7 @@
     "statusUnavailable": "iCloud no está disponible ahora",
     "lastSyncedNever": "Nunca sincronizado",
     "lastSyncedAt": "Última sincronización {time}",
-    "bannerText": "La sincronización con iCloud está desactivada: tus hábitos solo están en este dispositivo y se perderán si cambias o restableces el teléfono.",
+    "bannerText": "La sincronización con iCloud está desactivada. Puedes perder tus hábitos al cambiar o restablecer el teléfono.",
     "bannerAction": "Activar",
     "detailsTitle": "Detalles de sincronización",
     "detailsAllSynced": "Todo subido",

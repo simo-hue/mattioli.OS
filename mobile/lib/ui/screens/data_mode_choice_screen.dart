@@ -104,14 +104,22 @@ class _DataModeChoiceScreenState extends ConsumerState<DataModeChoiceScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    EvolveBanner(height: isCompact ? 72 : 104),
+                    if (!colors.isClassic)
+                      EvolveBanner(height: isCompact ? 72 : 104),
                     SizedBox(height: isCompact ? 22 : 32),
                     Text(
                       context.t.auth.chooserTitle,
+                      textAlign: colors.isClassic
+                          ? TextAlign.center
+                          : TextAlign.start,
                       style: TextStyle(
                         fontFamily: 'Inter',
                         color: colors.foreground,
-                        fontSize: isCompact ? 28 : 33,
+                        fontSize: colors.isClassic
+                            ? (isCompact ? 24 : 28)
+                            : isCompact
+                            ? 28
+                            : 33,
                         height: 1.1,
                         fontWeight: FontWeight.w600,
                         letterSpacing: -1.2,
@@ -120,6 +128,9 @@ class _DataModeChoiceScreenState extends ConsumerState<DataModeChoiceScreen> {
                     const SizedBox(height: 12),
                     Text(
                       context.t.auth.chooserSubtitle,
+                      textAlign: colors.isClassic
+                          ? TextAlign.center
+                          : TextAlign.start,
                       style: TextStyle(
                         fontFamily: 'Inter',
                         color: colors.mutedForeground,

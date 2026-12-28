@@ -861,13 +861,15 @@ class _HabitManagementModalState extends ConsumerState<HabitManagementModal> {
                 const EvolveGrabber(),
                 Row(
                   children: [
+                    if (context.appColors.isClassic) const SizedBox(width: 48),
                     Expanded(
                       child: Text(
                         context.t.habits.manageHabits,
+                        textAlign: context.appColors.isClassic ? TextAlign.center : TextAlign.start,
                         style: TextStyle(
                           fontFamily: 'Inter',
-                          fontSize: 24,
-                          fontWeight: FontWeight.w500,
+                          fontSize: context.appColors.isClassic ? 20 : 24,
+                          fontWeight: context.appColors.isClassic ? FontWeight.w700 : FontWeight.w500,
                           color: context.appColors.foreground,
                           letterSpacing: -.7,
                         ),
@@ -1566,7 +1568,10 @@ class _HabitListItem extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       decoration: BoxDecoration(
-        color: context.categoryFill(habit.color),
+        color: context.appColors.isClassic
+            ? context.appColors.card.withValues(alpha: .5)
+            : context.categoryFill(habit.color),
+        border: context.appColors.isClassic ? Border.all(color: context.appColors.border) : null,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(

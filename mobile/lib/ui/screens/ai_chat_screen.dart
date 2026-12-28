@@ -652,26 +652,102 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
     final needsSetup =
         !endpointState.isLoading && endpointState.asData?.value == null;
 
+    final showIntro =
+        _messages.length == 1 &&
+        MediaQuery.viewInsetsOf(context).bottom == 0 &&
+        MediaQuery.sizeOf(context).height > 620 &&
+        MediaQuery.textScalerOf(context).scale(14) < 22;
     return Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(
         titleSpacing: 0,
-        title: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(context.t.ai.coach),
-            Text(
-              "${context.t.ai.onlineFor} ${userProfile.displayName}",
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w400,
-                color: colors.mutedForeground,
+        title: colors.isClassic
+            ? Row(
+                children: [
+                  // AI Avatar with gradient ring
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        colors: [
+                          Color(0xFF8B5CF6),
+                          Color(0xFF6366F1),
+                          Color(0xFF3B82F6),
+                        ],
+                      ),
+                    ),
+                    padding: const EdgeInsets.all(2),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: colors.background,
+                      ),
+                      child: Icon(
+                        LucideIcons.sparkles,
+                        size: 16,
+                        color: colors.foreground,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.t.ai.coach,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Row(
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFF26C252),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                "${context.t.ai.onlineFor} ${userProfile.displayName}",
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w400,
+                                  color: colors.mutedForeground,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(context.t.ai.coach),
+                  Text(
+                    "${context.t.ai.onlineFor} ${userProfile.displayName}",
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                      color: colors.mutedForeground,
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
         actions: [
           if (_messages.length > 1)
             IconButton(
@@ -721,10 +797,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
         child: Column(
           children: [
             // Keep the introduction clear of the keyboard and message stream.
-            if (_messages.length == 1 &&
-                MediaQuery.viewInsetsOf(context).bottom == 0 &&
-                MediaQuery.sizeOf(context).height > 620 &&
-                MediaQuery.textScalerOf(context).scale(14) < 22)
+            if (showIntro && !colors.isClassic)
               EvolveHeader(
                 title: context.t.tutorial.virtualCoach,
                 shape: FieldShape.pulse,
@@ -769,6 +842,61 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
                 },
               ),
             ),
+
+            if (showIntro && colors.isClassic)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: AppTheme.glassCardDecoration(context, radius: 16),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            colors: [Color(0xFF8B5CF6), Color(0xFF6366F1)],
+                          ),
+                        ),
+                        child: const Icon(
+                          LucideIcons.sparkles,
+                          size: 20,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              context.t.tutorial.virtualCoach,
+                              style: TextStyle(
+                                color: colors.foreground,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              context.t.tutorial.readyToHelpYouStayDisciplined,
+                              style: TextStyle(
+                                color: colors.mutedForeground,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
 
             // With no transport there is nothing to send to: the setup card
             // replaces the suggestions + composer entirely.
@@ -954,6 +1082,8 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
     bool isStreaming = false,
   }) {
     final isUser = message.isUser;
+    final classic = colors.isClassic;
+    final ink = classic && isUser ? Colors.white : colors.foreground;
     final bubble = GestureDetector(
       onLongPress: () {
         Clipboard.setData(ClipboardData(text: message.text));
@@ -961,16 +1091,38 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
         ref.hapticLight();
       },
       child: Container(
-        padding: isUser
+        padding: classic || isUser
             ? const EdgeInsets.symmetric(horizontal: 16, vertical: 12)
             : const EdgeInsets.symmetric(vertical: 8),
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * (isUser ? 0.81 : 1),
+          maxWidth:
+              MediaQuery.sizeOf(context).width *
+              (classic
+                  ? .75
+                  : isUser
+                  ? 0.81
+                  : 1),
         ),
-        decoration: BoxDecoration(
-          color: isUser ? context.signal.withValues(alpha: .13) : null,
-          borderRadius: BorderRadius.circular(22),
-        ),
+        decoration: classic
+            ? BoxDecoration(
+                color: isUser ? null : colors.card.withValues(alpha: 0.8),
+                gradient: isUser
+                    ? const LinearGradient(
+                        colors: [Color(0xFF8B5CF6), Color(0xFF6366F1)],
+                      )
+                    : null,
+                borderRadius: BorderRadius.only(
+                  topLeft: const Radius.circular(18),
+                  topRight: const Radius.circular(18),
+                  bottomLeft: Radius.circular(isUser ? 18 : 4),
+                  bottomRight: Radius.circular(isUser ? 4 : 18),
+                ),
+                border: isUser ? null : Border.all(color: colors.borderSubtle),
+              )
+            : BoxDecoration(
+                color: isUser ? context.signal.withValues(alpha: .13) : null,
+                borderRadius: BorderRadius.circular(22),
+              ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -988,15 +1140,12 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
               styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context))
                   .copyWith(
                     p: TextStyle(
-                      color: colors.foreground,
-                      fontSize: 16,
-                      height: 1.5,
+                      color: ink,
+                      fontSize: classic ? 14 : 16,
+                      height: classic ? 1.4 : 1.5,
                     ),
-                    strong: TextStyle(
-                      color: colors.foreground,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    listBullet: TextStyle(color: colors.foreground),
+                    strong: TextStyle(color: ink, fontWeight: FontWeight.bold),
+                    listBullet: TextStyle(color: ink),
                   ),
             ),
 
@@ -1006,7 +1155,12 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
                 TimeOfDay.fromDateTime(message.timestamp),
                 use24hFormat: use24h,
               ),
-              style: TextStyle(color: colors.mutedForeground, fontSize: 10),
+              style: TextStyle(
+                color: classic && isUser
+                    ? Colors.white70
+                    : colors.mutedForeground,
+                fontSize: 10,
+              ),
             ),
           ],
         ),
@@ -1023,7 +1177,35 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
       );
     }
 
-    return Padding(padding: const EdgeInsets.only(bottom: 16), child: bubble);
+    if (!classic) {
+      return Padding(padding: const EdgeInsets.only(bottom: 16), child: bubble);
+    }
+    // AI message with avatar
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            margin: const EdgeInsetsDirectional.only(end: 8),
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                colors: [Color(0xFF8B5CF6), Color(0xFF3B82F6)],
+              ),
+            ),
+            child: const Icon(
+              LucideIcons.sparkles,
+              size: 13,
+              color: Colors.white,
+            ),
+          ),
+          Flexible(child: bubble),
+        ],
+      ),
+    );
   }
 
   Widget _buildTypingIndicator(AppColorsExtension colors) {

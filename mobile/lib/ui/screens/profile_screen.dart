@@ -155,6 +155,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ? '${dobRaw[0].toUpperCase()}${dobRaw.substring(1).toLowerCase()}'
         : dobRaw;
 
+    final classic = context.appColors.isClassic;
     final personalInfoSubtitle =
         '${context.t.profile.personalInfo.firstName}, ${context.t.profile.personalInfo.lastName}, $dobCapitalized';
 
@@ -165,7 +166,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         slivers: [
           SliverAppBar(
             expandedHeight:
-                236 +
+                (classic ? 200 : 236) +
                 (MediaQuery.textScalerOf(context).scale(48) - 48).clamp(
                   0,
                   double.infinity,
@@ -189,28 +190,29 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ],
               background: Stack(
                 children: [
-                  PositionedDirectional(
-                    top: 0,
-                    start: 0,
-                    end: 0,
-                    height: 164,
-                    child: ShaderMask(
-                      blendMode: BlendMode.dstIn,
-                      shaderCallback: (bounds) => const LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.white,
-                          Colors.white,
-                          Colors.transparent,
-                        ],
-                        stops: [0, .54, 1],
-                      ).createShader(bounds),
-                      child: const EvolveField(shape: FieldShape.pulse),
+                  if (!classic)
+                    PositionedDirectional(
+                      top: 0,
+                      start: 0,
+                      end: 0,
+                      height: 164,
+                      child: ShaderMask(
+                        blendMode: BlendMode.dstIn,
+                        shaderCallback: (bounds) => const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.white,
+                            Colors.white,
+                            Colors.transparent,
+                          ],
+                          stops: [0, .54, 1],
+                        ).createShader(bounds),
+                        child: const EvolveField(shape: FieldShape.pulse),
+                      ),
                     ),
-                  ),
                   Container(
-                    padding: const EdgeInsets.only(top: 60),
+                    padding: EdgeInsets.only(top: classic ? 24 : 60),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -223,7 +225,29 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 height: 90,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: context.appColors.cardElevated,
+                                  color: classic
+                                      ? null
+                                      : context.appColors.cardElevated,
+                                  gradient: classic
+                                      ? LinearGradient(
+                                          colors: [
+                                            primaryColor.withValues(alpha: .1),
+                                            primaryColor.withValues(alpha: .05),
+                                          ],
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                        )
+                                      : null,
+                                  border: classic
+                                      ? Border.all(
+                                          color: isPro
+                                              ? context.appColors.gold
+                                              : primaryColor.withValues(
+                                                  alpha: .2,
+                                                ),
+                                          width: 2,
+                                        )
+                                      : null,
                                 ),
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(45),

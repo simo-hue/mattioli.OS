@@ -2609,10 +2609,18 @@ Implementation and verification complete. The local comparison gallery is availa
   - *Tech Notes*: EvolveField draws directional contour lines locally. EvolveDial uses the existing schedule, logs and goal filters and respects reduced motion. EvolvePalette adapts visualization colors to the active accent. EvolvePageColumn lets oversized headers scroll while keeping the main content and add control reachable. No new dependencies, permissions, endpoints, schema changes or setup steps.
   - *Verification*: All 1,167 Flutter tests passed, including new dial, navigation and localization coverage on compact screens at 1.4× and 3.1× text size. After removing an unused import, 43 targeted tests passed again. Analysis reported only the 21 existing anonKey deprecation notices. Built and launched the debug app on a fresh iPhone 17 Pro simulator with iOS 26.5 using a temporary GEM_PATH for CocoaPods. The Android SDK was unavailable. The local gallery at `build/evolve-design/index.html` includes 15 Flutter sample screens in both themes, eight comparisons and a simulator launch screenshot. Verified the gallery files and `build/Evolve-UI.zip`.
 
+- [2026-12-25 11:56 CET]: Mobile release version 1.4.1 (52)
+  - *Details*: Bumped the mobile patch version from 1.4.0 (51) for the next Xcode archive on the UI branch.
+  - *Tech Notes*: Updated `pubspec.yaml` and regenerated the Flutter iOS Release configuration. Verified with `xcodebuild -showBuildSettings` that Runner and DeviceActivityMonitorExtension both resolve MARKETING_VERSION to 1.4.1 and CURRENT_PROJECT_VERSION to 52, with code signing enabled. No signing or dependency changes.
+
 - [2026-12-25 17:58 CET]: Evolve mobile UI consistency and accessibility review
   - *Details*: Reviewed the current app across all 15 Flutter screens, shared controls, secondary views and onboarding. Fixed compact layouts in calendars, habit and goal forms, statistics, authentication, logs and settings. Made the full Life grid and Health and Screen Time permission controls scrollable. Aligned accent contrast, status colors, activity indicators and feedback. Corrected tutorial replay from Goals and Statistics, empty Trend results, calendar preference parsing, Coach time formatting, export copy and untranslated labels in five locales.
   - *Tech Notes*: Added a shared foreground contrast helper and responsive statistics grid. Regenerated Slang translations. No new dependencies, endpoints, permissions, migrations or manual setup. Regression tests cover theme contrast, replay from both tabs, empty trends, saved view aliases, Life canvas size and Health access.
   - *Verification*: All 1,174 Flutter tests passed. Dart analysis reported only 21 existing anonKey deprecation notices. Built and launched the debug app on an iPhone 17 Pro simulator running iOS 26.5 using a temporary GEM_PATH. The local gallery at build/evolve-design/index.html and verified build/Evolve-UI-audit.zip include 59 paired Flutter previews and one simulator capture. Compact layout checks used 320 × 568 at 1.5× text in English, Italian, German, Spanish and Arabic. Preview cases include repeated entry and tab states with sample data. Android SDK unavailable. Live account, purchase, cloud and hardware-backed services were outside the simulated checks.
+
+- [2026-12-25 19:31 CET]: Mobile patch release 1.4.2 (53)
+  - *Details*: Increased the Flutter version from 1.4.1+52 to 1.4.2+53 in `pubspec.yaml`.
+  - *Tech Notes*: Regenerated the iOS Release configuration and verified with xcodebuild that Runner and DeviceActivityMonitorExtension both resolve MARKETING_VERSION to 1.4.2 and CURRENT_PROJECT_VERSION to 53. Android inherits both values from Flutter.
 
 - [2026-12-25 19:34 CET]: Full-row goal and habit colors
   - *Details*: Applied a uniform tint to categorized goal cards, daily habit rows, habit management and both selection sheets. Removed the small goal dot and kept uncategorized cards neutral.
@@ -2637,6 +2645,11 @@ Implementation and verification complete. The local comparison gallery is availa
   - *Tech Notes*: Flutter implicit animations share a 280 ms ease-in-out curve and follow the system reduced-motion setting. No new dependencies, storage changes or manual setup.
   - *Verification*: All 43 focused navigation and tutorial tests plus the Flutter preview passed. Coverage includes reversing a transition, direct switching between Goals and Statistics, reduced motion and compact right-to-left layouts. Dart analysis found no issues in the changed navigation files. Reviewed transition frames and exported build/dock/navigation.gif.
 
+- [2026-12-26 17:57 CET]: Unified mobile Statistics for habits and goals
+  - *Details*: Added the Habits and Goals switch, shortcuts from Today and the Goals planner, a shared habit period selector, interactive charts, comparisons, calendar history, individual targets and streaks, and evidence-based insights. Separated archived and upcoming habits. Goal reports show current status by planned period, with upcoming goals excluded from completion and overdue status inferred without writes. Updated onboarding, Pro entry points and the reminder action label in all five languages.
+  - *Tech Notes*: Statistics uses one Dart aggregation path over existing Private and Account records. Scheduled past days without entries count toward consistency and are shown separately from explicit misses. Skips, known verification gaps and pending sessions today are excluded. Historical weekday schedules are estimated from current schedules and recorded outcomes. The goal history view reuses the existing aggregation and charts with eligible goals. No new dependencies, endpoints, migrations or manual setup.
+  - *Verification*: All 1,219 Flutter tests passed. Dart analysis reported no issues in the 17 changed source and test files. Reviewed sample Flutter renders across both themes and validated the 12-image gallery in build/statistics/index.html. Verification used local fixtures, without a live cloud account or physical device.
+
 - [2026-12-26 19:57 CET]: Clearer completed goals
   - *Details*: Completed goals immediately show a green check, a stronger title and a trophy badge labeled “Goal reached”. Category fills and failed rows retain their existing appearance.
   - *Tech Notes*: GoalItemWidget uses the existing theme and localized celebration title. Completed numeric goals retain their progress values without repeating the reached label. No changes to persistence, dependencies or setup.
@@ -2645,6 +2658,15 @@ Implementation and verification complete. The local comparison gallery is availa
 - [2026-12-26 19:58 CET]: Mobile patch release 1.4.3 (54)
   - *Details*: Increased the Flutter marketing version from 1.4.2 to 1.4.3 and the build number from 53 to 54 in pubspec.yaml.
   - *Tech Notes*: Regenerated the iOS Release configuration. Xcode confirmed version 1.4.3 and build 54 for Runner and DeviceActivityMonitorExtension. Android inherits both values from Flutter.
+
+- [2026-12-27 09:56 CET]: Classic and New interfaces in one app
+  - *Details*: Added an Interface selector under App Settings → Appearance & Visual in all five languages. Existing installations start in Classic and fresh installations start in New. Classic brings back the dashboard, calendar, navigation, Goals, Performance Analysis, Statistics and guided tour from main. Both layouts use the same records, profile, access controls and theme preferences. Switching keeps Settings open, preserves a goal draft and prompts before discarding a pending day edit.
+  - *Tech Notes*: Startup checks consent, data mode and tutorial markers once, before onboarding, and saves the device preference under `mobile_interface` in SharedPreferences. Riverpod switches the home screen and theme within the existing router. Shared screens retain current contrast and compact layout fixes. Restored `tutorial_coach_mark` at 1.3.4 for Classic. No new endpoints, database changes or manual setup.
+  - *Verification*: All 1,236 Flutter tests passed, including upgrade defaults, relaunches, changes in both directions, the complete Classic tour and compact layouts. Dart analysis reported only 21 existing `anonKey` deprecation notices. Reviewed the eight local Flutter renders in `build/interface/index.html`. The previews use sample data. Verification did not use a physical device or a live cloud account.
+
+### Current Status — 2026-12-27 09:56 CET
+
+- Implementation and verification are complete on `feat/mobile-ui-redesign`. Both versions are available from the same settings screen.
 
 - [2026-12-28 16:48 CET]: Evolve for Apple Watch
   - *Details*: Added a native SwiftUI companion for watchOS 10 and later. Today has the Evolve dial, scheduled habits, Done, Undo, Missed, Digital Crown target entry and deliberate automatic overrides. Goals supports creating goals in the current week, month, quarter, year or lifetime, selecting existing categories and completing, failing or reopening goals. Check-in records mood and energy from 0 to 10. Circular and rectangular WidgetKit accessories show counts, including the Smart Stack layout. Reminder actions use the iPhone category and a local ten-minute snooze. The interface supports English, Italian, Spanish, German and Arabic.

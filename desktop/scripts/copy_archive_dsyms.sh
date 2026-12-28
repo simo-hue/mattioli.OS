@@ -10,22 +10,16 @@ set -eu
 # crashes and the "Upload Symbols Failed / the archive did not include a dSYM
 # ... with the UUIDs [...]" warning disappears.
 #
-# Three passes, most-specific first:
-#   1. SPM binary dependencies (e.g. Sentry.xcframework) ship a prebuilt dSYM
-#      under DerivedData/.../SourcePackages/artifacts.
-#   2. Flutter-generated dSYMs. Flutter emits "<name>.framework.dSYM" for its
-#      code-asset frameworks (objective_c.framework from
-#      flutter_secure_storage_darwin, App.framework, ...) somewhere under
-#      BUILT_PRODUCTS_DIR, but only during a fresh (non-incremental) build and
-#      it never copies them into the archive's dSYMs folder. Search recursively
-#      and forward each real (fully-symbolicated) dSYM we find.
-#   3. Fallback guarantee. For any framework still lacking a dSYM in the archive,
-#      generate one with dsymutil straight from the embedded binary. If the
-#      binary is stripped this yields a UUID-matching dSYM (enough to clear the
-#      App Store Connect warning); if it still carries a debug map the dSYM is
-#      fully symbolicated. This makes a clean upload deterministic even when
-#      pass 2 finds nothing (e.g. an incremental archive that reused a cached
-#      native-assets build).
+# Three passes, accepting existing/source symbols only when every embedded
+# architecture UUID is covered and the DWARF bundle verifies:
+#   1. Matching prebuilt symbols from SourcePackages/artifacts.
+#   2. Matching Flutter-generated framework symbols under BUILT_PRODUCTS_DIR.
+#   3. Generate missing symbols with dsymutil, then verify every UUID. For
+#      Sentry, this fallback is allowed only for Xcode's empty resource stub;
+#      a real dynamic SDK must have matching supplied symbols. Other stripped
+#      frameworks can yield minimal UUID metadata rather than full debug info.
+# Generation or validation failures fail the archive instead of silently
+# leaving mismatched symbols. Unrelated platform variants are never copied.
 # ---------------------------------------------------------------------------
 
 # Only archive / `xcodebuild install` builds produce (or need) an archive dSYMs
@@ -43,6 +37,25 @@ mkdir -p "${DSYM_DEST}"
 
 log() { echo "note: [copy_archive_dsyms] $*"; }
 
+APP="${CODESIGNING_FOLDER_PATH:-}"
+if [ -z "${APP}" ] || [ ! -d "${APP}" ]; then
+  APP="$(find "${BUILT_PRODUCTS_DIR:-/nonexistent}" -maxdepth 1 -name "*.app" -type d 2>/dev/null | head -n 1)"
+fi
+
+# Universal macOS binaries need symbols for EVERY architecture, not just the
+# first dwarfdump row. Reject unreadable/empty symbol bundles as well.
+matches_binary() {
+  check_binary_ids="$(xcrun dwarfdump --uuid "$1")" || return 1
+  check_symbol_ids="$(xcrun dwarfdump --uuid "$2")" || return 1
+  check_binary_ids="$(printf '%s\n' "$check_binary_ids" | awk '/^UUID:/ {print $2}')"
+  check_symbol_ids="$(printf '%s\n' "$check_symbol_ids" | awk '/^UUID:/ {print $2}')"
+  [ -n "$check_binary_ids" ] || return 1
+  for check_uuid in $check_binary_ids; do
+    printf '%s\n' "$check_symbol_ids" | grep -Fxq "$check_uuid" || return 1
+  done
+  xcrun dwarfdump --verify "$2" >/dev/null 2>&1
+}
+
 # Copy a single .dSYM bundle into the archive dSYMs folder (idempotent, safe).
 install_dsym() {
   src="$1"
@@ -53,6 +66,16 @@ install_dsym() {
   if [ "${src}" = "${dest}" ]; then
     return 0
   fi
+  candidate_name="$(basename "${src}" .framework.dSYM)"
+  candidate_binary="${APP}/Contents/Frameworks/${candidate_name}.framework/${candidate_name}"
+  [ -f "$candidate_binary" ] || candidate_binary="${APP}/Contents/Frameworks/${candidate_name}.framework/Versions/A/${candidate_name}"
+  [ -f "$candidate_binary" ] || return 0
+  # SourcePackages contains many platforms/variants with identical bundle
+  # names. Never overwrite correct symbols with an unrelated variant.
+  if [ -d "$dest" ] && matches_binary "$candidate_binary" "$dest"; then
+    return 0
+  fi
+  matches_binary "$candidate_binary" "$src" || return 0
   rm -rf "${dest}"
   cp -a "${src}" "${dest}"
   log "forwarded dSYM $(basename "${src}")"
@@ -79,10 +102,6 @@ if [ -n "${BUILT_PRODUCTS_DIR:-}" ] && [ -d "${BUILT_PRODUCTS_DIR}" ]; then
 fi
 
 # 3) Fallback: guarantee a dSYM for every framework embedded in the built app.
-APP="${CODESIGNING_FOLDER_PATH:-}"
-if [ -z "${APP}" ] || [ ! -d "${APP}" ]; then
-  APP="$(find "${BUILT_PRODUCTS_DIR:-/nonexistent}" -maxdepth 1 -name "*.app" -type d 2>/dev/null | head -n 1)"
-fi
 if [ -n "${APP}" ] && [ -d "${APP}/Contents/Frameworks" ]; then
   for fw in "${APP}/Contents/Frameworks"/*.framework; do
     [ -d "${fw}" ] || continue
@@ -93,19 +112,31 @@ if [ -n "${APP}" ] && [ -d "${APP}/Contents/Frameworks" ]; then
     dest="${DSYM_DEST}/${name}.framework.dSYM"
     # A real dSYM was already placed by pass 1/2 or by Xcode itself — check UUIDs.
     if [ -d "${dest}" ]; then
-      bin_uuid="$(dwarfdump --uuid "${bin}" | head -n 1 | awk '{print $2}')"
-      if [ -n "${bin_uuid}" ] && ! dwarfdump --uuid "${dest}" | grep -q "${bin_uuid}"; then
+      if ! matches_binary "${bin}" "${dest}"; then
         log "existing dSYM for ${name} has mismatched UUIDs. Regenerating..."
         rm -rf "${dest}"
       else
         continue
       fi
     fi
-    if xcrun dsymutil "${bin}" -o "${dest}" >/dev/null 2>&1; then
+    # Sentry's static resource framework gets an empty executable injected by
+    # Xcode. Real dynamic Sentry code must use its supplied SDK symbols instead.
+    if [ "$name" = Sentry ]; then
+      if ! xcrun otool -l "$bin" | awk '
+        $1 == "sectname" { text = ($2 == "__text") }
+        text && $1 == "size" { count++; if ($2 !~ /^0x0+$/) nonempty = 1; text = 0 }
+        END { if (!count || nonempty) exit 1 }
+      '; then
+        echo 'error: Sentry contains executable code; supply its matching SDK dSYM.'
+        exit 1
+      fi
+    fi
+    if xcrun dsymutil --quiet "${bin}" -o "${dest}" && matches_binary "${bin}" "${dest}"; then
       log "generated fallback dSYM ${name}.framework.dSYM"
     else
       rm -rf "${dest}"
-      log "could not generate a dSYM for ${name} (skipped)"
+      echo "error: could not generate a matching dSYM for ${name}"
+      exit 1
     fi
   done
 fi

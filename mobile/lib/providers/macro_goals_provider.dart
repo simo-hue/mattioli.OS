@@ -141,7 +141,10 @@ class MacroGoalsNotifier extends Notifier<MacroGoalsState> {
       // Joined into one barrier so [ensureLoaded] cannot resolve before BOTH
       // legs have settled — the seed's Keychain round trip routinely outlives
       // the server call, which returns in milliseconds when it fails.
-      _initialLoad = loadBarrier([_seedFromCache(user.id), _syncFromSupabase()]);
+      _initialLoad = loadBarrier([
+        _seedFromCache(user.id),
+        _syncFromSupabase(),
+      ]);
     }
 
     return MacroGoalsState(goals: const [], isLoading: _initialLoad != null);

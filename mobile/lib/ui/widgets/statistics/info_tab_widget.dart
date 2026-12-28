@@ -1,4 +1,5 @@
 import '../../kit/evolve_spinner.dart';
+import 'metric_grid.dart';
 import 'package:flutter/material.dart';
 import '../../kit/evolve_async_error.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -86,27 +87,12 @@ class InfoTabWidget extends ConsumerWidget {
                   _TopHabitCorrelationsSection(goalIds: top3Ids),
                 const SizedBox(height: 16),
                 if (top3Ids.isNotEmpty)
-                  ExpansionTile(
-                    key: PageStorageKey('correlations-${top3Ids.first}'),
-                    initiallyExpanded: true,
-                    tilePadding: EdgeInsets.zero,
-                    shape: const Border(),
-                    collapsedShape: const Border(),
-                    title: Text(
-                      context.t.statistics.correlationAnalysis,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    children: [
-                      _CorrelationsSection(
-                        goalId: top3Ids.first,
-                        isPositive: true,
-                      ),
-                      const SizedBox(height: 16),
-                      _CorrelationsSection(
-                        goalId: top3Ids.first,
-                        isPositive: false,
-                      ),
-                    ],
+                  _CorrelationsSection(goalId: top3Ids.first, isPositive: true),
+                const SizedBox(height: 16),
+                if (top3Ids.isNotEmpty)
+                  _CorrelationsSection(
+                    goalId: top3Ids.first,
+                    isPositive: false,
                   ),
                 const SizedBox(height: 32),
               ],
@@ -197,155 +183,157 @@ class _TopStatsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final t = context.t.statistics;
-    Widget metric(String title, String value, String caption, IconData icon) =>
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: context.panel(radius: 20, tint: context.signal),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(icon, size: 16, color: context.signal),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: TextStyle(
-                        color: colors.foreground,
-                        fontWeight: FontWeight.w500,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  value,
-                  style: TextStyle(
-                    color: colors.foreground,
-                    fontSize: 40,
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: -1.7,
-                    height: 1.15,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                caption,
-                style: TextStyle(color: colors.mutedForeground, fontSize: 13),
-              ),
-            ],
+    return MetricGrid(
+      children: [
+        _StatCard(
+          icon: LucideIcons.target,
+          title: context.t.statistics.completion,
+          value: completion,
+          subtitle: context.t.statistics.globalTxt,
+          accentColor: Theme.of(context).colorScheme.primary,
+        ),
+        _StatCard(
+          icon: LucideIcons.flame,
+          title: context.t.statistics.bestStreak,
+          value: bestStreak,
+          subtitle: context.t.statistics.days,
+          accentColor: Theme.of(context).colorScheme.primary,
+        ),
+        _StatCard(
+          icon: LucideIcons.trophy,
+          title: context.t.statistics.topPerformer,
+          value: topPerformer,
+          subtitle: '$topPerformerRate ${context.t.statistics.rate}',
+          accentColor: Theme.of(context).colorScheme.primary,
+        ),
+        _StatCard(
+          icon: LucideIcons.triangleAlert,
+          title: context.t.statistics.criticalDay,
+          value: tWeekday(context, criticalDay),
+          subtitle: context.t.statistics.focusRequired,
+          accentColor: const Color(0xFFEF4444),
+        ),
+      ],
+    );
+  }
+}
+
+class _StatCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String value;
+  final String subtitle;
+  final Color accentColor;
+
+  const _StatCard({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.subtitle,
+    required this.accentColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: context.appColors.card,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: context.appColors.border, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 15,
+            offset: const Offset(0, 8),
           ),
-        );
-    Widget detail(IconData icon, String title, String value, String subtitle) =>
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            children: [
-              Icon(icon, size: 18, color: context.signal),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        ],
+      ),
+      clipBehavior: Clip.hardEdge,
+      child: Stack(
+        children: [
+          // Subtler Gradient Glow
+          PositionedDirectional(
+            end: -20,
+            bottom: -20,
+            child: Container(
+              width: 100,
+              height: 100,
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  colors: [
+                    accentColor.withValues(alpha: 0.15),
+                    accentColor.withValues(alpha: 0),
+                  ],
+                ),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
                   children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        color: colors.mutedForeground,
-                        fontSize: 12,
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: accentColor.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(8),
                       ),
+                      child: Icon(icon, size: 14, color: accentColor),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      value,
-                      style: TextStyle(
-                        color: colors.foreground,
-                        fontWeight: FontWeight.w500,
-                        fontSize: 16,
-                        letterSpacing: -.35,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: context.appColors.mutedForeground,
+                          letterSpacing: 0.5,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  subtitle,
-                  textAlign: TextAlign.end,
-                  style: TextStyle(fontSize: 13, color: colors.mutedForeground),
-                ),
-              ),
-            ],
-          ),
-        );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final wide =
-                MediaQuery.textScalerOf(context).scale(44) <
-                constraints.maxWidth * .2;
-            final width = wide
-                ? (constraints.maxWidth - 10) / 2
-                : constraints.maxWidth;
-            return Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                SizedBox(
-                  width: width,
-                  child: metric(
-                    t.completion,
-                    completion,
-                    t.globalTxt,
-                    LucideIcons.circleDashed,
-                  ),
-                ),
-                SizedBox(
-                  width: width,
-                  child: metric(
-                    t.bestStreak,
-                    bestStreak,
-                    t.days,
-                    LucideIcons.flame,
-                  ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 8),
+                    Text(
+                      value,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: context.appColors.foreground,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle.toUpperCase(),
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 8,
+                        fontWeight: FontWeight.w700,
+                        color: accentColor.withValues(alpha: 0.8),
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                  ],
                 ),
               ],
-            );
-          },
-        ),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          decoration: context.panel(radius: 20),
-          child: Column(
-            children: [
-              detail(
-                LucideIcons.trendingUp,
-                t.topPerformer,
-                topPerformer,
-                '$topPerformerRate ${t.rate}',
-              ),
-              const Divider(height: 1, indent: 30),
-              detail(
-                LucideIcons.scanLine,
-                t.criticalDay,
-                tWeekday(context, criticalDay),
-                t.focusRequired,
-              ),
-            ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

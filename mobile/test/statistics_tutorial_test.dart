@@ -58,7 +58,7 @@ void main() {
     await _pumpStatisticsTutorialScreen(tester);
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Filter by Habit'), findsOneWidget);
+    expect(find.text(t.tutorial.filterByHabit), findsOneWidget);
   });
 
   testWidgets('statistics tutorial pending state ignores surface taps', (
@@ -66,13 +66,13 @@ void main() {
   ) async {
     await _pumpStatisticsTutorialScreen(tester);
 
-    expect(find.text('Filter by Habit'), findsOneWidget);
+    expect(find.text(t.tutorial.filterByHabit), findsOneWidget);
 
     await tester.tapAt(const Offset(24, 24));
     await tester.pump();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Filter by Habit'), findsOneWidget);
+    expect(find.text(t.tutorial.filterByHabit), findsOneWidget);
   });
 
   testWidgets(
@@ -84,7 +84,7 @@ void main() {
       await tester.pump();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Statistics Sections'), findsOneWidget);
+      expect(find.text(t.tutorial.statisticsSections), findsOneWidget);
     },
   );
 }

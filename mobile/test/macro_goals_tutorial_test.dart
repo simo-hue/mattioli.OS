@@ -116,10 +116,13 @@ void main() {
 
     expect(find.text('Planning Type'), findsOneWidget);
 
-    await tester.tap(find.text('Performance Analysis'), warnIfMissed: false);
+    await tester.tap(
+      find.text(t.macroGoals.performanceAnalysis),
+      warnIfMissed: false,
+    );
     await tester.pump();
 
-    expect(find.text('Performance'), findsNothing);
+    expect(find.text(t.reports.goals), findsNothing);
     expect(tester.takeException(), isNull);
     expect(find.text('Planning Type'), findsOneWidget);
   });

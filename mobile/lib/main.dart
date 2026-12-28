@@ -16,7 +16,9 @@ import 'core/sentry_service.dart';
 import 'providers/shared_prefs_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/auth_provider.dart';
-import 'ui/screens/dashboard_screen.dart';
+import 'core/classic_theme.dart';
+import 'providers/interface_provider.dart';
+import 'ui/screens/interface_home.dart';
 import 'ui/screens/auth_screen.dart';
 import 'ui/screens/data_mode_choice_screen.dart';
 import 'ui/screens/consent_screen.dart';
@@ -70,6 +72,8 @@ void main() async {
       'missing data-mode preference',
     );
   }
+
+  await initializeInterface(prefs);
 
   final startsInPrivateMode =
       prefs.getString('active_data_mode') == AppDataMode.private.name;
@@ -382,8 +386,8 @@ class _PrivateAwareHome extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isPrivate = ref.watch(activeDataModeProvider) == AppDataMode.private;
     return isPrivate
-        ? const PrivateModeGate(child: HomeScreen())
-        : const HomeScreen();
+        ? const PrivateModeGate(child: InterfaceHome())
+        : const InterfaceHome();
   }
 }
 
@@ -1075,10 +1079,15 @@ class _EvolveAppState extends ConsumerState<EvolveApp>
       platformIsDark: platformIsDark,
     );
 
+    final classic = ref.watch(interfaceProvider) == AppInterface.classic;
     return MaterialApp.router(
       title: 'Evolve',
-      theme: AppTheme.lightTheme(accent),
-      darkTheme: AppTheme.darkTheme(accent),
+      theme: classic
+          ? ClassicTheme.lightTheme(accent)
+          : AppTheme.lightTheme(accent),
+      darkTheme: classic
+          ? ClassicTheme.darkTheme(accent)
+          : AppTheme.darkTheme(accent),
       themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
       locale: TranslationProvider.of(context).flutterLocale,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

@@ -45,10 +45,15 @@ class EvolveSheetTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final classic = context.appColors.isClassic;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 12, 28, 16),
+      padding: classic
+          ? const EdgeInsets.fromLTRB(16, 4, 16, 8)
+          : const EdgeInsets.fromLTRB(28, 12, 28, 16),
       child: Align(
-        alignment: AlignmentDirectional.centerStart,
+        alignment: classic
+            ? Alignment.center
+            : AlignmentDirectional.centerStart,
         child: Semantics(
           header: true,
           child: Text(
@@ -57,9 +62,9 @@ class EvolveSheetTitle extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontFamily: 'Inter',
-              fontSize: 21,
+              fontSize: classic ? 17 : 21,
               letterSpacing: -.55,
-              fontWeight: FontWeight.w500,
+              fontWeight: classic ? FontWeight.w600 : FontWeight.w500,
               color: context.appColors.foreground,
             ),
           ),
@@ -275,7 +280,13 @@ class EvolveListSection extends StatelessWidget {
       }
     }
     return Container(
-      decoration: context.panel(radius: 20),
+      decoration: colors.isClassic
+          ? BoxDecoration(
+              color: colors.cardElevated,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: colors.border),
+            )
+          : context.panel(radius: 20),
       clipBehavior: Clip.antiAlias,
       child: Column(mainAxisSize: MainAxisSize.min, children: rows),
     );
@@ -295,10 +306,16 @@ class EvolveIconTile extends StatelessWidget {
       width: _kTileSize,
       height: _kTileSize,
       decoration: BoxDecoration(
-        color: tint.withValues(alpha: .1),
-        borderRadius: BorderRadius.circular(10),
+        color: tint.withValues(alpha: context.appColors.isClassic ? .2 : .1),
+        borderRadius: BorderRadius.circular(
+          context.appColors.isClassic ? _kTileRadius : 10,
+        ),
       ),
-      child: Icon(icon, size: 18, color: tint),
+      child: Icon(
+        icon,
+        size: context.appColors.isClassic ? 16 : 18,
+        color: tint,
+      ),
     );
   }
 }

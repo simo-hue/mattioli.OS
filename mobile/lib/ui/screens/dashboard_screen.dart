@@ -1,6 +1,4 @@
-import '../kit/evolve_toast.dart';
 import 'dart:async';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' show DateFormat, toBeginningOfSentenceCase;
@@ -16,7 +14,7 @@ import '../kit/evolve_header.dart';
 import '../kit/evolve_surface.dart';
 import '../../providers/goal_provider.dart';
 import '../../providers/user_provider.dart';
-import '../../providers/auth_provider.dart';
+import '../widgets/dashboard_setup.dart';
 import '../../core/data_mode.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../widgets/profile_avatar_image.dart';
@@ -36,7 +34,6 @@ import '../../core/haptics.dart';
 import '../kit/evolve_button.dart';
 import '../../providers/tutorial_provider.dart';
 import '../widgets/tutorial_overlay.dart';
-import '../../core/app_logger.dart';
 import '../../i18n/translations.g.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -49,12 +46,13 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, DashboardSetup<HomeScreen> {
   bool _calendarOpen = false;
+  bool _goalStatistics = false;
   // Null follows today's date across midnight. A past selection stays on
   // screen until the user returns or a new day starts.
   DateTime? _selectedDay;
-  final _dayDetails = GlobalKey<DayDetailsModalState>();
+  late final _dayDetails = ref.read(inlineDayEditorProvider);
   late DateTime _today;
   Timer? _midnight;
   late final AppLifecycleListener _lifecycle;
@@ -98,7 +96,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   final GlobalKey _homeNavKey = GlobalKey();
   final GlobalKey _goalsNavKey = GlobalKey();
   bool _isRunningStartupOnboardingFlow = false;
-  bool _isNameDialogOpen = false;
   bool _isWelcomeDialogOpen = false;
   bool _isDashboardTutorialShowing = false;
 
@@ -122,7 +119,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     // Don't start it behind the biometric lock — the build() listener resumes
     // the flow once the lock overlay is dismissed.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!ref.read(biometricLockActiveProvider)) {
+      if (mounted && !ref.read(biometricLockActiveProvider)) {
         _runStartupOnboardingFlow();
       }
     });
@@ -133,39 +130,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
     _isRunningStartupOnboardingFlow = true;
     try {
-      final isProfileReady = await _ensureProfileNameReady();
+      final isProfileReady = await ensureProfileNameReady();
       if (!isProfileReady || !mounted) return;
       _checkTutorial();
       _resumeInterruptedTutorialFlow();
     } finally {
       _isRunningStartupOnboardingFlow = false;
     }
-  }
-
-  Future<bool> _ensureProfileNameReady() async {
-    final authState = ref.read(authProvider);
-    if (!authState.canAccessApp) {
-      return false;
-    }
-
-    if (authState.dataMode != AppDataMode.private) {
-      return true;
-    }
-
-    final userProfile = await ref
-        .read(userProfileProvider.notifier)
-        .loadPrivateProfile();
-    if (!mounted) return false;
-
-    final shouldPrompt = shouldPromptForStartupName(
-      authState: authState,
-      userProfile: userProfile,
-    );
-    if (!shouldPrompt) {
-      return true;
-    }
-
-    return _showNameDialog(isPrivateMode: true);
   }
 
   /// Puts the user back on the page where an interrupted tour resumes.
@@ -182,6 +153,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (!ref.read(goalsTutorialProvider)) {
       _onItemTapped(2, bypassTutorialLock: true);
     } else if (!ref.read(statsTutorialProvider)) {
+      _goalStatistics = false;
       _onItemTapped(0, bypassTutorialLock: true);
     }
   }
@@ -191,7 +163,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     if (!hasSeenTutorial &&
         mounted &&
         !ref.read(biometricLockActiveProvider) &&
-        !_isNameDialogOpen &&
+        !isNameDialogOpen &&
         !_isWelcomeDialogOpen &&
         !_isDashboardTutorialShowing) {
       final details = _dayDetails.currentState;
@@ -328,51 +300,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     _midnight?.cancel();
     _lifecycle.dispose();
     super.dispose();
-  }
-
-  Future<bool> _showNameDialog({required bool isPrivateMode}) async {
-    if (_isNameDialogOpen || !mounted) return false;
-
-    _isNameDialogOpen = true;
-    try {
-      final didSave = await showDialog<bool>(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) {
-          return _NamePromptDialog(
-            onSave: (name) =>
-                _saveProfileName(name, isPrivateMode: isPrivateMode),
-          );
-        },
-      );
-
-      return didSave ?? false;
-    } finally {
-      _isNameDialogOpen = false;
-    }
-  }
-
-  Future<bool> _saveProfileName(
-    String name, {
-    required bool isPrivateMode,
-  }) async {
-    if (isPrivateMode) {
-      try {
-        await ref
-            .read(userProfileProvider.notifier)
-            .updatePrivateProfile(fullName: name);
-        return true;
-      } catch (e, stack) {
-        AppLogger.error(
-          '[Profile] Private profile name update error',
-          e,
-          stack,
-        );
-        return false;
-      }
-    }
-
-    return ref.read(authProvider.notifier).updateProfileName(name);
   }
 
   bool _isTutorialFlowIncomplete() {
@@ -913,6 +840,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     switch (index) {
       case 0:
         return StatisticsScreen(
+          today: _today,
+          goals: _goalStatistics,
+          onSection: (value) => _goalStatistics = value,
           isActive: _selectedNavIndex == 0,
           onSkipTutorial: _skipTour,
           onFinishTutorial: () {
@@ -920,13 +850,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           },
         );
       case 1:
-        return _HomeTabWrapper(child: _buildHomeBody(currentView));
+        return HomeTabWrapper(child: _buildHomeBody(currentView));
       case 2:
         return MacroGoalsScreen(
+          onStatistics: () {
+            setState(() => _goalStatistics = true);
+            _onItemTapped(0);
+          },
           isActive: _selectedNavIndex == 2,
           statsNavKey: _statsNavKey,
           onSkipTutorial: _skipTour,
           onFinishTutorial: () {
+            _goalStatistics = false;
             _onItemTapped(0, bypassTutorialLock: true);
           },
         );
@@ -1006,204 +941,6 @@ class _TourPage extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _NamePromptDialog extends ConsumerStatefulWidget {
-  const _NamePromptDialog({required this.onSave});
-
-  final Future<bool> Function(String name) onSave;
-
-  @override
-  ConsumerState<_NamePromptDialog> createState() => _NamePromptDialogState();
-}
-
-class _NamePromptDialogState extends ConsumerState<_NamePromptDialog> {
-  late final TextEditingController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Future<void> _handleSubmit() async {
-    final name = _controller.text.trim();
-    if (name.isEmpty) return;
-
-    ref.hapticMedium();
-    final success = await widget.onSave(name);
-    if (!mounted) return;
-
-    if (success) {
-      Navigator.pop(context, true);
-      return;
-    }
-
-    showEvolveToast(
-      context,
-      message: context.t.habits.errorSavingPleaseTryAgain,
-      kind: EvolveToastKind.error,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return PopScope(
-      canPop: false,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-        child: Dialog(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          child: Container(
-            padding: const EdgeInsets.all(28),
-            decoration: BoxDecoration(
-              color: context.appColors.card.withValues(alpha: 0.95),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: context.appColors.border.withValues(alpha: 0.5),
-                width: 1.5,
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Icon
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.primary.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.person_outline,
-                    size: 32,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(height: 24),
-
-                Text(
-                  context.t.habits.welcomeToEvolve,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 22,
-                    fontWeight: FontWeight.w600,
-                    color: context.appColors.foreground,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  context.t.habits.toStartWhatShouldWeCall,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 14,
-                    color: context.appColors.mutedForeground,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 24),
-
-                TextField(
-                  controller: _controller,
-                  decoration: InputDecoration(
-                    labelText: context.t.habits.yourName,
-                    labelStyle: TextStyle(
-                      color: context.appColors.mutedForeground,
-                      fontSize: 14,
-                    ),
-                    floatingLabelStyle: TextStyle(
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    filled: true,
-                    fillColor: context.appColors.background.withValues(
-                      alpha: 0.5,
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 16,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: context.appColors.border.withValues(alpha: 0.5),
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: Theme.of(context).colorScheme.primary,
-                        width: 1.5,
-                      ),
-                    ),
-                  ),
-                  style: TextStyle(
-                    color: context.appColors.foreground,
-                    fontFamily: 'Inter',
-                  ),
-                ),
-                const SizedBox(height: 24),
-
-                // Action Button
-                GestureDetector(
-                  onTap: _handleSubmit,
-                  child: Container(
-                    width: double.infinity,
-                    height: 54,
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Center(
-                      child: Text(
-                        context.t.habits.startNow,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onPrimary,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.2,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HomeTabWrapper extends StatefulWidget {
-  final Widget child;
-  const _HomeTabWrapper({required this.child});
-
-  @override
-  State<_HomeTabWrapper> createState() => _HomeTabWrapperState();
-}
-
-class _HomeTabWrapperState extends State<_HomeTabWrapper>
-    with AutomaticKeepAliveClientMixin {
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    return widget.child;
-  }
-
-  @override
-  bool get wantKeepAlive => true;
 }
 
 class _TodayStrip extends ConsumerWidget {

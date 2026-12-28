@@ -63,7 +63,7 @@ class LifeViewWidget extends ConsumerWidget {
     return SingleChildScrollView(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-        decoration: context.panel(),
+        decoration: context.panel(radius: context.appColors.isClassic ? 14 : 22),
         child: Column(
           children: [
             // Title
@@ -353,7 +353,7 @@ class _NeedsDateOfBirth extends StatelessWidget {
     return SingleChildScrollView(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
-        decoration: context.panel(),
+        decoration: context.panel(radius: context.appColors.isClassic ? 14 : 22),
         child: Column(
           children: [
             Text(

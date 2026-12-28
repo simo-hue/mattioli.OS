@@ -190,15 +190,37 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const EvolveBanner(height: 86),
+                      if (context.appColors.isClassic)
+                        Center(
+                          child: Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: context.appColors.card,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: context.appColors.border,
+                              ),
+                            ),
+                            child: Icon(
+                              LucideIcons.shieldCheck,
+                              size: 40,
+                              color: primaryColor,
+                            ),
+                          ),
+                        )
+                      else
+                        const EvolveBanner(height: 86),
                       const SizedBox(height: 22),
                       Semantics(
                         header: true,
                         child: Text(
                           context.t.consent.onboardingTitle,
+                          textAlign: context.appColors.isClassic
+                              ? TextAlign.center
+                              : TextAlign.start,
                           style: TextStyle(
                             color: context.appColors.foreground,
-                            fontSize: 32,
+                            fontSize: context.appColors.isClassic ? 24 : 32,
                             height: 1.1,
                             fontWeight: FontWeight.w600,
                             letterSpacing: -1.2,
@@ -208,6 +230,9 @@ class _ConsentScreenState extends ConsumerState<ConsentScreen> {
                       const SizedBox(height: 12),
                       Text(
                         context.t.consent.onboardingSubtitle,
+                        textAlign: context.appColors.isClassic
+                            ? TextAlign.center
+                            : TextAlign.start,
                         style: TextStyle(
                           color: context.appColors.mutedForeground,
                           fontSize: 15,

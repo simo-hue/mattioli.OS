@@ -64,3 +64,11 @@ flutter build ipa --release
   # Or to upload everything including descriptions (dry-run first!):
   fastlane metadata
   ```
+
+## iOS Sentry symbols — 2026-10-06
+
+- [ ] In Xcode Organizer, validate/distribute `/Users/simo/Library/Developer/Xcode/Archives/2026-10-06/Runner Sentry symbols verified.xcarchive` (version 1.4.0 (51)), or create a fresh archive from the updated project. Its Sentry dSYM matches the reported UUID and the signed app has passed local verification. Older archives do not pick up this build-phase fix automatically. No App Store upload was performed in this task.
+
+## macOS Sentry symbols — 2026-10-06
+
+- [ ] Validate `/Users/simo/Library/Developer/Xcode/Archives/2026-10-06/Evolve macOS Sentry verified.xcarchive` in Xcode Organizer. This signed verification archive is version 1.4.0 build 30; create a fresh archive with the intended release build number before distribution if build 30 has already been uploaded. Both Intel and Apple Silicon symbols passed local verification. No App Store upload was performed.

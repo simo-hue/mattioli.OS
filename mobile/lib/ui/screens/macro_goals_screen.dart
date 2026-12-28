@@ -17,7 +17,7 @@ import '../../providers/macro_goals_provider.dart';
 import '../../providers/macro_goal_categories_provider.dart';
 import '../widgets/macro_goals/goal_item_widget.dart';
 import '../widgets/macro_goals/add_goal_bar.dart';
-import '../widgets/macro_goals/macro_goals_stats_view.dart';
+import 'statistics_screen.dart';
 import '../../core/haptics.dart';
 import '../../providers/tutorial_provider.dart';
 import '../widgets/tutorial_overlay.dart';
@@ -25,12 +25,14 @@ import '../../i18n/translations.g.dart';
 
 class MacroGoalsScreen extends ConsumerStatefulWidget {
   final bool isActive;
+  final VoidCallback? onStatistics;
   final VoidCallback? onFinishTutorial;
   final VoidCallback? onSkipTutorial;
   final GlobalKey? statsNavKey;
   const MacroGoalsScreen({
     super.key,
     required this.isActive,
+    this.onStatistics,
     this.onFinishTutorial,
     this.onSkipTutorial,
     this.statsNavKey,
@@ -42,8 +44,6 @@ class MacroGoalsScreen extends ConsumerStatefulWidget {
 
 class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
     with AutomaticKeepAliveClientMixin {
-  bool _showStats = false;
-
   static const int _basePage = 4000;
   late PageController _pageController;
   int _currentPageIndex = _basePage;
@@ -202,12 +202,6 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
       }
     });
 
-    ref.listen(goalsTutorialProvider, (previous, next) {
-      if (next == false) {
-        _showStats = false;
-      }
-    });
-
     final mainTutorialSeen = ref.watch(tutorialProvider);
     final goalsTutorialSeen = ref.watch(goalsTutorialProvider);
     final isGoalsTutorialPending =
@@ -222,110 +216,98 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
             child: SafeArea(
               child: EvolvePageColumn(
                 header: [
-                  if (!typing || _showStats)
+                  if (!typing)
                     _buildUnifiedHeader(context, ref, viewState, period),
-                  if (!_showStats) ...[
-                    _buildPeriodNavigator(context, ref, viewState),
-                    const SizedBox(height: 4),
-                  ],
+                  _buildPeriodNavigator(context, ref, viewState),
+                  const SizedBox(height: 4),
                 ],
-                body: _showStats
-                    ? const MacroGoalsStatsView()
-                    : PageView.builder(
-                        controller: _pageController,
-                        onPageChanged: _onPageChanged,
-                        physics: viewState.selectedType == GoalType.lifetime
-                            ? const NeverScrollableScrollPhysics()
-                            : const ClampingScrollPhysics(),
-                        itemBuilder: (context, index) {
-                          final stateForIndex = _getStateForIndex(
-                            _anchorState!,
-                            index,
-                          );
-                          final isCurrentPage = index == _currentPageIndex;
-                          final pageGoals = List<MacroGoal>.of(
-                            isCurrentPage ? period : goalsFor(stateForIndex),
-                          );
+                body: PageView.builder(
+                  controller: _pageController,
+                  onPageChanged: _onPageChanged,
+                  physics: viewState.selectedType == GoalType.lifetime
+                      ? const NeverScrollableScrollPhysics()
+                      : const ClampingScrollPhysics(),
+                  itemBuilder: (context, index) {
+                    final stateForIndex = _getStateForIndex(
+                      _anchorState!,
+                      index,
+                    );
+                    final isCurrentPage = index == _currentPageIndex;
+                    final pageGoals = List<MacroGoal>.of(
+                      isCurrentPage ? period : goalsFor(stateForIndex),
+                    );
 
-                          if (isGoalsTutorialPending && isCurrentPage) {
-                            pageGoals.insert(
-                              0,
-                              MacroGoal(
-                                id: 'tutorial_fake_goal',
-                                title: context.t.macroGoals.tutorialGoal,
-                                status: GoalStatus.active,
-                                type: stateForIndex.selectedType,
-                                year: stateForIndex.selectedYear,
-                                quarter: stateForIndex.selectedQuarter,
-                                month: stateForIndex.selectedMonth,
-                                weekNumber: stateForIndex.selectedWeek,
-                                createdAt: DateTime.now(),
-                              ),
-                            );
-                          }
-
-                          return AnimatedBuilder(
-                            animation: _pageController,
-                            builder: (context, child) {
-                              double pageOffset = 0.0;
-                              if (_pageController.position.haveDimensions) {
-                                pageOffset = _pageController.page! - index;
-                              } else {
-                                pageOffset = (_currentPageIndex - index)
-                                    .toDouble();
-                              }
-
-                              final absOffset = pageOffset.abs();
-
-                              // Premium Parallax & Scale Effect (matching home page)
-                              final double scale =
-                                  1.0 - (absOffset * 0.05).clamp(0.0, 0.05);
-                              final double opacity = (1.0 - absOffset).clamp(
-                                0.0,
-                                1.0,
-                              );
-
-                              final double translation = pageOffset * 60;
-
-                              return Transform.scale(
-                                scale: scale,
-                                child: Transform.translate(
-                                  offset: Offset(translation, 0),
-                                  child: Opacity(
-                                    opacity: opacity,
-                                    child: child,
-                                  ),
-                                ),
-                              );
-                            },
-                            child: _GoalsList(
-                              key: ValueKey(
-                                '${stateForIndex.selectedType}-${stateForIndex.selectedYear}-${stateForIndex.selectedMonth}-${stateForIndex.selectedWeek}-${stateForIndex.selectedQuarter}',
-                              ),
-                              goals: pageGoals,
-                              viewState: stateForIndex,
-                              emptyStateKey: isCurrentPage
-                                  ? _goalsListKey
-                                  : null,
-                              tutorialCheckboxKey: isCurrentPage
-                                  ? _tutorialCheckboxKey
-                                  : null,
-                              tutorialActionsKey: isCurrentPage
-                                  ? _tutorialActionsKey
-                                  : null,
-                            ),
-                          );
-                        },
-                      ),
-                footer: _showStats
-                    ? null
-                    : Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Container(
-                          key: _addGoalKey,
-                          child: AddGoalBar(viewState: viewState),
+                    if (isGoalsTutorialPending && isCurrentPage) {
+                      pageGoals.insert(
+                        0,
+                        MacroGoal(
+                          id: 'tutorial_fake_goal',
+                          title: context.t.macroGoals.tutorialGoal,
+                          status: GoalStatus.active,
+                          type: stateForIndex.selectedType,
+                          year: stateForIndex.selectedYear,
+                          quarter: stateForIndex.selectedQuarter,
+                          month: stateForIndex.selectedMonth,
+                          weekNumber: stateForIndex.selectedWeek,
+                          createdAt: DateTime.now(),
                         ),
+                      );
+                    }
+
+                    return AnimatedBuilder(
+                      animation: _pageController,
+                      builder: (context, child) {
+                        double pageOffset = 0.0;
+                        if (_pageController.position.haveDimensions) {
+                          pageOffset = _pageController.page! - index;
+                        } else {
+                          pageOffset = (_currentPageIndex - index).toDouble();
+                        }
+
+                        final absOffset = pageOffset.abs();
+
+                        // Premium Parallax & Scale Effect (matching home page)
+                        final double scale =
+                            1.0 - (absOffset * 0.05).clamp(0.0, 0.05);
+                        final double opacity = (1.0 - absOffset).clamp(
+                          0.0,
+                          1.0,
+                        );
+
+                        final double translation = pageOffset * 60;
+
+                        return Transform.scale(
+                          scale: scale,
+                          child: Transform.translate(
+                            offset: Offset(translation, 0),
+                            child: Opacity(opacity: opacity, child: child),
+                          ),
+                        );
+                      },
+                      child: _GoalsList(
+                        key: ValueKey(
+                          '${stateForIndex.selectedType}-${stateForIndex.selectedYear}-${stateForIndex.selectedMonth}-${stateForIndex.selectedWeek}-${stateForIndex.selectedQuarter}',
+                        ),
+                        goals: pageGoals,
+                        viewState: stateForIndex,
+                        emptyStateKey: isCurrentPage ? _goalsListKey : null,
+                        tutorialCheckboxKey: isCurrentPage
+                            ? _tutorialCheckboxKey
+                            : null,
+                        tutorialActionsKey: isCurrentPage
+                            ? _tutorialActionsKey
+                            : null,
                       ),
+                    );
+                  },
+                ),
+                footer: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Container(
+                    key: _addGoalKey,
+                    child: AddGoalBar(viewState: viewState),
+                  ),
+                ),
               ),
             ),
           ),
@@ -348,15 +330,13 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
       GoalType.annual,
       GoalType.lifetime,
     ];
-    final label = _showStats
-        ? context.t.macroGoals.myGoals
-        : context.t.macroGoals.performanceAnalysis;
+    final label = context.t.macroGoals.performanceAnalysis;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         EvolveHeader(
           shape: FieldShape.summit,
-          progress: _showStats || period.isEmpty
+          progress: period.isEmpty
               ? null
               : period.where((g) => g.status == GoalStatus.completed).length /
                     period.length,
@@ -371,12 +351,36 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
             ),
             onPressed: () {
               ref.hapticSelection();
-              setState(() => _showStats = !_showStats);
+              if (widget.onStatistics != null) {
+                widget.onStatistics!();
+              } else {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const Scaffold(
+                      appBar: null,
+                      body: SafeArea(
+                        child: Column(
+                          children: [
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: BackButton(),
+                            ),
+                            Expanded(
+                              child: StatisticsScreen(
+                                isActive: true,
+                                goals: true,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }
             },
             icon: Icon(
-              _showStats
-                  ? LucideIcons.listTodo
-                  : LucideIcons.chartNoAxesCombined,
+              LucideIcons.chartNoAxesCombined,
               color: context.signal,
               size: 17,
             ),
@@ -388,20 +392,19 @@ class _MacroGoalsScreenState extends ConsumerState<MacroGoalsScreen>
             ),
           ),
         ),
-        if (!_showStats)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: EvolveTabs(
-              key: _planSelectorKey,
-              labels: [for (final type in types) _goalTypeLabel(context, type)],
-              index: types.indexOf(vs.selectedType),
-              onTap: (i) {
-                if (vs.selectedType == types[i]) return;
-                ref.hapticSelection();
-                ref.read(macroGoalsViewProvider.notifier).setType(types[i]);
-              },
-            ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: EvolveTabs(
+            key: _planSelectorKey,
+            labels: [for (final type in types) _goalTypeLabel(context, type)],
+            index: types.indexOf(vs.selectedType),
+            onTap: (i) {
+              if (vs.selectedType == types[i]) return;
+              ref.hapticSelection();
+              ref.read(macroGoalsViewProvider.notifier).setType(types[i]);
+            },
           ),
+        ),
       ],
     );
   }

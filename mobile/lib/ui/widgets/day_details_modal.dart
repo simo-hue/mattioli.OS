@@ -17,6 +17,8 @@ import '../../core/streak_utils.dart';
 import '../../core/verification_wiring.dart';
 import '../../core/haptics.dart';
 import 'habit_management_modal.dart';
+import 'statistics/habit_dashboard.dart';
+import '../../providers/settings_provider.dart';
 import 'target_entry_sheet.dart';
 import 'target_ring.dart';
 import 'verification_rule_field.dart';
@@ -46,6 +48,12 @@ bool _isQuickLogDay(DateTime date, DateTime now) {
   final yesterday = shiftDays(DateTime(now.year, now.month, now.day), -1);
   return !DateTime(date.year, date.month, date.day).isBefore(yesterday);
 }
+
+/// Only the inline editor can have staged changes while Settings is open.
+/// Scope its key to the app's provider container, never to calendar sheets.
+final inlineDayEditorProvider = Provider(
+  (ref) => GlobalKey<DayDetailsModalState>(),
+);
 
 class DayDetailsModal extends ConsumerStatefulWidget {
   final DateTime date;
@@ -542,6 +550,7 @@ class DayDetailsModalState extends ConsumerState<DayDetailsModal> {
                   }
                 },
               );
+              if (context.appColors.isClassic) return card;
               final fill = context.categoryFill(habit.color);
               if (!widget.inline) {
                 return Container(
@@ -568,8 +577,57 @@ class DayDetailsModalState extends ConsumerState<DayDetailsModal> {
                   padding: const EdgeInsetsDirectional.only(start: 11),
                   child: today
                       ? RowActions(
-                          onOpen: () =>
-                              HabitManagementModal.show(context, edit: habit),
+                          onOpen: () async {
+                            final pro = ref.read(settingsProvider).isPro;
+                            final stats = await showEvolveSheet<bool>(
+                              context: context,
+                              title: habit.title,
+                              initialChildSize: .4,
+                              minChildSize: .25,
+                              itemsBuilder: (sheet) => [
+                                EvolveListSection(
+                                  children: [
+                                    EvolveListRow(
+                                      leading: Icon(
+                                        LucideIcons.chartNoAxesCombined,
+                                        color: context.signal,
+                                      ),
+                                      title: context.t.reports.view,
+                                      trailing: pro
+                                          ? null
+                                          : const Icon(
+                                              LucideIcons.lock,
+                                              size: 16,
+                                            ),
+                                      onTap: () => Navigator.pop(sheet, true),
+                                    ),
+                                    EvolveListRow(
+                                      leading: Icon(
+                                        LucideIcons.pencil,
+                                        color: context.signal,
+                                      ),
+                                      title: context.t.habits.editHabit,
+                                      onTap: () => Navigator.pop(sheet, false),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            );
+                            if (!context.mounted || stats == null) return;
+                            if (stats) {
+                              openHabitStatistics(
+                                context,
+                                habit,
+                                pro,
+                                dateMidnight,
+                              );
+                            } else {
+                              await HabitManagementModal.show(
+                                context,
+                                edit: habit,
+                              );
+                            }
+                          },
                           child: card,
                         )
                       : Padding(
@@ -880,7 +938,11 @@ class GoalLogCard extends ConsumerWidget {
     final primary = Theme.of(context).colorScheme.primary;
     final hasStrikethrough = status == 'missed';
     final done = status == 'done';
-    final textColor = hasStrikethrough || done
+    final colors = context.appColors;
+    final classic = colors.isClassic;
+    final textColor = classic && done
+        ? colors.success
+        : hasStrikethrough || done
         ? context.appColors.mutedForeground
         : context.appColors.foreground;
     final hue = Color.lerp(
@@ -894,8 +956,10 @@ class GoalLogCard extends ConsumerWidget {
         .15;
     final iconColor = switch (status) {
       'missed' => context.appColors.destructive,
+      'done' when classic => colors.success,
       'done' when filled => hue,
       _ when couldNotVerify => primary,
+      _ when classic => colors.mutedForeground,
       _ => context.legibleTint(hue),
     };
 
@@ -978,8 +1042,25 @@ class GoalLogCard extends ConsumerWidget {
         },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          color: Colors.transparent,
+          padding: classic
+              ? const EdgeInsets.all(12)
+              : const EdgeInsets.symmetric(vertical: 16),
+          decoration: classic
+              ? BoxDecoration(
+                  color: status != null
+                      ? iconColor.withValues(alpha: .15)
+                      : couldNotVerify
+                      ? primary.withValues(alpha: .06)
+                      : colors.card,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: status != null || couldNotVerify
+                        ? iconColor.withValues(alpha: .4)
+                        : colors.border,
+                    width: 1.5,
+                  ),
+                )
+              : const BoxDecoration(color: Colors.transparent),
           child: Row(
             children: [
               if (target != null && verdict != null)
@@ -999,6 +1080,36 @@ class GoalLogCard extends ConsumerWidget {
                       color: textColor,
                     ),
                   ),
+                )
+              else if (classic)
+                Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: status == null && !couldNotVerify
+                        ? colors.muted
+                        : iconColor.withValues(alpha: .2),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: couldNotVerify
+                      ? Text(
+                          '?',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: iconColor,
+                          ),
+                        )
+                      : Icon(
+                          done
+                              ? LucideIcons.check
+                              : hasStrikethrough
+                              ? LucideIcons.x
+                              : LucideIcons.circle,
+                          color: iconColor,
+                          size: 20,
+                        ),
                 )
               else
                 Padding(

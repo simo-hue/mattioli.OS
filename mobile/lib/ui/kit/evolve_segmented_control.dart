@@ -17,6 +17,7 @@ class EvolveSegmentedControl<T extends Object> extends ConsumerWidget {
     required this.segments,
     required this.onValueChanged,
     this.expand = true,
+    this.selectionColor,
   });
 
   final T groupValue;
@@ -26,10 +27,14 @@ class EvolveSegmentedControl<T extends Object> extends ConsumerWidget {
   final Map<T, String> segments;
   final ValueChanged<T> onValueChanged;
   final bool expand;
+  final Color? selectionColor;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
+    final selectedInk = selectionColor == null
+        ? colors.foreground
+        : foregroundOn(selectionColor!);
 
     Widget label(T value, {double? width}) {
       final selected = value == groupValue;
@@ -42,10 +47,11 @@ class EvolveSegmentedControl<T extends Object> extends ConsumerWidget {
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontFamily: 'Inter', 
+            style: TextStyle(
+              fontFamily: 'Inter',
               fontSize: 13,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              color: selected ? colors.foreground : colors.mutedForeground,
+              color: selected ? selectedInk : colors.mutedForeground,
             ),
           ),
         ),
@@ -56,7 +62,7 @@ class EvolveSegmentedControl<T extends Object> extends ConsumerWidget {
       return CupertinoSlidingSegmentedControl<T>(
         groupValue: groupValue,
         backgroundColor: colors.muted.withValues(alpha: 0.6),
-        thumbColor: colors.cardElevated,
+        thumbColor: selectionColor ?? colors.cardElevated,
         padding: const EdgeInsets.all(3),
         children: {
           for (final entry in segments.entries)
@@ -78,9 +84,14 @@ class EvolveSegmentedControl<T extends Object> extends ConsumerWidget {
         final available = constraints.maxWidth;
         if (!available.isFinite) return control();
         // Fill the width with equal-width segments (control padding = 3*2).
-        final segWidth = ((available - 6) / segments.length)
-            .clamp(0.0, double.infinity);
-        return SizedBox(width: available, child: control(segWidth: segWidth));
+        final segWidth = ((available - 6) / segments.length).clamp(
+          0.0,
+          double.infinity,
+        );
+        return SizedBox(
+          width: available,
+          child: control(segWidth: segWidth),
+        );
       },
     );
   }

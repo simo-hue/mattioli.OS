@@ -79,7 +79,6 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "9B8E0303F27DDF38F649244B"
             BuildableName = "EvolveWatch.app"
-            BlueprintName = "EvolveWatch"
             ReferencedContainer = "container:Runner.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -96,7 +95,6 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "9B8E0303F27DDF38F649244B"
             BuildableName = "EvolveWatch.app"
-            BlueprintName = "EvolveWatch"
             ReferencedContainer = "container:Runner.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>

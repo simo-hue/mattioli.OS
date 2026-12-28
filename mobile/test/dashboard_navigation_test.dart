@@ -19,7 +19,16 @@ import 'package:mattioli_os/providers/goal_provider.dart';
 import 'package:mattioli_os/providers/user_provider.dart';
 import 'package:mattioli_os/providers/macro_goals_provider.dart';
 import 'package:mattioli_os/providers/shared_prefs_provider.dart';
-import 'package:mattioli_os/ui/screens/dashboard_screen.dart';
+import 'package:mattioli_os/core/classic_theme.dart';
+import 'package:mattioli_os/providers/interface_provider.dart';
+import 'package:mattioli_os/providers/macro_goals_stats_provider.dart';
+import 'package:mattioli_os/ui/screens/interface_home.dart';
+import 'package:mattioli_os/ui/widgets/profile_avatar_image.dart';
+import 'package:mattioli_os/ui/classic/screens/statistics_screen.dart'
+    as classic;
+import 'package:mattioli_os/ui/classic/screens/macro_goals_screen.dart'
+    as classic;
+import 'package:mattioli_os/ui/classic/widgets/view_tab_bar.dart' as classic;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
 import 'package:mattioli_os/ui/widgets/habit_management_modal.dart';
@@ -143,6 +152,7 @@ Future<GlobalKey> _pumpHome(
   Size size = const Size(390, 844),
   bool pro = false,
   bool tour = false,
+  bool upgrade = false,
   AppLocale locale = AppLocale.en,
   double textScale = 1,
   bool light = false,
@@ -155,12 +165,14 @@ Future<GlobalKey> _pumpHome(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({
+    if (upgrade) 'has_completed_consent': true,
     'pref_is_pro': pro,
-    'has_seen_tutorial_supabase': !tour,
-    'has_seen_goals_tutorial_supabase': !tour,
-    'has_seen_stats_tutorial_supabase': !tour,
   });
   final prefs = await SharedPreferences.getInstance();
+  await initializeInterface(prefs);
+  await prefs.setBool('has_seen_tutorial_supabase', !tour);
+  await prefs.setBool('has_seen_goals_tutorial_supabase', !tour);
+  await prefs.setBool('has_seen_stats_tutorial_supabase', !tour);
   final key = GlobalKey();
   await tester.pumpWidget(
     ProviderScope(
@@ -174,24 +186,37 @@ Future<GlobalKey> _pumpHome(
         habitLogsProvider.overrideWith(() => _Logs(now)),
         dailyMoodsProvider.overrideWith(_Moods.new),
         macroGoalsProvider.overrideWith(_Goals.new),
+        macroGoalsStatsProvider.overrideWith(
+          (ref, year) async => {'total_goals': 4, 'completed_goals': 1},
+        ),
         userProfileProvider.overrideWith(_User.new),
       ],
       child: TranslationProvider(
-        child: MaterialApp(
-          theme: light
-              ? AppTheme.lightTheme(Colors.blue)
-              : AppTheme.darkTheme(null),
-          locale: locale.flutterLocale,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(textScale),
-              disableAnimations: reduceMotion,
-            ),
-            child: child!,
-          ),
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          supportedLocales: AppLocaleUtils.supportedLocales,
-          home: HomeScreen(key: key, now: now),
+        child: Consumer(
+          builder: (context, ref, _) {
+            final isClassic =
+                ref.watch(interfaceProvider) == AppInterface.classic;
+            return MaterialApp(
+              theme: isClassic
+                  ? (light
+                        ? ClassicTheme.lightTheme(Colors.blue)
+                        : ClassicTheme.darkTheme(null))
+                  : light
+                  ? AppTheme.lightTheme(Colors.blue)
+                  : AppTheme.darkTheme(null),
+              locale: locale.flutterLocale,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: TextScaler.linear(textScale),
+                  disableAnimations: reduceMotion,
+                ),
+                child: child!,
+              ),
+              localizationsDelegates: GlobalMaterialLocalizations.delegates,
+              supportedLocales: AppLocaleUtils.supportedLocales,
+              home: InterfaceHome(key: key, now: now),
+            );
+          },
         ),
       ),
     ),
@@ -293,32 +318,70 @@ void main() {
         }
         await tester.tap(find.byTooltip(t.habits.statistics));
         await tester.pumpAndSettle();
-        expect(find.text('Trend'), findsOneWidget);
+        expect(find.text(t.reports.consistency), findsOneWidget);
       },
     );
   }
 
+  testWidgets('Compact Statistics keeps the shared range selector usable', (
+    tester,
+  ) async {
+    await _pumpHome(
+      tester,
+      size: const Size(320, 568),
+      textScale: 1.5,
+      light: true,
+    );
+    await tester.tap(find.byTooltip('Statistics'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.reports.days(n: 30)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.reports.days(n: 7)));
+    await tester.pumpAndSettle();
+    expect(find.text(t.reports.days(n: 7)), findsOneWidget);
+    expect(find.text(t.reports.consistency), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
   testWidgets(
-    'Empty trends finish loading and keep the range selector usable',
+    'Goals shortcut opens goal reports and keeps yearly details Pro',
     (tester) async {
-      await _pumpHome(
-        tester,
-        size: const Size(320, 568),
-        textScale: 1.5,
-        light: true,
-      );
-      await tester.tap(find.byTooltip('Statistics'));
+      await _pumpHome(tester);
+      await tester.tap(find.byTooltip(t.common.goals));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Trend'));
+      await tester.tap(find.text(t.reports.view).hitTestable());
       await tester.pumpAndSettle();
-      expect(find.text(t.macroGoals.noData), findsOneWidget);
-      await tester.tap(find.text(t.common.calendarView.month));
+      expect(find.text(t.reports.goals).hitTestable(), findsOneWidget);
+      await tester.tap(find.text(t.macroGoals.allYears).hitTestable());
       await tester.pumpAndSettle();
-      expect(find.text(t.macroGoals.noData), findsOneWidget);
+      await tester.tap(find.text('${DateTime.now().year}').hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.byType(ProFeaturesModal), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
     },
   );
-
+  testWidgets('Home shortcut opens Pro habit reports and returns to Today', (
+    tester,
+  ) async {
+    await _pumpHome(tester, pro: true);
+    await tester.longPress(find.text('Read 20 pages'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.reports.view).hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text(t.reports.best), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('4 / 6'), findsOneWidget);
+  });
+  testWidgets('Free habit details remain locked', (tester) async {
+    await _pumpHome(tester);
+    await tester.tap(find.byTooltip(t.habits.statistics));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Morning workout').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.byType(ProFeaturesModal), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+  });
   test('saved calendar names resolve consistently across app versions', () {
     for (final (raw, expected) in [
       ('month', CalendarView.month),
@@ -366,6 +429,140 @@ void main() {
 
   // Friday keeps both quick logging and older days in the visible week,
   // independent of the weekday on which the suite runs.
+  Future<void> tapAndSettle(WidgetTester tester, Finder target) async {
+    await tester.tap(target.hitTestable().last);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'Settings switches both ways without losing habits or relaunching',
+    (tester) async {
+      final key = await _pumpHome(tester, reduceMotion: true);
+      final container = ProviderScope.containerOf(
+        key.currentContext!,
+        listen: false,
+      );
+      final initial = container.read(goalsProvider);
+      final labels = t.settings.appearance;
+      await tapAndSettle(tester, find.byTooltip('Open navigation menu'));
+      await tapAndSettle(tester, find.text(t.common.appSettings));
+      await tapAndSettle(tester, find.text(labels.classic));
+      expect(container.read(interfaceProvider), AppInterface.classic);
+      expect(key.currentContext!.appColors.isClassic, isTrue);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(classic.ViewTabBar), findsOneWidget);
+      expect(find.text(t.habits.protocol), findsOneWidget);
+      await tapAndSettle(tester, find.byIcon(LucideIcons.activity));
+      expect(find.byType(classic.StatisticsScreen), findsOneWidget);
+      expect(find.text(t.statistics.allHabits), findsOneWidget);
+      await tapAndSettle(tester, find.byIcon(LucideIcons.chartPie));
+      expect(find.byType(classic.MacroGoalsScreen), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Draft for next week');
+      await tester.pumpAndSettle();
+      await tapAndSettle(tester, find.byType(ProfileAvatarImage));
+      await tapAndSettle(tester, find.text(t.common.appSettings));
+      await tapAndSettle(tester, find.text(labels.modern));
+      for (var i = 0; i < 2; i++) {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Read 20 pages'), findsOneWidget);
+      expect(container.read(goalsProvider), same(initial));
+      expect(container.read(interfaceProvider), AppInterface.modern);
+      expect(key.currentContext!.appColors.isClassic, isFalse);
+      await tapAndSettle(tester, find.byTooltip(t.common.goals));
+      expect(find.text('Draft for next week'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Classic welcome remains usable with large text and system Back',
+    (tester) async {
+      await _pumpHome(
+        tester,
+        upgrade: true,
+        tour: true,
+        reduceMotion: true,
+        size: const Size(320, 568),
+        textScale: 1.6,
+        locale: AppLocale.de,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text(t.classicTutorial.welcomeDesc), findsOneWidget);
+      expect(find.text(t.habits.startTour).hitTestable(), findsOneWidget);
+    },
+  );
+
+  testWidgets('An upgrade opens Classic and can complete its original tour', (
+    tester,
+  ) async {
+    await _pumpHome(
+      tester,
+      upgrade: true,
+      tour: true,
+      reduceMotion: true,
+      light: true,
+    );
+    final copy = t.classicTutorial;
+    expect(find.text(copy.welcomeDesc), findsOneWidget);
+    await tapAndSettle(tester, find.text(t.habits.startTour));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    for (final (desc, action) in [
+      (copy.dailyCheckinDesc, copy.next),
+      (copy.yourPersonalAiAssistantAskFor, copy.next),
+      (copy.addEditOrDeleteDailyHabits, copy.next),
+      (copy.navigateBetweenDifferentViewsToSee, copy.next),
+      (copy.simplyClickOnADayTo, copy.next),
+      (copy.goalsPageDesc, copy.goToGoals),
+      (copy.hereYouCanSelectTheTime, copy.next),
+      (copy.fromHereYouCanInsertA, copy.next),
+      (copy.markGoalDesc, copy.next),
+      (copy.assignCategoryDesc, copy.next),
+      (copy.rescheduleGoalDesc, copy.next),
+      (copy.editGoalDesc, copy.next),
+      (copy.deleteGoalDesc, copy.next),
+      (copy.analyticsTabDesc, copy.continueLabel),
+      (copy.toViewStatisticsForYourDaily, copy.goToStats),
+      (copy.filterHabitDesc, copy.next),
+      (copy.statsSectionsDesc, copy.finish),
+      (copy.theJourneyStartsNowGiveYour, t.habits.start),
+    ]) {
+      expect(find.text(desc), findsOneWidget);
+      await tapAndSettle(tester, find.text(action));
+    }
+    expect(find.byType(classic.ViewTabBar), findsOneWidget);
+  });
+
+  for (final locale in AppLocale.values) {
+    testWidgets('Classic settings remain reachable in ${locale.name}', (
+      tester,
+    ) async {
+      await _pumpHome(
+        tester,
+        upgrade: true,
+        reduceMotion: true,
+        locale: locale,
+        size: const Size(320, 568),
+        textScale: 1.3,
+      );
+      await tapAndSettle(tester, find.byType(ProfileAvatarImage));
+      await tester.scrollUntilVisible(
+        find.text(t.common.appSettings),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tapAndSettle(tester, find.text(t.common.appSettings));
+      await tapAndSettle(tester, find.text(t.settings.appearance.modern));
+      expect(
+        find.byType(classic.ViewTabBar, skipOffstage: false),
+        findsNothing,
+      );
+    });
+  }
+
   DateTime friday() => DateTime(2026, 12, 25, 12);
 
   Future<void> tapDay(WidgetTester tester, int day) async {
@@ -403,6 +600,31 @@ void main() {
     await tapDay(tester, 25);
     expect(find.text('4 / 6'), findsOneWidget);
     expect(find.byType(BottomSheet), findsNothing);
+  });
+
+  testWidgets('Keeping a staged edit cancels a switch to Classic', (
+    tester,
+  ) async {
+    final key = await _pumpHome(tester, now: friday, reduceMotion: true);
+    await tapDay(tester, 23);
+    await tapAndSettle(tester, find.byTooltip(t.habits.editThisDay));
+    await tapAndSettle(tester, find.text('Read 20 pages'));
+    await tapAndSettle(tester, find.byTooltip('Open navigation menu'));
+    await tapAndSettle(tester, find.text(t.common.appSettings));
+    await tapAndSettle(tester, find.text(t.settings.appearance.classic));
+    await tapAndSettle(tester, find.text(t.habits.keepEditing));
+    expect(
+      ProviderScope.containerOf(
+        key.currentContext!,
+        listen: false,
+      ).read(interfaceProvider),
+      AppInterface.modern,
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.text(t.common.actions.save));
+    expect(find.text('1 / 6'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
   });
 
   testWidgets('Past drafts stay on their day until saved or discarded', (
@@ -628,6 +850,9 @@ void main() {
         5 / 6,
       );
       await tester.longPress(find.text('Read 20 pages'));
+      await tester.pumpAndSettle();
+      expect(find.text(t.reports.view).hitTestable(), findsOneWidget);
+      await tester.tap(find.text(t.habits.editHabit));
       await tester.pumpAndSettle();
       expect(
         tester

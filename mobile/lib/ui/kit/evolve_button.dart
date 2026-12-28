@@ -95,7 +95,7 @@ class EvolveButton extends ConsumerWidget {
 
     final button = CupertinoButton(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-      borderRadius: BorderRadius.circular(28),
+      borderRadius: BorderRadius.circular(colors.isClassic ? 14 : 28),
       color: background,
       disabledColor: disabledColor,
       // While loading we keep `onPressed` non-null so the button stays filled

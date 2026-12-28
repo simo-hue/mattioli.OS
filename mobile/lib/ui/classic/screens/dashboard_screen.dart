@@ -1,0 +1,1081 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../providers/settings_provider.dart';
+import '../../widgets/biometric_lock_gate.dart';
+
+import '../../../core/theme.dart';
+import '../../../providers/goal_provider.dart';
+import '../../../providers/user_provider.dart';
+import '../../widgets/dashboard_setup.dart';
+import '../../../core/data_mode.dart';
+import '../widgets/bottom_nav_bar.dart';
+import '../../widgets/profile_avatar_image.dart';
+import '../../widgets/sync_off_banner.dart';
+import '../widgets/protocollo_panel.dart';
+import '../widgets/view_tab_bar.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../widgets/habit_calendar_widget.dart';
+import '../../widgets/habit_management_modal.dart';
+import '../../widgets/weekly_view_widget.dart';
+import '../../widgets/yearly_view_widget.dart';
+import '../../widgets/life_view_widget.dart';
+import 'statistics_screen.dart';
+import 'macro_goals_screen.dart';
+import '../../screens/profile_screen.dart';
+import '../../../core/haptics.dart';
+import '../../kit/evolve_button.dart';
+import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
+import '../../../providers/tutorial_provider.dart';
+import '../../../core/app_logger.dart';
+import '../../../i18n/translations.g.dart';
+
+class HomeScreen extends ConsumerStatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen>
+    with TickerProviderStateMixin, DashboardSetup<HomeScreen> {
+  int _selectedNavIndex = 1; // Starts on Home (now at index 1)
+  late PageController _pageController;
+  late AnimationController _fadeController;
+  late Animation<double> _fadeAnimation;
+
+  final GlobalKey _checkInKey = GlobalKey();
+  final GlobalKey _aiChatKey = GlobalKey();
+  final GlobalKey _manageHabitsKey = GlobalKey();
+  final GlobalKey _viewTabKey = GlobalKey();
+  final GlobalKey _calendarBoxKey = GlobalKey();
+  final GlobalKey _addHabitKey = GlobalKey();
+  final GlobalKey _statsNavKey = GlobalKey();
+  final GlobalKey _homeNavKey = GlobalKey();
+  final GlobalKey _goalsNavKey = GlobalKey();
+  bool _isRunningStartupOnboardingFlow = false;
+  bool _isWelcomeDialogOpen = false;
+  bool _isDashboardTutorialShowing = false;
+  Timer? _dashboardTutorialStartTimer;
+  TutorialCoachMark? _dashboardTutorial;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController(initialPage: _selectedNavIndex);
+    _fadeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    );
+    _fadeAnimation = CurvedAnimation(
+      parent: _fadeController,
+      curve: Curves.easeOut,
+    );
+    _fadeController.forward();
+
+    // Profile setup must finish before any tutorial overlay is allowed to run.
+    // Don't start it behind the biometric lock — the build() listener resumes
+    // the flow once the lock overlay is dismissed.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !ref.read(biometricLockActiveProvider)) {
+        _runStartupOnboardingFlow();
+      }
+    });
+  }
+
+  Future<void> _runStartupOnboardingFlow() async {
+    if (_isRunningStartupOnboardingFlow || !mounted) return;
+
+    _isRunningStartupOnboardingFlow = true;
+    try {
+      final isProfileReady = await ensureProfileNameReady();
+      if (!isProfileReady || !mounted) return;
+      _checkTutorial();
+      _resumeInterruptedTutorialFlow();
+    } finally {
+      _isRunningStartupOnboardingFlow = false;
+    }
+  }
+
+  /// Puts the user back on the page where an interrupted tour resumes.
+  ///
+  /// Navigation is locked until all three steps are done, and each tour can only
+  /// start while its own page is active — so a flow interrupted BETWEEN steps
+  /// (force-quit, iOS reclaiming the backgrounded app, or a Supabase-mode
+  /// upgrade that only carried the legacy `has_seen_tutorial` key) would strand
+  /// the user on Home with Statistics and Goals unreachable. Handing the page
+  /// over is what the finished step would have done itself.
+  void _resumeInterruptedTutorialFlow() {
+    if (!mounted) return;
+    if (!ref.read(tutorialProvider)) return; // step one still starts on Home
+    if (!ref.read(goalsTutorialProvider)) {
+      _onItemTapped(2, bypassTutorialLock: true);
+    } else if (!ref.read(statsTutorialProvider)) {
+      _onItemTapped(0, bypassTutorialLock: true);
+    }
+  }
+
+  void _checkTutorial() {
+    final hasSeenTutorial = ref.read(tutorialProvider);
+    if (!hasSeenTutorial &&
+        mounted &&
+        !ref.read(biometricLockActiveProvider) &&
+        !isNameDialogOpen &&
+        !_isWelcomeDialogOpen &&
+        !_isDashboardTutorialShowing) {
+      _onItemTapped(1, bypassTutorialLock: true);
+      unawaited(_showWelcomeScreen());
+    }
+  }
+
+  Future<void> _showWelcomeScreen() async {
+    if (_isWelcomeDialogOpen || _isDashboardTutorialShowing || !mounted) return;
+
+    _isWelcomeDialogOpen = true;
+    try {
+      final start = await _showTourPage(welcome: true);
+      if (start == true && mounted) _scheduleTutorialStart();
+    } finally {
+      _isWelcomeDialogOpen = false;
+    }
+  }
+
+  void _scheduleTutorialStart() {
+    _dashboardTutorialStartTimer?.cancel();
+    _dashboardTutorialStartTimer = Timer(const Duration(milliseconds: 350), () {
+      if (!mounted || isNameDialogOpen) return;
+      _showTutorial();
+    });
+  }
+
+  Future<void> _showEndTutorialScreen() async {
+    final done = await _showTourPage(welcome: false);
+    if (done == true && mounted) {
+      _onItemTapped(1, bypassTutorialLock: true);
+    }
+  }
+
+  Future<bool?> _showTourPage({required bool welcome}) {
+    return showGeneralDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black,
+      transitionDuration: const Duration(milliseconds: 500),
+      pageBuilder: (context, animation, _) {
+        final copy = context.t.classicTutorial;
+        final accent = Theme.of(context).colorScheme.primary;
+        final message = Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                welcome ? LucideIcons.sparkles : LucideIcons.rocket,
+                size: 48,
+                color: accent,
+              ),
+            ),
+            const SizedBox(height: 40),
+            Text(
+              welcome ? copy.welcomeToEvolve : copy.youAreReady,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+                letterSpacing: -0.5,
+                height: 1.2,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              welcome ? copy.welcomeDesc : copy.theJourneyStartsNowGiveYour,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 16,
+                color: Colors.white70,
+                height: 1.5,
+              ),
+            ),
+          ],
+        );
+
+        // Back must not dismiss the only way to unlock dashboard navigation.
+        return PopScope(
+          canPop: false,
+          child: Scaffold(
+            backgroundColor: Colors.black,
+            body: FadeTransition(
+              opacity: animation,
+              child: SafeArea(
+                minimum: const EdgeInsets.all(32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Center(
+                        child: SingleChildScrollView(child: message),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(56),
+                        backgroundColor: accent,
+                        foregroundColor: foregroundOn(accent),
+                        textStyle: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.2,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      onPressed: () {
+                        ref.hapticMedium();
+                        Navigator.pop(context, true);
+                      },
+                      child: Text(
+                        welcome
+                            ? context.t.habits.startTour
+                            : context.t.habits.start,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildTutorialContent(
+    String title,
+    String description,
+    TutorialCoachMarkController controller, {
+    bool isFirst = false,
+    bool isLast = false,
+    VoidCallback? onNextPressed,
+    String? nextButtonText,
+  }) {
+    final mediaQuery = MediaQuery.of(context);
+    final size = mediaQuery.size;
+    final isLandscape = size.width > size.height;
+    final horizontalMargin = isLandscape ? 16.0 : 20.0;
+    final availableWidth = math.max(240.0, size.width - (horizontalMargin * 2));
+    final maxWidth = math.min(availableWidth, isLandscape ? 480.0 : 520.0);
+    final availableHeight = math.max(
+      160.0,
+      size.height - mediaQuery.padding.vertical,
+    );
+    final maxHeight = isLandscape
+        ? math.min(220.0, math.max(160.0, availableHeight - 48.0))
+        : math.min(360.0, math.max(220.0, availableHeight - 96.0));
+    final cardPadding = isLandscape
+        ? const EdgeInsets.all(16)
+        : const EdgeInsets.all(22);
+
+    return Align(
+      alignment: AlignmentDirectional.topStart,
+      child: SizedBox(
+        width: maxWidth,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          child: Container(
+            padding: cardPadding,
+            decoration: BoxDecoration(
+              color: context.appColors.card,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: Theme.of(
+                  context,
+                ).colorScheme.primary.withValues(alpha: 0.5),
+                width: 1.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.2),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: SingleChildScrollView(
+              physics: const ClampingScrollPhysics(),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        LucideIcons.info,
+                        color: Theme.of(context).colorScheme.primary,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: context.appColors.foreground,
+                            fontSize: isLandscape ? 17.0 : 18.0,
+                            fontFamily: 'Inter',
+                            letterSpacing: 0,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: isLandscape ? 10.0 : 12.0),
+                  Text(
+                    description,
+                    style: TextStyle(
+                      color: context.appColors.mutedForeground,
+                      fontFamily: 'Inter',
+                      fontSize: isLandscape ? 13 : 14,
+                      height: isLandscape ? 1.38 : 1.5,
+                    ),
+                  ),
+                  SizedBox(height: isLandscape ? 14.0 : 20.0),
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      if (!isFirst)
+                        TextButton(
+                          onPressed: () {
+                            ref.hapticSelection();
+                            controller.previous();
+                          },
+                          child: Text(
+                            context.t.classicTutorial.back,
+                            style: TextStyle(
+                              color: context.appColors.mutedForeground,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        )
+                      else
+                        const SizedBox.shrink(),
+                      ElevatedButton(
+                        onPressed: () {
+                          ref.hapticSelection();
+                          if (onNextPressed != null) {
+                            onNextPressed();
+                          } else if (isLast) {
+                            controller.skip();
+                          } else {
+                            controller.next();
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Theme.of(
+                            context,
+                          ).colorScheme.primary,
+                          foregroundColor:
+                              Theme.of(
+                                    context,
+                                  ).colorScheme.primary.computeLuminance() >
+                                  0.5
+                              ? Colors.black
+                              : Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          elevation: 0,
+                        ),
+                        child: Text(
+                          nextButtonText ??
+                              (isLast
+                                  ? context.t.classicTutorial.finish
+                                  : context.t.classicTutorial.next),
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  bool _canStartDashboardTutorial() {
+    if (!mounted ||
+        isNameDialogOpen ||
+        _isWelcomeDialogOpen ||
+        _isDashboardTutorialShowing) {
+      return false;
+    }
+
+    final isCurrentRoute = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!isCurrentRoute) return false;
+
+    return [
+      _checkInKey,
+      _aiChatKey,
+      _manageHabitsKey,
+      _viewTabKey,
+      _calendarBoxKey,
+      _goalsNavKey,
+    ].every((key) => key.currentContext != null);
+  }
+
+  void _completeDashboardTutorial() {
+    unawaited(ref.read(tutorialProvider.notifier).setTutorialSeen(true));
+  }
+
+  void _clearDashboardTutorialState({bool removeOverlay = false}) {
+    _dashboardTutorialStartTimer?.cancel();
+    if (removeOverlay) {
+      _dashboardTutorial?.removeOverlayEntry();
+    }
+    _dashboardTutorial = null;
+    _isDashboardTutorialShowing = false;
+  }
+
+  void _finishDashboardTutorial() {
+    if (!mounted) return;
+
+    _clearDashboardTutorialState(removeOverlay: true);
+    _completeDashboardTutorial();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _onItemTapped(2, bypassTutorialLock: true);
+    });
+  }
+
+  void _showTutorial() {
+    if (!_canStartDashboardTutorial()) return;
+
+    final List<TargetFocus> targets = [
+      TargetFocus(
+        identify: "Daily Check-in",
+        keyTarget: _checkInKey,
+        enableTargetTab: false,
+        enableOverlayTab: false,
+        contents: [
+          TargetContent(
+            align: ContentAlign.bottom,
+            builder: (context, controller) {
+              return _buildTutorialContent(
+                context.t.classicTutorial.dailyCheckIn,
+                context.t.classicTutorial.dailyCheckinDesc,
+                controller,
+                isFirst: true,
+              );
+            },
+          ),
+        ],
+      ),
+      TargetFocus(
+        identify: "AI Chat",
+        keyTarget: _aiChatKey,
+        enableTargetTab: false,
+        enableOverlayTab: false,
+        contents: [
+          TargetContent(
+            align: ContentAlign.bottom,
+            builder: (context, controller) {
+              return _buildTutorialContent(
+                context.t.classicTutorial.aiChat,
+                context.t.classicTutorial.yourPersonalAiAssistantAskFor,
+                controller,
+              );
+            },
+          ),
+        ],
+      ),
+      TargetFocus(
+        identify: "Gestione Abitudini",
+        keyTarget: _manageHabitsKey,
+        enableTargetTab: false,
+        enableOverlayTab: false,
+        contents: [
+          TargetContent(
+            align: ContentAlign.bottom,
+            builder: (context, controller) {
+              return _buildTutorialContent(
+                context.t.classicTutorial.manageHabits,
+                context.t.classicTutorial.addEditOrDeleteDailyHabits,
+                controller,
+              );
+            },
+          ),
+        ],
+      ),
+      TargetFocus(
+        identify: "Viste Calendario",
+        keyTarget: _viewTabKey,
+        enableTargetTab: false,
+        enableOverlayTab: false,
+        contents: [
+          TargetContent(
+            align: ContentAlign.bottom,
+            builder: (context, controller) {
+              return _buildTutorialContent(
+                context.t.classicTutorial.calendarViews,
+                context.t.classicTutorial.navigateBetweenDifferentViewsToSee,
+                controller,
+              );
+            },
+          ),
+        ],
+      ),
+      TargetFocus(
+        identify: "Calendario Box",
+        keyTarget: _calendarBoxKey,
+        enableTargetTab: false,
+        enableOverlayTab: false,
+        contents: [
+          TargetContent(
+            align: ContentAlign.top,
+            builder: (context, controller) {
+              return _buildTutorialContent(
+                context.t.classicTutorial.calendar,
+                context.t.classicTutorial.simplyClickOnADayTo,
+                controller,
+              );
+            },
+          ),
+        ],
+      ),
+      TargetFocus(
+        identify: "Obiettivi Nav",
+        keyTarget: _goalsNavKey,
+        enableTargetTab: false,
+        enableOverlayTab: false,
+        contents: [
+          TargetContent(
+            align: ContentAlign.top,
+            builder: (context, controller) {
+              return _buildTutorialContent(
+                context.t.classicTutorial.movingToGoals,
+                context.t.classicTutorial.goalsPageDesc,
+                controller,
+                isLast: true,
+                nextButtonText: context.t.classicTutorial.goToGoals,
+                onNextPressed: () {
+                  _finishDashboardTutorial();
+                },
+              );
+            },
+          ),
+        ],
+      ),
+    ];
+
+    final tutorial = TutorialCoachMark(
+      targets: targets,
+      colorShadow: Colors.black,
+      hideSkip: true,
+      paddingFocus: 10,
+      opacityShadow: 0.85,
+      focusAnimationDuration: const Duration(milliseconds: 400),
+      unFocusAnimationDuration: Duration.zero,
+      pulseEnable: false,
+      onFinish: _finishDashboardTutorial,
+      onSkip: () {
+        _finishDashboardTutorial();
+        return true;
+      },
+    );
+    _dashboardTutorial = tutorial;
+    _isDashboardTutorialShowing = true;
+    try {
+      tutorial.show(context: context);
+      // The timer can fire after the last scheduled animation frame.
+      WidgetsBinding.instance.ensureVisualUpdate();
+    } catch (e, stack) {
+      _clearDashboardTutorialState();
+      if (mounted) unawaited(skipTutorial(ref));
+      AppLogger.warning(
+        '[Tutorial] Unable to start dashboard tutorial',
+        e,
+        stack,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _dashboardTutorialStartTimer?.cancel();
+    _dashboardTutorial?.removeOverlayEntry();
+    _pageController.dispose();
+    _fadeController.dispose();
+    super.dispose();
+  }
+
+  bool _isTutorialFlowIncomplete() {
+    return !ref.read(tutorialProvider) ||
+        !ref.read(goalsTutorialProvider) ||
+        !ref.read(statsTutorialProvider);
+  }
+
+  void _onItemTapped(int index, {bool bypassTutorialLock = false}) {
+    if (index == _selectedNavIndex) return;
+    if (!bypassTutorialLock && _isTutorialFlowIncomplete()) return;
+
+    if (bypassTutorialLock ||
+        MediaQuery.disableAnimationsOf(context) ||
+        (index - _selectedNavIndex).abs() > 1) {
+      _pageController.jumpToPage(index);
+      setState(() => _selectedNavIndex = index);
+    } else {
+      unawaited(
+        _pageController.animateToPage(
+          index,
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeOutQuart,
+        ),
+      );
+    }
+    ref.hapticSelection();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentView = ref.watch(calendarViewProvider);
+    final hasSeenDashboardTutorial = ref.watch(tutorialProvider);
+    final hasSeenGoalsTutorial = ref.watch(goalsTutorialProvider);
+    final hasSeenStatsTutorial = ref.watch(statsTutorialProvider);
+    final isTutorialNavigationLocked =
+        !hasSeenDashboardTutorial ||
+        !hasSeenGoalsTutorial ||
+        !hasSeenStatsTutorial;
+
+    // The app-wide biometric lock lives above this screen (BiometricLockGate).
+    // Resume the deferred onboarding/tutorial flow once the lock is cleared.
+    ref.listen<bool>(biometricLockActiveProvider, (previous, next) {
+      if (previous == true && next == false && mounted) {
+        _runStartupOnboardingFlow();
+      }
+    });
+
+    // Listen for tutorial reset
+    ref.listen<bool>(tutorialProvider, (previous, next) {
+      if (next == false && mounted && !ref.read(biometricLockActiveProvider)) {
+        _clearDashboardTutorialState(removeOverlay: true);
+        _runStartupOnboardingFlow();
+      }
+    });
+
+    return Scaffold(
+      backgroundColor: context.appColors.background,
+      // Custom app bar
+      appBar: PreferredSize(
+        preferredSize: Size.fromHeight(
+          _AppBar.height(context) + MediaQuery.paddingOf(context).top,
+        ),
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: Theme.of(context).brightness == Brightness.dark
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark,
+          child: AbsorbPointer(
+            absorbing: isTutorialNavigationLocked,
+            child: const _AppBar(),
+          ),
+        ),
+      ),
+      body: PageView.builder(
+        controller: _pageController,
+        itemCount: 3,
+        onPageChanged: (index) {
+          setState(() => _selectedNavIndex = index);
+        },
+        physics: isTutorialNavigationLocked
+            ? const NeverScrollableScrollPhysics()
+            : const BouncingScrollPhysics(),
+        itemBuilder: (context, index) {
+          return AnimatedBuilder(
+            animation: _pageController,
+            builder: (context, child) {
+              double value = 1.0;
+              if (_pageController.position.haveDimensions) {
+                value = (_pageController.page! - index).abs();
+                // Custom curve for premium feel: scale from 1.0 to 0.95 and fade
+                value = (1 - (value * 0.05)).clamp(0.9, 1.0);
+              } else {
+                // Initial state
+                value = index == _selectedNavIndex ? 1.0 : 0.95;
+              }
+
+              return Opacity(
+                opacity: ((value - 0.9) / 0.1).clamp(0.0, 1.0),
+                child: Transform.scale(scale: value, child: child),
+              );
+            },
+            child: _getPage(index, currentView),
+          );
+        },
+      ),
+      bottomNavigationBar: AppBottomNavBar(
+        currentIndex: _selectedNavIndex,
+        navKeys: [_statsNavKey, _homeNavKey, _goalsNavKey],
+        navigationEnabled: !isTutorialNavigationLocked,
+        onTap: _onItemTapped,
+      ),
+    );
+  }
+
+  Widget _buildHomeBody(CalendarView currentView) {
+    final habits = ref.watch(goalsProvider);
+    final primaryColor = Theme.of(context).colorScheme.primary;
+    return Stack(
+      children: [
+        PositionedDirectional(
+          top: -100,
+          start: -80,
+          child: Container(
+            width: 300,
+            height: 300,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [
+                  primaryColor.withValues(alpha: 0.04),
+                  Colors.transparent,
+                ],
+              ),
+            ),
+          ),
+        ),
+        FadeTransition(
+          opacity: _fadeAnimation,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SyncOffBanner(),
+                ProtocolloPanel(
+                  checkInKey: _checkInKey,
+                  aiChatKey: _aiChatKey,
+                  manageHabitsKey: _manageHabitsKey,
+                ),
+                const SizedBox(height: 20),
+                ViewTabBar(key: _viewTabKey),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: Container(
+                    key: _calendarBoxKey,
+                    // `habits.isEmpty`, NOT "nothing active today". An
+                    // ARCHIVED habit still draws on the past days it was live,
+                    // and the month view pages back through them — so gating on
+                    // activity would replace two years of preserved history
+                    // with "your canvas is empty", which is both wrong and the
+                    // exact opposite of why archiving exists.
+                    child: habits.isEmpty && currentView != CalendarView.vita
+                        ? _buildGlobalEmptyState()
+                        : AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 250),
+                            switchInCurve: Curves.easeOut,
+                            switchOutCurve: Curves.easeIn,
+                            transitionBuilder: (child, animation) {
+                              return FadeTransition(
+                                opacity: animation,
+                                child: SlideTransition(
+                                  position: Tween<Offset>(
+                                    begin: const Offset(0, 0.02),
+                                    end: Offset.zero,
+                                  ).animate(animation),
+                                  child: child,
+                                ),
+                              );
+                            },
+                            child: _buildViewContent(currentView),
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGlobalEmptyState() {
+    final primaryColor = Theme.of(context).colorScheme.primary;
+
+    return Container(
+      decoration: AppTheme.glassPanelDecoration(context, radius: 14),
+      padding: const EdgeInsets.all(20),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxHeight < 280;
+          return SingleChildScrollView(
+            physics: const ClampingScrollPhysics(),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: compact ? 56 : 80,
+                      height: compact ? 56 : 80,
+                      decoration: BoxDecoration(
+                        color: primaryColor.withValues(alpha: 0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        LucideIcons.sparkles,
+                        size: compact ? 28 : 40,
+                        color: primaryColor,
+                      ),
+                    ),
+                    SizedBox(height: compact ? 14 : 24),
+                    Text(
+                      context.t.habits.yourCanvasIsEmpty,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: compact ? 18 : 22,
+                        fontWeight: FontWeight.w800,
+                        color: context.appColors.foreground,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    SizedBox(height: compact ? 8 : 12),
+                    Text(
+                      context.t.habits.createYourFirstHabitToStart,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: compact ? 13 : 14,
+                        color: context.appColors.mutedForeground,
+                        height: 1.4,
+                      ),
+                    ),
+                    SizedBox(height: compact ? 18 : 32),
+                    EvolveButton(
+                      key: _addHabitKey,
+                      label: context.t.habits.addHabit,
+                      icon: LucideIcons.plus,
+                      expand: false,
+                      haptic: EvolveButtonHaptic.medium,
+                      onPressed: () => HabitManagementModal.show(context),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildViewContent(CalendarView view) {
+    switch (view) {
+      case CalendarView.month:
+        return const HabitCalendarWidget(key: ValueKey('month'));
+      case CalendarView.week:
+        return const WeeklyViewWidget(key: ValueKey('week'));
+      case CalendarView.year:
+        return const YearlyViewWidget(key: ValueKey('year'));
+      case CalendarView.vita:
+        return const LifeViewWidget(key: ValueKey('vita'));
+    }
+  }
+
+  Widget _getPage(int index, CalendarView currentView) {
+    switch (index) {
+      case 0:
+        return StatisticsScreen(
+          isActive: _selectedNavIndex == 0,
+          onFinishTutorial: () {
+            _showEndTutorialScreen();
+          },
+        );
+      case 1:
+        return HomeTabWrapper(child: _buildHomeBody(currentView));
+      case 2:
+        return MacroGoalsScreen(
+          isActive: _selectedNavIndex == 2,
+          statsNavKey: _statsNavKey,
+          onFinishTutorial: () {
+            _onItemTapped(0, bypassTutorialLock: true);
+          },
+        );
+      default:
+        return const SizedBox();
+    }
+  }
+}
+
+class _AppBar extends ConsumerWidget {
+  const _AppBar();
+
+  static double height(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    return math.max(64, (scaler.scale(20) + scaler.scale(11)) * 1.5 + 6);
+  }
+
+  String _getGreeting(BuildContext context) {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return context.t.habits.goodMorning;
+    if (hour < 18) return context.t.habits.goodAfternoon;
+    return context.t.habits.goodEvening;
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final primaryColor = Theme.of(context).colorScheme.primary;
+    final greeting = _getGreeting(context);
+    final formattedDate = DateFormat(
+      'EEEE, d MMMM',
+      LocaleSettings.currentLocale.languageCode,
+    ).format(DateTime.now());
+
+    // Capitalize first letter of date
+    final displayDate = formattedDate.isNotEmpty
+        ? formattedDate[0].toUpperCase() + formattedDate.substring(1)
+        : formattedDate;
+
+    final userProfile = ref.watch(userProfileProvider);
+    final isPrivateMode =
+        ref.watch(activeDataModeProvider) == AppDataMode.private;
+    final displayName = userProfile.firstName ?? userProfile.displayName;
+    final settings = ref.watch(settingsProvider);
+    final isPro = settings.isPro;
+
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: Container(
+          decoration: BoxDecoration(
+            color: context.appColors.background.withValues(alpha: 0.7),
+            border: Border(
+              bottom: BorderSide(
+                color: context.appColors.border.withValues(alpha: 0.3),
+                width: 0.5,
+              ),
+            ),
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Container(
+              height: height(context),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '$greeting, $displayName',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: context.appColors.foreground,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: context.appColors.success,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                displayDate,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                  color: context.appColors.mutedForeground,
+                                  letterSpacing: 0.1,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Profile & Action Hub
+                  Row(
+                    children: [
+                      GestureDetector(
+                        onTap: () {
+                          ref.hapticMedium();
+                          Navigator.push(context, ProfileScreen.route());
+                        },
+                        child: Container(
+                          width: 38,
+                          height: 38,
+                          padding: const EdgeInsets.all(2),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isPro
+                                  ? const Color(0xFFEAB308)
+                                  : primaryColor.withValues(alpha: 0.4),
+                              width: 1.5,
+                            ),
+                          ),
+                          child: ClipOval(
+                            child: Container(
+                              color: context.appColors.card,
+                              child: ProfileAvatarImage(
+                                avatarUrl: userProfile.avatarUrl,
+                                isPrivate: isPrivateMode,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

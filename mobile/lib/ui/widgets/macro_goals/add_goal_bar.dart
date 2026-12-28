@@ -7,6 +7,7 @@ import '../../../core/haptics.dart';
 import '../../../core/macro_targets_config.dart';
 import '../../../models/macro_goal.dart';
 import '../../../providers/goal_provider.dart';
+import '../../../providers/auth_provider.dart';
 import '../../../providers/macro_goals_provider.dart';
 import '../../../providers/macro_goal_categories_provider.dart';
 import '../../../providers/settings_provider.dart';
@@ -14,6 +15,21 @@ import 'category_picker_sheet.dart';
 import 'macro_target_field.dart';
 import '../pro_features_modal.dart';
 import '../../../i18n/translations.g.dart';
+
+/// Kept alive by InterfaceHome while the user changes layouts. A different
+/// account or data mode always gets a fresh draft.
+final goalDraftProvider = Provider.autoDispose((ref) {
+  ref.watch(authProvider.select((s) => (s.dataMode, s.user?.id)));
+  final draft = GoalDraft();
+  ref.onDispose(draft.title.dispose);
+  return draft;
+});
+
+class GoalDraft {
+  final title = TextEditingController();
+  String? category;
+  MacroTargetDraft? target;
+}
 
 class AddGoalBar extends ConsumerStatefulWidget {
   final MacroGoalsViewState viewState;
@@ -25,12 +41,7 @@ class AddGoalBar extends ConsumerStatefulWidget {
 }
 
 class _AddGoalBarState extends ConsumerState<AddGoalBar> {
-  final _controller = TextEditingController();
-  String? _selectedCategory;
-
-  /// The optional numeric target being configured for the next goal (behind
-  /// [MacroTargetsConfig.enabled]). Null ⇒ a plain boolean goal, as today.
-  MacroTargetDraft? _targetDraft;
+  GoalDraft get _draft => ref.read(goalDraftProvider);
 
   String get _placeholder {
     switch (widget.viewState.selectedType) {
@@ -59,7 +70,7 @@ class _AddGoalBarState extends ConsumerState<AddGoalBar> {
       return;
     }
 
-    final title = _controller.text.trim();
+    final title = _draft.title.text.trim();
     if (title.isEmpty) return;
 
     final vs = widget.viewState;
@@ -68,7 +79,7 @@ class _AddGoalBarState extends ConsumerState<AddGoalBar> {
 
     // Attach the numeric target only when the feature is live AND one was
     // configured; otherwise the goal is exactly the boolean goal shipped today.
-    final draft = MacroTargetsConfig.enabled ? _targetDraft : null;
+    final draft = MacroTargetsConfig.enabled ? _draft.target : null;
     final goal = MacroGoal(
       id: id,
       title: title,
@@ -84,7 +95,7 @@ class _AddGoalBarState extends ConsumerState<AddGoalBar> {
           ? vs.selectedMonth
           : null,
       weekNumber: vs.selectedType == GoalType.weekly ? vs.selectedWeek : null,
-      categoryId: _selectedCategory,
+      categoryId: _draft.category,
       createdAt: DateTime.now(),
       targetAmount: draft?.amount,
       targetUnit: draft?.unit.wireName,
@@ -92,10 +103,10 @@ class _AddGoalBarState extends ConsumerState<AddGoalBar> {
     );
 
     ref.read(macroGoalsProvider.notifier).addGoal(goal);
-    _controller.clear();
+    _draft.title.clear();
     setState(() {
-      _selectedCategory = null;
-      _targetDraft = null;
+      _draft.category = null;
+      _draft.target = null;
     });
     ref.hapticMedium();
   }
@@ -106,70 +117,76 @@ class _AddGoalBarState extends ConsumerState<AddGoalBar> {
       ref: ref,
       title: context.t.macroGoals.chooseCategory,
       noneLabel: 'Default',
-      noneSelected: _selectedCategory == null,
-      selectedCategoryId: _selectedCategory,
+      noneSelected: _draft.category == null,
+      selectedCategoryId: _draft.category,
       clearSelectionOnArchive: true,
       onSelected: (categoryId) {
-        setState(() => _selectedCategory = categoryId);
+        setState(() => _draft.category = categoryId);
       },
     );
   }
 
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
+    ref.watch(goalDraftProvider);
     // Watch categories to ensure they are fetched
     final categoriesAsync = ref.watch(macroGoalCategoriesProvider);
     final categories = categoriesAsync.value ?? [];
 
     // Find selected category to get color
     Color? catColor;
-    if (_selectedCategory != null) {
+    if (_draft.category != null) {
       try {
-        catColor = categories
-            .firstWhere((c) => c.key == _selectedCategory)
-            .color;
+        catColor = categories.firstWhere((c) => c.key == _draft.category).color;
       } catch (_) {
-        catColor = categoryColor(_selectedCategory); // Fallback to default
+        catColor = categoryColor(_draft.category); // Fallback to default
       }
     }
 
     final settings = ref.watch(settingsProvider);
     final isPro = settings.isPro;
     final currentGoalsCount = ref.watch(macroGoalsProvider).goals.length;
+    final classic = context.appColors.isClassic;
     final isLimitReached = !isPro && currentGoalsCount >= 100;
 
+    final fieldDecoration = classic
+        ? BoxDecoration(
+            color: context.appColors.card.withValues(alpha: .5),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: context.appColors.border),
+          )
+        : null;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: context.appColors.card,
-              border: Border.all(
-                color: context.appColors.foreground.withValues(alpha: .09),
-              ),
-              borderRadius: BorderRadius.circular(28),
-            ),
+            padding: classic ? EdgeInsets.zero : const EdgeInsets.all(4),
+            decoration: classic
+                ? null
+                : BoxDecoration(
+                    color: context.appColors.card,
+                    border: Border.all(
+                      color: context.appColors.foreground.withValues(
+                        alpha: .09,
+                      ),
+                    ),
+                    borderRadius: BorderRadius.circular(28),
+                  ),
             child: Row(
               children: [
                 // ── Text field ─────────────────────────────────────────────────
                 Expanded(
-                  child: SizedBox(
+                  child: Container(
+                    decoration: fieldDecoration,
                     height: 44,
 
                     child: TextField(
-                      controller: _controller,
+                      controller: _draft.title,
                       style: TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: 15,
+                        fontSize: classic ? 13 : 15,
                         color: context.appColors.foreground,
                       ),
                       decoration: InputDecoration(
@@ -183,7 +200,7 @@ class _AddGoalBarState extends ConsumerState<AddGoalBar> {
                             : _placeholder,
                         hintStyle: TextStyle(
                           fontFamily: 'Inter',
-                          fontSize: 15,
+                          fontSize: classic ? 13 : 15,
                           color: isLimitReached
                               ? context.appColors.gold
                               : context.appColors.mutedForeground,
@@ -196,21 +213,43 @@ class _AddGoalBarState extends ConsumerState<AddGoalBar> {
                 const SizedBox(width: 8),
 
                 // ── Category picker ─────────────────────────────────────────
-                IconButton(
-                  tooltip: context.t.macroGoals.chooseCategory,
-                  onPressed: _showCategoryPicker,
-                  icon: Icon(
-                    LucideIcons.tag,
-                    color: catColor ?? context.appColors.mutedForeground,
-                    size: 18,
+                if (classic) ...[
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: fieldDecoration,
+                    child: IconButton(
+                      tooltip: context.t.macroGoals.chooseCategory,
+                      onPressed: _showCategoryPicker,
+                      icon: Icon(
+                        catColor == null ? Icons.circle_outlined : Icons.circle,
+                        size: 16,
+                        color: catColor ?? context.appColors.border,
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                ] else
+                  IconButton(
+                    tooltip: context.t.macroGoals.chooseCategory,
+                    onPressed: _showCategoryPicker,
+                    icon: Icon(
+                      LucideIcons.tag,
+                      color: catColor ?? context.appColors.mutedForeground,
+                      size: 18,
+                    ),
+                  ),
                 // ── Submit button ───────────────────────────────────────────────
                 IconButton.filled(
                   tooltip: context.t.common.actions.save,
                   onPressed: _submit,
                   style: IconButton.styleFrom(
                     minimumSize: const Size.square(44),
+                    shape: classic
+                        ? RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          )
+                        : null,
                     backgroundColor: isLimitReached
                         ? const Color(0xFFEAB308)
                         : Theme.of(context).colorScheme.primary,
@@ -230,12 +269,12 @@ class _AddGoalBarState extends ConsumerState<AddGoalBar> {
           if (MacroTargetsConfig.enabled) ...[
             const SizedBox(height: 14),
             MacroTargetField(
-              value: _targetDraft,
+              value: _draft.target,
               habits: [
                 for (final habit in ref.watch(goalsProvider))
                   MacroHabitOption(id: habit.id, title: habit.title),
               ],
-              onChanged: (draft) => setState(() => _targetDraft = draft),
+              onChanged: (draft) => setState(() => _draft.target = draft),
             ),
             const SizedBox(height: 4),
           ],

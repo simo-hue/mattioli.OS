@@ -8,6 +8,7 @@ extension EvolvePalette on BuildContext {
 
   Color get signal {
     final accent = Theme.of(this).colorScheme.primary;
+    if (appColors.isClassic) return accent;
     if (HSVColor.fromColor(accent).saturation < .09) {
       return isNight ? const Color(0xff83dbff) : const Color(0xff225fcb);
     }
@@ -33,8 +34,35 @@ extension EvolvePalette on BuildContext {
     appColors.card,
   );
 
+  BoxDecoration get subscriptionButton => appColors.isClassic
+      ? BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Colors.amber.shade400, Colors.amber.shade700],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.amber.withValues(alpha: .3),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        )
+      : BoxDecoration(
+          color: Theme.of(this).colorScheme.primary,
+          borderRadius: BorderRadius.circular(28),
+        );
+
+  Color get subscriptionButtonInk =>
+      appColors.isClassic ? Colors.black : Theme.of(this).colorScheme.onPrimary;
+
   BoxDecoration panel({double radius = 22, Color? tint}) {
     final colors = appColors;
+    if (colors.isClassic) {
+      return AppTheme.glassPanelDecoration(this, radius: radius);
+    }
     return BoxDecoration(
       color: colors.card,
       gradient: tint == null

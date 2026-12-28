@@ -10,6 +10,9 @@ import '../../core/app_logger.dart';
 import '../../core/theme.dart';
 import '../kit/evolve_surface.dart';
 import '../../providers/settings_provider.dart';
+import '../../providers/interface_provider.dart';
+import '../widgets/day_details_modal.dart' show inlineDayEditorProvider;
+import '../kit/evolve_segmented_control.dart';
 import '../../core/coach_consent.dart';
 import '../../core/coach_endpoint.dart';
 import '../../core/data_mode.dart';
@@ -85,6 +88,8 @@ class AppSettingsScreen extends ConsumerWidget {
               context.t.settings.sections.appearance,
             ),
             _buildSettingsCard(context, [
+              const _InterfacePicker(),
+              _buildDivider(context),
               _buildSwitchRow(
                 context: context,
                 icon: LucideIcons.moon,
@@ -1259,14 +1264,80 @@ class _CoachEngineRow extends ConsumerWidget {
               ),
             ),
           ),
-          Text(
-            value,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              color: colors.mutedForeground,
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                color: colors.mutedForeground,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InterfacePicker extends ConsumerWidget {
+  const _InterfacePicker();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final labels = context.t.settings.appearance;
+    final current = ref.watch(interfaceProvider);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              EvolveIconTile(
+                icon: LucideIcons.layoutDashboard,
+                tint: context.signal,
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  labels.interfaceTitle,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    color: context.appColors.foreground,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          EvolveSegmentedControl<AppInterface>(
+            groupValue: current,
+            selectionColor: context.signal,
+            segments: {
+              AppInterface.classic: labels.classic,
+              AppInterface.modern: labels.modern,
+            },
+            onValueChanged: (choice) async {
+              final editor = ref.read(inlineDayEditorProvider).currentState;
+              if (editor != null && !await editor.finishEditing()) return;
+              if (!context.mounted) return;
+              final saved = await ref
+                  .read(interfaceProvider.notifier)
+                  .select(choice);
+              if (!saved && context.mounted) {
+                showEvolveToast(
+                  context,
+                  message: context.t.genericErrorRetry,
+                  kind: EvolveToastKind.error,
+                );
+              }
+            },
           ),
         ],
       ),

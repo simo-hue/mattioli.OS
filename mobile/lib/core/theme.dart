@@ -39,6 +39,7 @@ class AppColors {
 
 /// Custom Theme Extension for professional color management
 class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
+  final bool isClassic;
   final Color background;
   final Color card;
   final Color cardElevated;
@@ -60,6 +61,7 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
       : const Color(0xFFFBBF24);
 
   const AppColorsExtension({
+    this.isClassic = false,
     required this.background,
     required this.card,
     required this.cardElevated,
@@ -94,6 +96,7 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
     Color? primaryTint,
   }) {
     return AppColorsExtension(
+      isClassic: isClassic,
       background: background ?? this.background,
       card: card ?? this.card,
       cardElevated: cardElevated ?? this.cardElevated,
@@ -115,6 +118,7 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
   AppColorsExtension lerp(ThemeExtension<AppColorsExtension>? other, double t) {
     if (other is! AppColorsExtension) return this;
     return AppColorsExtension(
+      isClassic: t < .5 ? isClassic : other.isClassic,
       background: Color.lerp(background, other.background, t)!,
       card: Color.lerp(card, other.card, t)!,
       cardElevated: Color.lerp(cardElevated, other.cardElevated, t)!,
@@ -462,7 +466,8 @@ class AppTheme {
   }) {
     final colors = context.appColors;
     return BoxDecoration(
-      color: colors.card,
+      color: colors.isClassic ? colors.card.withValues(alpha: .9) : colors.card,
+      border: colors.isClassic ? Border.all(color: colors.borderHover) : null,
       borderRadius: BorderRadius.circular(radius),
     );
   }
@@ -474,7 +479,8 @@ class AppTheme {
   }) {
     final colors = context.appColors;
     return BoxDecoration(
-      color: colors.card,
+      color: colors.isClassic ? colors.card.withValues(alpha: .4) : colors.card,
+      border: colors.isClassic ? Border.all(color: colors.borderHover) : null,
       borderRadius: BorderRadius.circular(radius),
     );
   }

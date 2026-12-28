@@ -23,16 +23,27 @@ import '../../kit/evolve_dialog.dart';
 import '../../kit/row_actions.dart';
 import '../../kit/evolve_sheet.dart';
 
+part '../../classic/widgets/macro_goals/goal_item_widget.dart';
+
 class GoalItemWidget extends ConsumerStatefulWidget {
   final MacroGoal goal;
   final GlobalKey? checkboxKey;
   final GlobalKey? actionsKey;
+  // Classic highlights each action individually in its guided tour.
+  final GlobalKey? categoryKey;
+  final GlobalKey? rescheduleKey;
+  final GlobalKey? editKey;
+  final GlobalKey? deleteKey;
 
   const GoalItemWidget({
     super.key,
     required this.goal,
     this.checkboxKey,
     this.actionsKey,
+    this.categoryKey,
+    this.rescheduleKey,
+    this.editKey,
+    this.deleteKey,
   });
 
   @override
@@ -66,6 +77,8 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
         return GoalStatus.active;
     }
   }
+
+  void _setPressed(bool value) => setState(() => _isPressed = value);
 
   void _cycleStatus() {
     // Start by giving haptic feedback
@@ -369,6 +382,9 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
       catColor = categoryColor(goal.categoryKey);
     }
 
+    if (context.appColors.isClassic) {
+      return _buildClassic(context, status, catColor);
+    }
     final isCompleted = status == GoalStatus.completed;
     final isFailed = status == GoalStatus.failed;
 
@@ -429,9 +445,9 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
           hint: context.t.a11y.toggleHint,
           onTap: _cycleStatus,
           child: GestureDetector(
-            onTapDown: (_) => setState(() => _isPressed = true),
-            onTapUp: (_) => setState(() => _isPressed = false),
-            onTapCancel: () => setState(() => _isPressed = false),
+            onTapDown: (_) => _setPressed(true),
+            onTapUp: (_) => _setPressed(false),
+            onTapCancel: () => _setPressed(false),
             onTap: _cycleStatus,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 250),

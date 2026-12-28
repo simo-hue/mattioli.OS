@@ -18,7 +18,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mattioli_os/core/theme.dart';
 import 'package:mattioli_os/i18n/translations.g.dart';
 import 'package:mattioli_os/providers/auth_provider.dart';
-import 'package:mattioli_os/providers/macro_goals_stats_provider.dart';
 import 'package:mattioli_os/providers/shared_prefs_provider.dart';
 import 'package:mattioli_os/ui/widgets/macro_goals/macro_goals_stats_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -77,7 +76,6 @@ void main() {
         overrides: [
           sharedPrefsProvider.overrideWithValue(prefs),
           authProvider.overrideWith(_UnauthenticatedAuthNotifier.new),
-          macroGoalsStatsProvider.overrideWith((ref, year) async => _stats()),
         ],
         child: TranslationProvider(
           child: MaterialApp(
@@ -85,7 +83,7 @@ void main() {
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
             supportedLocales: AppLocaleUtils.supportedLocales,
             locale: const Locale('en'),
-            home: const Scaffold(body: MacroGoalsStatsView()),
+            home: Scaffold(body: MacroGoalsStatsView(stats: _stats())),
           ),
         ),
       ),

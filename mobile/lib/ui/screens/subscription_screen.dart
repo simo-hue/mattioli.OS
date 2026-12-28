@@ -898,15 +898,12 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
             child: Container(
               width: double.infinity,
               height: 56,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary,
-                borderRadius: BorderRadius.circular(28),
-              ),
+              decoration: context.subscriptionButton,
               child: Center(
                 child: Text(
                   context.t.subscription.actions.activate,
                   style: TextStyle(
-                    color: Theme.of(context).colorScheme.onPrimary,
+                    color: context.subscriptionButtonInk,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
@@ -954,15 +951,12 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
           child: Container(
             width: double.infinity,
             height: 56,
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primary,
-              borderRadius: BorderRadius.circular(28),
-            ),
+            decoration: context.subscriptionButton,
             child: Center(
               child: Text(
                 context.t.subscription.actions.activate,
                 style: TextStyle(
-                  color: Theme.of(context).colorScheme.onPrimary,
+                  color: context.subscriptionButtonInk,
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
@@ -1437,15 +1431,12 @@ class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
                   child: Container(
                     width: double.infinity,
                     height: 52,
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary,
-                      borderRadius: BorderRadius.circular(28),
-                    ),
+                    decoration: context.subscriptionButton,
                     child: Center(
                       child: Text(
                         context.t.common.startYourJourney,
                         style: TextStyle(
-                          color: Theme.of(context).colorScheme.onPrimary,
+                          color: context.subscriptionButtonInk,
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                         ),

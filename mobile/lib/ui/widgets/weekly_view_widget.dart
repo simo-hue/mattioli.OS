@@ -194,6 +194,7 @@ class _WeeklyViewWidgetState extends ConsumerState<WeeklyViewWidget> {
       );
     }
 
+    final chartColor = context.appColors.isClassic ? context.appColors.primary : context.signal;
     return GestureDetector(
       onHorizontalDragEnd: (details) {
         const threshold = 200;
@@ -205,7 +206,7 @@ class _WeeklyViewWidgetState extends ConsumerState<WeeklyViewWidget> {
       },
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-        decoration: context.panel(),
+        decoration: context.panel(radius: context.appColors.isClassic ? 14 : 22),
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 450),
           switchInCurve: Curves.easeOutQuart,
@@ -280,10 +281,10 @@ class _WeeklyViewWidgetState extends ConsumerState<WeeklyViewWidget> {
                               ? context.appColors.mutedForeground.withValues(
                                   alpha: 0.2,
                                 )
-                              : context.signal.withValues(alpha: 0.2),
+                              : chartColor.withValues(alpha: 0.2),
                           borderColor: isPrivacy
                               ? context.appColors.mutedForeground
-                              : context.signal.withValues(alpha: 0.8),
+                              : chartColor.withValues(alpha: 0.8),
                           entryRadius: 4,
                           dataEntries: completionData
                               .map(

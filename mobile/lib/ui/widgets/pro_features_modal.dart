@@ -1,3 +1,4 @@
+import '../kit/evolve_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
@@ -165,10 +166,7 @@ class _ProFeaturesModalState extends ConsumerState<ProFeaturesModal> {
               child: Container(
                 width: double.infinity,
                 height: 56,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary,
-                  borderRadius: BorderRadius.circular(28),
-                ),
+                decoration: context.subscriptionButton,
                 child: Center(
                   child: Text(
                     _monthlyPrice == null
@@ -177,7 +175,7 @@ class _ProFeaturesModalState extends ConsumerState<ProFeaturesModal> {
                             price: _monthlyPrice!,
                           ),
                     style: TextStyle(
-                      color: Theme.of(context).colorScheme.onPrimary,
+                      color: context.subscriptionButtonInk,
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                       letterSpacing: -0.2,

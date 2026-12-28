@@ -2690,3 +2690,7 @@ Implementation and verification complete. The local comparison gallery is availa
 - [2026-12-28 21:29 CET]: Mobile version 1.4.7 (58)
   - *Details*: Bumped the marketing version and build number from 1.4.6 (57) for the watchOS Goals update.
   - *Tech Notes*: Regenerated Flutter’s iOS configuration. Verified all six Xcode targets resolve to 1.4.7 (58) in Debug, Profile and Release. Watch journal checks passed.
+
+- [2026-12-28 21:56 CET]: Faster Private iCloud updates from the Mac
+  - *Details*: iOS refreshes cached data immediately after a remote pull commits. Edits flush when the app leaves the foreground. Silent notifications wait for the sync result with a 25-second timeout and one completion per notification.
+  - *Tech Notes*: Registered the CloudKit channel during implicit engine startup, enabled background fetch alongside remote notifications, and adopted the shared automatic sync scheduler. The midnight check remains independent at one minute. No database or account-mode changes. All 1,243 mobile tests passed.

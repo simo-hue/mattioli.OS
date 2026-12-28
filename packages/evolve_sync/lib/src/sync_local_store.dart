@@ -1360,6 +1360,17 @@ class SyncLocalStore {
 
   // ── Diagnostics (read-only) ───────────────────────────────────────────────
 
+  /// Automatic refresh only needs this one count. Avoid scanning every
+  /// user table for a full diagnostics report on the foreground timer.
+  Future<int> parkedUndecryptableCount() async {
+    final rows = await _db.rawQuery(
+      'SELECT COUNT(*) AS n FROM ${PrivateDbSchema.syncStateTable} '
+      'WHERE dirty = 0 AND last_error = ?',
+      [undecryptableReason],
+    );
+    return rows.single['n'] as int;
+  }
+
   /// A snapshot of what has and has not moved — see [SyncDiagnostics].
   ///
   /// Strictly read-only: it must be safe to call from a status screen at any

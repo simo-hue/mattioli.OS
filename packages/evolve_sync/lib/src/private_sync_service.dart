@@ -90,8 +90,12 @@ abstract class PrivateSyncService {
   Future<PrivateSyncStatus> enable({bool force = false});
   Future<PrivateSyncStatus> disable();
   /// [reason] names the trigger (push / poll / launch / resume / write /
-  /// manual) purely so the logs can tell them apart on device.
-  Future<PrivateSyncStatus> syncNow({String reason = 'manual'});
+  /// manual) for diagnostic logs. [onApplied] runs once when a pull has
+  /// committed changes, before waiting for any outgoing upload.
+  Future<PrivateSyncStatus> syncNow({
+    String reason = 'manual',
+    void Function()? onApplied,
+  });
 
   /// Make THIS device authoritative: wipe the CloudKit zone, drop the shared
   /// secrets, then re-enable with a fresh key and re-upload everything held
@@ -156,7 +160,10 @@ class NoOpPrivateSyncService implements PrivateSyncService {
       const PrivateSyncStatus.localOnly();
 
   @override
-  Future<PrivateSyncStatus> syncNow({String reason = 'manual'}) async =>
+  Future<PrivateSyncStatus> syncNow({
+    String reason = 'manual',
+    void Function()? onApplied,
+  }) async =>
       const PrivateSyncStatus.localOnly();
 
   @override

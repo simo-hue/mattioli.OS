@@ -18,12 +18,16 @@ import 'dart:async';
 class SyncWriteDebouncer {
   SyncWriteDebouncer({
     required this.onFlush,
-    this.delay = const Duration(seconds: 3),
+    this.delay = const Duration(milliseconds: 250),
+    this.maxDelay,
   });
 
   final Future<void> Function() onFlush;
   final Duration delay;
 
+  /// Optional bound for a continuous burst (e.g. repeated progress taps).
+  final Duration? maxDelay;
+  Timer? _deadline;
   Timer? _timer;
   bool _disposed = false;
 
@@ -34,14 +38,25 @@ class SyncWriteDebouncer {
   void notifyWrite() {
     if (_disposed) return;
     _timer?.cancel();
-    _timer = Timer(delay, () {
-      unawaited(onFlush().catchError((_) {}));
-    });
+    _timer = Timer(delay, flushPending);
+    final limit = maxDelay;
+    if (limit != null) _deadline ??= Timer(limit, flushPending);
+  }
+
+  /// Start a pending upload before the OS can suspend the app.
+  void flushPending() {
+    if (_disposed || _timer == null) return;
+    _timer?.cancel();
+    _timer = null;
+    _deadline?.cancel();
+    _deadline = null;
+    unawaited(Future.sync(onFlush).catchError((_) {}));
   }
 
   /// Cancel any scheduled flush and stop accepting notifications.
   void dispose() {
     _disposed = true;
+    _deadline?.cancel();
     _timer?.cancel();
     _timer = null;
   }

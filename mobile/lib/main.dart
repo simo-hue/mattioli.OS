@@ -412,49 +412,40 @@ class EvolveApp extends ConsumerStatefulWidget {
 
 class _EvolveAppState extends ConsumerState<EvolveApp>
     with WidgetsBindingObserver {
-  /// After-write sync trigger (iCloud sync trigger #2): private-mode writes
-  /// funnel through [PrivateLocalDatabase.onPrivateWrite] and coalesce here
-  /// into one sync a few quiet seconds after the last edit.
-  late final SyncWriteDebouncer _writeDebouncer;
+  late final AutomaticSync _automaticSync;
+  Timer? _dayCheck;
 
-  /// Polls for another device's edits while the app is open and in the
-  /// foreground — desktop has always had this; iOS did not.
-  ///
-  /// 60 seconds, matching desktop. Push is registered but has never been
-  /// observed to deliver, so this timer is the real sync path, not a fallback.
-  /// Foreground-only: iOS suspends timers in the background, so this costs
-  /// nothing while the app is not on screen.
-  ///
-  /// Without it the ONLY automatic pull was `resumed`, so an iPhone left open on
-  /// a screen never learned about a Mac edit at all: no launch sync, no timer,
-  /// and no CloudKit push subscription. Matching desktop's cadence is also what
-  /// makes the two apps behave the same way, which is the point of the exercise.
-  Timer? _periodicSync;
-  static const _periodicSyncInterval = Duration(seconds: 60);
+  bool get _isPrivate => mounted && ref.read(activeDataModeProvider).isPrivate;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _writeDebouncer = SyncWriteDebouncer(
-      onFlush: () => _syncAndRefresh(reason: 'write'),
+    _automaticSync = AutomaticSync(
+      sync: _syncAndRefresh,
+      canPollQuickly: () =>
+          _isPrivate &&
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+          ref.read(syncEnabledProvider),
     );
     PrivateLocalDatabase.onPrivateWrite = _onPrivateWrite;
+    ref.listenManual(syncEnabledProvider, (_, enabled) {
+      if (enabled && _isPrivate) _automaticSync.syncEnabled();
+    });
 
     // Launch sync. A cold start does NOT emit `resumed`, so without this the
     // first pull of a session waited for the user to background the app and
     // come back — the reason a freshly-opened iPhone could sit on stale data
     // indefinitely.
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _syncIfPrivate('launch'),
+      (_) => unawaited(_automaticSync.request('launch')),
     );
 
     // One-time repair of the streaks the empty-goals window corrupted. Runs
     // once per install, after the writers that caused it were fixed — running
     // it before would simply re-corrupt. Best-effort and off the critical path.
     WidgetsBinding.instance.addPostFrameCallback((_) => _repairStreaksOnce());
-    _periodicSync = Timer.periodic(_periodicSyncInterval, (_) {
-      _syncIfPrivate('poll');
+    _dayCheck = Timer.periodic(const Duration(minutes: 1), (_) {
       // Midnight rollover. Nothing else can cover it: an app left open across
       // 00:00 receives no lifecycle event, so before this the previous day was
       // never resolved — a count habit's closed day kept no verdict and a
@@ -530,11 +521,11 @@ class _EvolveAppState extends ConsumerState<EvolveApp>
 
     // CloudKit zone-change push: the low-latency path. It routes into the SAME
     // mode-gated sync as every other trigger — push changes only WHEN sync runs.
-    // The timer above is deliberately kept: iOS drops silent pushes at its own
+    // AutomaticSync also polls because iOS can drop silent pushes at its own
     // discretion, so push can shorten the wait but must never be the only way a
     // change arrives.
     MethodChannelCloudKitBridge.setRemoteChangeHandler(
-      () => _syncIfPrivate('push'),
+      () => _automaticSync.request('push'),
       // Native-side APNs events: the only way an "this device has no push
       // token" state becomes visible in an exported log.
       onNativeLog: (level, message) => level == 'error'
@@ -545,24 +536,14 @@ class _EvolveAppState extends ConsumerState<EvolveApp>
 
   @override
   void dispose() {
-    if (identical(PrivateLocalDatabase.onPrivateWrite, _onPrivateWrite)) {
+    if (PrivateLocalDatabase.onPrivateWrite == _onPrivateWrite) {
       PrivateLocalDatabase.onPrivateWrite = null;
     }
-    _periodicSync?.cancel();
+    _dayCheck?.cancel();
     MethodChannelCloudKitBridge.clearRemoteChangeHandler();
-    _writeDebouncer.dispose();
+    _automaticSync.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
-  }
-
-  /// Mode-gated fire-and-forget sync. Gated so it never opens the private DB or
-  /// calls CloudKit in Supabase mode; the service itself no-ops on Android and
-  /// when sync is disabled. Guarded on `mounted` because both callers fire from
-  /// timers that can outlive a dispose.
-  void _syncIfPrivate([String reason = 'unknown']) {
-    if (!mounted) return;
-    if (ref.read(activeDataModeProvider) != AppDataMode.private) return;
-    unawaited(_syncAndRefresh(reason: reason));
   }
 
   /// True while a Screen Time monitoring sync is running. Set BEFORE the async
@@ -628,8 +609,7 @@ class _EvolveAppState extends ConsumerState<EvolveApp>
         _screenTimeSyncQueued = false;
         // Wait out the load before believing an empty list. `build()` returns
         // `[]` and fills in asynchronously, and it re-runs on EVERY applied
-        // iCloud sync (`invalidatePrivateDataProviders`), which the 60s poll can
-        // reach once a minute. Without this barrier each of those passes would
+        // iCloud refresh. Without this barrier each of those passes would
         // hand DeviceActivity an empty spec list — which means "stop monitoring
         // everything" — and then re-register moments later, re-zeroing every
         // goal's accumulated usage for the day.
@@ -693,11 +673,10 @@ class _EvolveAppState extends ConsumerState<EvolveApp>
   }
 
   void _onPrivateWrite() {
-    // Mode-gated like the resume trigger; the service additionally no-ops when
-    // sync is disabled, so a disabled user costs one cheap call per burst.
-    if (ref.read(activeDataModeProvider) == AppDataMode.private) {
-      _writeDebouncer.notifyWrite();
-    }
+    if (!_isPrivate) return;
+    _automaticSync.notifyWrite(
+      background: WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed,
+    );
   }
 
   @override
@@ -707,13 +686,10 @@ class _EvolveAppState extends ConsumerState<EvolveApp>
       category: 'lifecycle',
     );
 
-    // Foreground sync trigger: on resume, pull/push private data. Gated to
-    // Private mode so it never opens the private DB or calls CloudKit in
-    // Supabase mode; the service itself is a no-op on Android and when sync is
-    // disabled. Fire-and-forget — failures never affect the UI.
-    if (state == AppLifecycleState.resumed &&
-        ref.read(activeDataModeProvider) == AppDataMode.private) {
-      unawaited(_syncAndRefresh(reason: 'resume'));
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_automaticSync.request('resume'));
+    } else {
+      _automaticSync.leaveForeground();
     }
 
     // Auto-verified habits (D3) and quantitative targets: the two end-of-day
@@ -934,8 +910,8 @@ class _EvolveAppState extends ConsumerState<EvolveApp>
   /// Fires the passes when the goal list's SCORING-RELEVANT content changes.
   ///
   /// Signature-compared rather than identity-compared: the list is rebuilt on
-  /// every applied iCloud sync, which the 60s poll can reach once a minute, and
-  /// an identity trigger would run a full HealthKit pass (7 days × every
+  /// every applied iCloud sync. An identity trigger would run a full
+  /// HealthKit pass (7 days × every
   /// condition) that often. See [goalReconcileSignature].
   ///
   /// Takes the listener's own `next` value rather than reading the provider:
@@ -948,8 +924,7 @@ class _EvolveAppState extends ConsumerState<EvolveApp>
     // An EMPTY list is never treated as a content change.
     //
     // `GoalsNotifier.build()` returns `[]` synchronously and fills in
-    // asynchronously, and it re-runs on every applied iCloud sync — which the
-    // 60s poll can reach once a minute. So the signature toggles
+    // asynchronously. During a rebuild the signature can toggle
     // real → '' → real on each of those, firing two passes where one was
     // warranted, the first of them against a list that is empty only because it
     // has not loaded yet. Same "absence is not evidence" reading as everywhere
@@ -992,23 +967,23 @@ class _EvolveAppState extends ConsumerState<EvolveApp>
     }
   }
 
-  Future<void> _syncAndRefresh({String reason = 'manual'}) async {
+  Future<SyncFetchResult> _syncAndRefresh(String reason) async {
+    if (!_isPrivate) return SyncFetchResult.noData;
     // Every caller launches this with `unawaited`, so an escaping error becomes
     // an UNHANDLED zone error and pops the global "something went wrong" dialog.
     // When the private DB cannot be opened, that happens on the launch sync and
-    // then on every 60-second poll — a modal stack piling up on top of the very
+    // then on every poll — a modal stack piling up on top of the very
     // recovery screen the user needs to read, forever. The recovery UI owns that
     // conversation; sync must fail quietly and let it. Desktop's
     // DesktopSyncLifecycle already does this; the mobile twin never did.
     try {
-      final status = await ref
-          .read(privateSyncServiceProvider)
-          .syncNow(reason: reason);
-      // If the sync pulled remote changes, refresh the cached providers so the
-      // UI shows them (the engine writes straight to the local DB).
-      if (mounted && status.appliedChanges > 0) {
-        invalidatePrivateDataProviders(ref);
-      }
+      final status = await ref.read(privateSyncServiceProvider).syncNow(
+        reason: reason,
+        onApplied: () {
+          if (_isPrivate) invalidatePrivateDataProviders(ref);
+        },
+      );
+      return SyncFetchResult.fromStatus(status);
     } on PrivateDatabaseLockedException catch (error) {
       AppLogger.warning(
         '[Sync] skipped: the private database is locked; PrivateModeGate owns '
@@ -1024,6 +999,7 @@ class _EvolveAppState extends ConsumerState<EvolveApp>
     } catch (error, stack) {
       AppLogger.error('[Sync] automatic sync failed', error, stack);
     }
+    return SyncFetchResult.failed;
   }
 
   @override

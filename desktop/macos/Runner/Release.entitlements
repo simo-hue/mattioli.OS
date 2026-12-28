@@ -7,7 +7,7 @@
 	     the correct literal to commit. Requires the Push Notifications
 	     capability on App ID com.simo.evolve (enabled 2026-07-21) — without it
 	     the build fails at the SIGNING step, not at compile. -->
-	<key>aps-environment</key>
+	<key>com.apple.developer.aps-environment</key>
 	<string>development</string>
 	<key>com.apple.security.app-sandbox</key>
 	<true/>

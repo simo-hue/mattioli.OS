@@ -129,3 +129,8 @@ in-code work behind each of these is implemented and committed.
 - Install a signed build on an iPhone paired with watchOS 10 or later. In Evolve on iPhone, open **Profile → Privacy & Security → Apple Watch**. The switch is opt-in in each mode. Wait for the first sync before going offline.
 - Before release, check the circular and rectangular complications and Smart Stack on hardware. Check dictation, Crown input, haptics, mirrored Done / Missed / Snooze actions and actual Health and Screen Time verdicts. Verify offline edits reconnect once in Private, free and Pro configurations. Confirm switching owners or disabling access clears the Watch on reconnection. Disabling access discards pending Watch edits.
 - The local archive was unsigned. No App Store or TestFlight submission was made. No database migration or API key is needed for the companion.
+
+### 2026-12-28 — Private iCloud sync on hardware
+
+- Install updated, signed iOS and macOS builds using the same CloudKit environment and Apple Account. Use matching development builds or matching distribution builds. Keep Private mode and iCloud sync enabled on both.
+- With both apps visible, record a habit on the Mac and verify the iPhone updates without manual sync. Reverse the direction, then repeat with the iPhone in the background and reopen it. The receiving log shows `trigger: push`, `poll` or `resume`. Test with a disposable habit. No data reset, migration or new API key is needed.

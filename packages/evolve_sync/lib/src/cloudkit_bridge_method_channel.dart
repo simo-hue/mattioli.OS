@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 
+import 'automatic_sync.dart';
 import 'cloudkit_bridge.dart';
 
 /// Production [CloudKitBridge] over a MethodChannel to the native Swift
@@ -58,13 +59,13 @@ class MethodChannelCloudKitBridge implements CloudKitBridge {
   /// completely invisible: `registerForRemoteNotifications()` is fire-and-forget,
   /// and a device with no push token looks identical to a working one.
   static void setRemoteChangeHandler(
-    void Function() onChange, {
+    Future<SyncFetchResult> Function() onChange, {
     void Function(String level, String message)? onNativeLog,
   }) {
     channel.setMethodCallHandler((call) async {
       switch (call.method) {
         case 'remoteChange':
-          onChange();
+          return (await onChange()).name;
         case 'nativeLog':
           final args = (call.arguments as Map?)?.cast<String, Object?>();
           onNativeLog?.call(
@@ -79,19 +80,11 @@ class MethodChannelCloudKitBridge implements CloudKitBridge {
   /// Detach the handler (app teardown / mode switch).
   static void clearRemoteChangeHandler() => channel.setMethodCallHandler(null);
 
+  // The service catches failures and retries later. Swallowing an error here
+  // would mark the subscription as registered for the rest of the session.
   @override
-  Future<void> ensureSubscription() async {
-    try {
-      await channel.invokeMethod<void>('ensureSubscription');
-    } on MissingPluginException {
-      // No channel ⇒ no sync at all on this platform; the poll is the whole
-      // story and nothing is lost.
-    } on PlatformException catch (_) {
-      // Non-fatal BY DESIGN. A device that never registers simply falls back to
-      // the periodic poll, which is exactly where it was before push existed.
-      // Throwing here would take down enable() over a latency optimisation.
-    }
-  }
+  Future<void> ensureSubscription() =>
+      channel.invokeMethod<void>('ensureSubscription');
 
   @override
   Future<bool> zoneHasRecords() async {

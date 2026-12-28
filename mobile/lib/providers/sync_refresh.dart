@@ -36,9 +36,9 @@ void refreshSyncEnabled(WidgetRef ref) => ref.invalidate(syncEnabledProvider);
 void invalidatePrivateDataProviders(WidgetRef ref) {
   // NOT `ref.invalidate(goalsProvider)`. Invalidating re-runs `build`, which in
   // Private mode returns `[]` synchronously and fills in asynchronously — so
-  // every listener sees the habit list go empty and back on EVERY applied sync,
-  // which the 60s poll can reach once a minute. That empty frame cancels an
-  // in-flight drag in the Manage-habits sheet outright (SliverReorderableList
+  // every listener sees the habit list go empty and back on EVERY applied sync.
+  // That empty frame cancels an in-flight drag in the Manage-habits sheet
+  // outright (SliverReorderableList
   // calls `cancelReorder()` when its itemCount changes), leaves the streak write
   // paths unable to resolve their goal, and forces every destructive-action
   // barrier to stand its pass down. `refresh()` reloads in place instead: the

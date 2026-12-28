@@ -121,6 +121,22 @@ void main() {
     expect(lastCall!.method, 'deleteZone');
   });
 
+  test(
+    'native subscription failures reach the service so it can retry',
+    () async {
+      responder = (_) => throw PlatformException(code: 'cloudkit_4');
+      await expectLater(
+        bridge.ensureSubscription(),
+        throwsA(isA<PlatformException>()),
+      );
+      responder = (_) => throw MissingPluginException();
+      await expectLater(
+        bridge.ensureSubscription(),
+        throwsA(isA<MissingPluginException>()),
+      );
+    },
+  );
+
   test('null responses degrade gracefully', () async {
     responder = (_) => null;
     expect((await bridge.saveRecords([])).saved, isEmpty);

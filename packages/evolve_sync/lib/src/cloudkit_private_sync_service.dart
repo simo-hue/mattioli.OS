@@ -155,9 +155,7 @@ class CloudKitPrivateSyncService implements PrivateSyncService {
     // it. Fall back to what is parked in the store.
     var undecryptable = undecryptableCount;
     if (undecryptable == 0) {
-      undecryptable = (await store.diagnostics())
-              .parkedByReason[SyncLocalStore.undecryptableReason] ??
-          0;
+      undecryptable = await store.parkedUndecryptableCount();
     }
     return PrivateSyncStatus(
       isAvailable: account == CloudAccountStatus.available,
@@ -281,10 +279,16 @@ class CloudKitPrivateSyncService implements PrivateSyncService {
   /// run anyway — which made the one thing worth verifying on device impossible
   /// to verify.
   @override
-  Future<PrivateSyncStatus> syncNow({String reason = 'manual'}) =>
-      _runExclusive(() => _syncNow(reason: reason));
+  Future<PrivateSyncStatus> syncNow({
+    String reason = 'manual',
+    void Function()? onApplied,
+  }) =>
+      _runExclusive(() => _syncNow(reason: reason, onApplied: onApplied));
 
-  Future<PrivateSyncStatus> _syncNow({String reason = 'manual'}) async {
+  Future<PrivateSyncStatus> _syncNow({
+    String reason = 'manual',
+    void Function()? onApplied,
+  }) async {
     try {
       final store = await storeProvider();
       // Honor a queued full-reset wipe even when sync is disabled (it's cleanup).
@@ -302,8 +306,11 @@ class CloudKitPrivateSyncService implements PrivateSyncService {
       
       await _ensureSubscribed();
 
-      logger.info('[CloudKit] Sync starting (trigger: $reason)');
-      final r = await (await _engine(store)).syncNow(key);
+      // Each log entry schedules a disk write. Keep idle polling quiet.
+      if (reason != 'poll') {
+        logger.info('[CloudKit] Sync starting (trigger: $reason)');
+      }
+      final r = await (await _engine(store)).syncNow(key, onApplied: onApplied);
 
       // Sweep abandoned identity shells left by the seed-then-reconcile bug (and
       // by any future interrupted re-key). Deliberately AFTER the sync, so a
@@ -318,11 +325,13 @@ class CloudKitPrivateSyncService implements PrivateSyncService {
         );
       }
 
-      logger.info('[CloudKit] Sync finished', extras: {
-        'pushed': r.pushed,
-        'applied': r.applied,
-        'skipped': r.skipped,
-      });
+      if (reason != 'poll' || r.pushed > 0 || r.applied > 0 || !r.fullySynced) {
+        logger.info('[CloudKit] Sync finished (trigger: $reason)', extras: {
+          'pushed': r.pushed,
+          'applied': r.applied,
+          'skipped': r.skipped,
+        });
+      }
       return await _status(appliedChanges: r.applied);
     } catch (e, stack) {
       logger.error('[CloudKit] Sync failed', e, stack);

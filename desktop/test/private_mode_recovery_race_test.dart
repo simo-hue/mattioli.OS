@@ -82,7 +82,10 @@ class _ChainFakeSync implements PrivateSyncService {
       const PrivateSyncStatus.localOnly();
 
   @override
-  Future<PrivateSyncStatus> syncNow({String reason = 'manual'}) async =>
+  Future<PrivateSyncStatus> syncNow({
+    String reason = 'manual',
+    void Function()? onApplied,
+  }) async =>
       const PrivateSyncStatus.localOnly();
 
   @override

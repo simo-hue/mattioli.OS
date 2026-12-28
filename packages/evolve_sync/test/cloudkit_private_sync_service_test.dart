@@ -41,6 +41,16 @@ class _ConcurrencyProbeBridge extends FakeCloudKitBridge {
   }
 }
 
+class _UploadFailure extends FakeCloudKitBridge {
+  bool offline = false;
+
+  @override
+  Future<SaveOutcome> saveRecords(List<CloudRecord> records) async {
+    if (offline) throw StateError('disconnected after pull');
+    return super.saveRecords(records);
+  }
+}
+
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
@@ -211,6 +221,73 @@ void main() {
         hasLength(1));
     await dbA.close();
     await dbB.close();
+  });
+
+  test(
+    'a Mac edit and an iPhone edit both reach the peer on the next delta',
+    () async {
+      final cloud = FakeCloudKitBridge();
+      final secrets = _FakeSecretStore();
+      final mac = await openFreshV3();
+      final phone = await openFreshV3();
+      addTearDown(mac.close);
+      addTearDown(phone.close);
+      await seed(mac);
+      final desktop = serviceWith(mac, cloud, _FakeEnabled(), secrets);
+      final mobile = serviceWith(phone, cloud, _FakeEnabled(), secrets);
+      await desktop.enable();
+      await mobile.enable();
+      final initialZoneWrites = cloud.ensureZoneCalls;
+
+      await mac.update('goals', {'title': 'Edited on Mac', 'updated_at': t(3)});
+      await desktop.syncNow(reason: 'write');
+      expect((await mobile.syncNow(reason: 'push')).appliedChanges, 1);
+      expect((await phone.query('goals')).single['title'], 'Edited on Mac');
+
+      await phone.update('goals', {
+        'title': 'Edited on phone',
+        'updated_at': t(4),
+      });
+      await mobile.syncNow(reason: 'write');
+      expect((await desktop.syncNow(reason: 'poll')).appliedChanges, 1);
+      expect((await mac.query('goals')).single['title'], 'Edited on phone');
+      expect((await desktop.syncNow(reason: 'poll')).appliedChanges, 0);
+      expect(
+        cloud.ensureZoneCalls,
+        initialZoneWrites,
+        reason: 'routine checks should not keep modifying the zone',
+      );
+    },
+  );
+
+  test('a failed upload cannot hide a committed pull from the UI', () async {
+    final cloud = _UploadFailure();
+    final secrets = _FakeSecretStore();
+    final mac = await openFreshV3();
+    final phone = await openFreshV3();
+    addTearDown(mac.close);
+    addTearDown(phone.close);
+    await seed(mac);
+    final desktop = serviceWith(mac, cloud, _FakeEnabled(), secrets);
+    final mobile = serviceWith(phone, cloud, _FakeEnabled(), secrets);
+    await desktop.enable();
+    await mobile.enable();
+
+    await mac.update('goals', {'title': 'Remote', 'updated_at': t(4)});
+    await desktop.syncNow();
+    await phone.update('profiles', {'updated_at': t(5)});
+    cloud.offline = true;
+    var refreshes = 0;
+    await expectLater(
+      mobile.syncNow(reason: 'push', onApplied: () => refreshes++),
+      throwsStateError,
+    );
+    expect(refreshes, 1);
+    expect((await phone.query('goals')).single['title'], 'Remote');
+    cloud.offline = false;
+    await mobile.syncNow(reason: 'poll', onApplied: () => refreshes++);
+    expect(refreshes, 1, reason: 'empty delta must not refresh the UI');
+    expect(await SyncLocalStore(phone).dirtyEntries(), isEmpty);
   });
 
   test('#2 second device adopts the canonical owner id after enable', () async {

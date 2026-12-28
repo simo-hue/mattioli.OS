@@ -5,6 +5,17 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('a single edit starts syncing within a quarter second', () {
+    fakeAsync((async) {
+      var calls = 0;
+      final d = SyncWriteDebouncer(onFlush: () async => calls++);
+      d.notifyWrite();
+      async.elapse(const Duration(milliseconds: 250));
+      expect(calls, 1);
+      d.dispose();
+    });
+  });
+
   test('a burst of writes flushes exactly once after the quiet period', () {
     fakeAsync((async) {
       var flushes = 0;

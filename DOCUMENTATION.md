@@ -3251,3 +3251,9 @@ All owner actions are itemized in **TO_SIMO_DO.md**.
 
 - Completed: existing archive audit, partial-architecture failure reproduction, script fix, five regression tests, and signed archive verification.
 - Immediate next step: validate the verified macOS archive in Organizer, or create a fresh archive with the intended release build number before distribution. The verification archive uses existing generated build settings (build 30).
+
+- [2026-12-28 21:56 CET]: Private iCloud sync latency on macOS and iOS
+  - *Details*: Both clients now refresh the UI when a pull commits, before an outgoing upload can stall or fail. Fixed native subscription failures being mistaken for success, corrected the macOS push entitlement, and made iOS wait for the real fetch result. Account sync is unchanged.
+  - *Tech Notes*: Shared `AutomaticSync` batches local edits for 250 ms with a one-second limit. It flushes pending edits on backgrounding, coalesces overlapping triggers into one follow-up, and polls after 4 seconds in the foreground, then 12 seconds after 20 quiet checks. Background, disabled and failed passes use a 60-second retry interval while scheduled. Existing zone tokens avoid repeated zone saves. A targeted SQLite count replaces full diagnostics on the status path. No migration, encryption format, dependency or API endpoint changes.
+  - *Verification*: 320 shared tests, 1,243 mobile tests and 940 desktop tests passed, including a simulated two-device exchange, failed upload after a successful pull, notification completion, timer backoff, write bursts and mode changes. Live push timing needs a signed device pair.
+  - *Build verification*: Signed iOS Debug and macOS Debug and Release builds passed strict signature checks. The builds contain the platform-specific push entitlements and the shared `iCloud.com.simo.evolve` container. The local macOS Release targets production CloudKit. Use the two Debug builds together for development testing.

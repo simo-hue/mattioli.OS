@@ -75,7 +75,10 @@ class _FakeSyncService implements PrivateSyncService {
   }
 
   @override
-  Future<PrivateSyncStatus> syncNow({String reason = 'manual'}) async {
+  Future<PrivateSyncStatus> syncNow({
+    String reason = 'manual',
+    void Function()? onApplied,
+  }) async {
     syncNowCalls++;
     return current;
   }

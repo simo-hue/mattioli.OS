@@ -371,7 +371,7 @@ class SyncEngine {
     );
   }
 
-  Future<SyncResult> syncNow(Uint8List key) async {
+  Future<SyncResult> syncNow(Uint8List key, {void Function()? onApplied}) async {
     final status = await bridge.accountStatus();
     if (status != CloudAccountStatus.available) {
       return SyncResult(blockedBy: status);
@@ -385,7 +385,10 @@ class SyncEngine {
       return const SyncResult(wiped: true);
     }
 
-    await bridge.ensureZone();
+    // A saved delta token means the zone has already been created. Re-saving
+    // it on every poll adds a network write before each read. A missing zone
+    // or expired token clears the cursor in _pull, so the next run repairs it.
+    if (await store.changeToken() == null) await bridge.ensureZone();
 
     // Did this device's E2E key change since the last sync? If so, records
     // parked as undecryptable may now open — but CloudKit will not re-deliver a
@@ -410,7 +413,7 @@ class SyncEngine {
         await store.setChangeToken(null);
       }
     }
-    await store.setKeyFingerprint(fingerprint);
+    if (lastFingerprint != fingerprint) await store.setKeyFingerprint(fingerprint);
 
     // Did THIS build's schema grow since the last sync? If so it may now
     // understand tables whose records it previously had to quarantine. The
@@ -432,7 +435,9 @@ class SyncEngine {
         await store.setChangeToken(null);
       }
     }
-    await store.setSyncedSchemaVersion(PrivateDbSchema.version);
+    if (syncedVersion != PrivateDbSchema.version) {
+      await store.setSyncedSchemaVersion(PrivateDbSchema.version);
+    }
 
     // Has this device's clock reached a record parked as implausibly-future?
     // Those parks carry the record's own stamp as the moment they become worth
@@ -463,6 +468,16 @@ class SyncEngine {
     // record. It also gives a freshly-enabled second device the canonical data
     // before it uploads its own.
     final pull = await _pull(key);
+    // The local commit and cursor advance are complete. A slow or failed
+    // upload must not hide that change forever behind an already-advanced
+    // cursor. A UI error must likewise never prevent the upload.
+    if (pull.applied > 0 && onApplied != null) {
+      try {
+        onApplied();
+      } catch (error, stack) {
+        logger.error('[CloudKit] Post-pull refresh failed', error, stack);
+      }
+    }
     final push = await _push(key);
     final result = SyncResult(
       pushed: push.pushed,

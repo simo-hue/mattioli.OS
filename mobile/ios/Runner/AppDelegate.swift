@@ -57,11 +57,9 @@ import UIKit
       )
       return
     }
-    CloudKitSyncBridge.notifyRemoteChange()
-    // `.newData` even though the fetch is asynchronous and may find nothing:
-    // reporting `.noData` teaches iOS this app's pushes are not worth waking for
-    // and it throttles them harder.
-    completionHandler(.newData)
+    // iOS may suspend us as soon as we call completionHandler. Keep the
+    // background execution window open until Dart finishes the actual pull.
+    CloudKitSyncBridge.notifyRemoteChange(completionHandler)
   }
 
   /// APNs registration outcome. Logged because it is otherwise INVISIBLE:
@@ -102,6 +100,8 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    // A background notification can start the engine before a scene connects.
+    CloudKitSyncBridge.register(engineBridge.applicationRegistrar.messenger())
   }
 
   static func registerPrivateStorageChannel(_ messenger: FlutterBinaryMessenger) {
@@ -890,8 +890,29 @@ enum CloudKitSyncBridge {
     }
   }
 
-  static func notifyRemoteChange() {
-    main { channel?.invokeMethod("remoteChange", arguments: nil) }
+  static func notifyRemoteChange(_ completion: @escaping (UIBackgroundFetchResult) -> Void) {
+    // All paths run on the main queue. A late reply after the system deadline
+    // must not complete the same notification a second time.
+    var pending: ((UIBackgroundFetchResult) -> Void)? = completion
+    func finish(_ result: UIBackgroundFetchResult) {
+      let callback = pending
+      pending = nil
+      callback?(result)
+    }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 25) { finish(.failed) }
+    main {
+      guard let channel = channel else {
+        finish(.failed)
+        return
+      }
+      channel.invokeMethod("remoteChange", arguments: nil) { reply in
+        switch reply as? String {
+        case "newData": finish(.newData)
+        case "noData": finish(.noData)
+        default: finish(.failed)
+        }
+      }
+    }
   }
 
   // MARK: - Token (base64 of the archived CKServerChangeToken)

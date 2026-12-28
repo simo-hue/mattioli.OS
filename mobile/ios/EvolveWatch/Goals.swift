@@ -6,12 +6,12 @@ struct Goals: View {
     @State private var selected: Goal?
     @State private var creating = false
     @State private var expanded = false
-
-    private var current: [Goal] {
-        data.goals.filter { $0.key == $0.period.key(store.now) }
-    }
+    @State private var period = Period.weekly
+    @State private var choosingPeriod = false
 
     var body: some View {
+        let key = period.key(store.now)
+        let current = data.goals.filter { $0.period == period && $0.key == key }
         let active = current.filter { $0.status == "active" }
         let closed = current.filter { $0.status != "active" }
         ScrollView {
@@ -19,24 +19,42 @@ struct Goals: View {
                 HStack {
                     Text(L.goals).font(.system(.title3, design: .rounded).bold())
                     Spacer()
-                    Image(systemName: "flag.fill").foregroundStyle(Color.ice)
+                    if data.slots != 0 {
+                        Button { creating = true } label: {
+                            Label(L.newGoal, systemImage: "plus").labelStyle(.iconOnly)
+                        }
+                        .buttonBorderShape(.circle)
+                        .frame(width: 44)
+                        .tint(.ice)
+                    }
                 }.padding(.horizontal, 7)
+                Button { choosingPeriod = true } label: {
+                    HStack {
+                        Text(period.title).multilineTextAlignment(.leading)
+                        Spacer()
+                        Image(systemName: "chevron.down").font(.caption.bold())
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .tint(.ice)
+                .accessibilityIdentifier("goals.period")
+                .confirmationDialog(L.period, isPresented: $choosingPeriod, titleVisibility: .visible) {
+                    ForEach(Period.allCases, id: \.self) { option in
+                        Button(option.title) {
+                            if period != option {
+                                period = option
+                                expanded = false
+                            }
+                        }
+                    }
+                }
                 if data.slots == 0 {
                     Text(L.limit).font(.footnote).foregroundStyle(.secondary)
-                } else {
-                    Button { creating = true } label: { Label(L.newGoal, systemImage: "plus") }
-                        .tint(.ice)
                 }
                 if active.isEmpty {
                     Text(L.noGoals).font(.footnote).foregroundStyle(.secondary).padding(6)
                 }
-                ForEach(Period.allCases, id: \.self) { period in
-                    let list = active.filter { $0.period == period }
-                    if !list.isEmpty {
-                        Text(period.title).font(.caption.bold()).foregroundStyle(Color.ice).padding(.leading, 7)
-                        ForEach(list) { row($0) }
-                    }
-                }
+                ForEach(active) { row($0) }
                 if !closed.isEmpty {
                     Button { expanded.toggle() } label: {
                         Label(L.closed + " · \(closed.count)", systemImage: expanded ? "chevron.up" : "chevron.down")
@@ -48,7 +66,7 @@ struct Goals: View {
             .padding(.bottom, 24)
             .privacySensitive()
         }
-        .sheet(isPresented: $creating) { CreateGoal(categories: data.categories) }
+        .sheet(isPresented: $creating) { CreateGoal(categories: data.categories, period: period) }
         .confirmationDialog(selected?.title ?? "", isPresented: Binding(
             get: { selected != nil }, set: { if !$0 { selected = nil } }),
             titleVisibility: .visible, presenting: selected) { goal in
@@ -87,8 +105,14 @@ struct CreateGoal: View {
     @Environment(\.dismiss) var dismiss
     let categories: [Category]
     @State private var title = ""
-    @State private var period = Period.weekly
     @State private var category = ""
+    @State private var period: Period
+
+    init(categories: [Category], period: Period) {
+        self.categories = categories
+        _period = State(initialValue: period)
+    }
+
     private var trimmed: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {

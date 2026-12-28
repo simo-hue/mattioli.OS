@@ -2660,3 +2660,11 @@ Implementation and verification complete. The local comparison gallery is availa
   - *Tech Notes*: Added a simulator-only, in-memory fixture for the EvolveWatch scheme’s UI tests. It skips disk loading, persistence and phone activation. The tests turn the simulated Crown before any touch and measure list movement or a change to the Check-in score. No new dependencies, permission prompts or data migrations. Updated Flutter’s marketing version and build number to 1.4.6 (57).
   - *Verification*: The original 46 mm reproduction measured zero movement after reopening, then 113.5 points after a swipe restored input. Moving privacy protection inside the scroll view restored 110 points of movement on the first turn. Four XCUITests passed on each of the 40 mm SE and 46 mm Series 11 simulators running watchOS 26.4. The staged native journal checks and seven Flutter Watch tests passed. All six Xcode targets resolve to 1.4.6 (57) across Debug, Profile and Release. Physical Crown feel and always-on display redaction remain hardware checks.
   - *Release archive*: The unsigned Runner archive at `build/EvolveWatch.xcarchive` contains Runner, DeviceActivityMonitorExtension, EvolveWatch and WatchWidgets at 1.4.6 (57). Both Watch binaries target watchOS 10.0. The archive excludes the UI test bundle and simulator fixture launch key.
+
+- [2026-12-28 21:27 CET]: watchOS Goals timeframe selection
+  - *Details*: Goals opens on This week. A selector switches between weekly, monthly, quarterly, annual and lifetime goals. The header add button opens a form preset to the selected period.
+  - *Tech Notes*: SwiftUI filters active and closed goals by period and date key. Added a weekly-to-monthly UI test and updated Digital Crown fixtures. Watch journal checks and all five UI tests passed on the 42 mm simulator. Both Goals tests passed again after header adjustments. No new dependencies or sync changes.
+
+- [2026-12-28 21:29 CET]: Mobile version 1.4.7 (58)
+  - *Details*: Bumped the marketing version and build number from 1.4.6 (57) for the watchOS Goals update.
+  - *Tech Notes*: Regenerated Flutter’s iOS configuration. Verified all six Xcode targets resolve to 1.4.7 (58) in Debug, Profile and Release. Watch journal checks passed.

@@ -10,15 +10,27 @@ import XCTest
              "weekdays": [], "status": "", "amount": 0, "limit": false,
              "automatic": false, "manual": false, "unknown": false]
         }
-        let goals = (1...8).map { index in
-            ["id": String(index), "title": "Goal \(index)", "period": "lifetime",
-             "key": "", "status": "active"]
+        let calendar = Calendar(identifier: .gregorian)
+        let now = Date()
+        let offset = (calendar.component(.weekday, from: now) + 5) % 7
+        let monday = calendar.date(byAdding: .day, value: -offset, to: now)!
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        let week = formatter.string(from: monday)
+        let month = String(formatter.string(from: now).prefix(7))
+        var goals = (1...8).map { index in
+            ["id": String(index), "title": "Goal \(index)", "period": "weekly",
+             "key": week, "status": "active"]
         }
+        goals.append(["id": "9", "title": "Monthly goal", "period": "monthly",
+                      "key": month, "status": "active"])
         let data = try JSONSerialization.data(withJSONObject: [
             "day": "", "habits": habits, "goals": goals, "categories": []
         ])
         app.launchEnvironment["EVOLVE_WATCH_TEST_SNAPSHOT"] = String(decoding: data, as: UTF8.self)
         app.launchEnvironment["EVOLVE_WATCH_TAB"] = String(page)
+        app.launchArguments = ["-AppleLanguages", "(en)"]
         app.launch()
     }
 
@@ -46,6 +58,16 @@ import XCTest
         try launch()
         reopen()
         assertCrownScrolls(app.buttons["Habit 1"])
+    }
+
+    func testGoalsSwitchPeriods() throws {
+        try launch(page: 1)
+        XCTAssertTrue(app.staticTexts["Goal 1"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Monthly goal"].exists)
+        app.buttons["goals.period"].tap()
+        app.buttons["This month"].tap()
+        XCTAssertTrue(app.staticTexts["Monthly goal"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.staticTexts["Goal 1"].exists)
     }
 
     func testGoalsAfterReopening() throws {

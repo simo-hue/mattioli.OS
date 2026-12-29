@@ -1,3 +1,4 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +19,16 @@ class _Goals extends MacroGoalsNotifier {
   final List<MacroGoal> goals;
   @override
   MacroGoalsState build() => MacroGoalsState(goals: goals);
+
+  @override
+  Future<void> updateStatus(String id, GoalStatus status) async {
+    state = state.copyWith(
+      goals: [
+        for (final g in state.goals)
+          g.id == id ? g.copyWith(status: status) : g,
+      ],
+    );
+  }
 }
 
 class _Categories extends MacroGoalCategoriesNotifier {
@@ -64,6 +75,7 @@ Future<ProviderContainer> _pump(
 }) async {
   await tester.binding.setSurfaceSize(const Size(430, 1000));
   addTearDown(() => tester.binding.setSurfaceSize(null));
+  FlutterSecureStorage.setMockInitialValues({});
   SharedPreferences.setMockInitialValues({
     'has_seen_tutorial_supabase': true,
     'has_seen_goals_tutorial_supabase': true,
@@ -88,6 +100,7 @@ Future<ProviderContainer> _pump(
       container: container,
       child: TranslationProvider(
         child: MaterialApp(
+          debugShowCheckedModeBanner: false,
           theme: dark ? AppTheme.darkTheme(null) : AppTheme.lightTheme(null),
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           supportedLocales: AppLocaleUtils.supportedLocales,
@@ -157,8 +170,12 @@ void main() {
     ]);
     double top(String title) => tester.getTopLeft(find.text(title)).dy;
     final withinGroup = top('Yellow second') - top('Yellow first');
-    expect(top('Red') - top('Yellow second'), closeTo(withinGroup + 16, 0.1));
-    expect(top('Uncategorized') - top('Red'), closeTo(withinGroup + 16, 0.1));
+    expect(find.text('FINANCE'), findsOneWidget);
+    expect(find.text('WORK'), findsOneWidget);
+    expect(find.text('OTHER'), findsOneWidget);
+    final betweenGroups = top('Red') - top('Yellow second');
+    expect(betweenGroups, greaterThan(withinGroup));
+    expect(top('Uncategorized') - top('Red'), closeTo(betweenGroups, 0.1));
     expect(tester.takeException(), isNull);
   });
 
@@ -178,7 +195,7 @@ void main() {
   });
 
   testWidgets(
-    'legacy keys still group, while completed and failed stay after active',
+    'legacy keys still group, while completed and failed live in history',
     (tester) async {
       await _pump(tester, [
         _goal(
@@ -196,10 +213,54 @@ void main() {
         'Work first',
         'Work second',
         'No category',
-        'Completed',
-        'Failed',
       ]);
+      expect(find.text('1 completed'), findsOneWidget);
+      expect(find.text('Failed'), findsNothing);
+      await tester.tap(find.text('Goal history'));
+      await tester.pumpAndSettle();
+      expect(_visibleOrder(tester), containsAll(['Completed', 'Failed']));
+      await tester.tap(find.text('Failed  1'));
+      await tester.pumpAndSettle();
+      expect(_visibleOrder(tester), isNot(contains('Completed')));
+      await tester.tap(find.text('Failed'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(IconButton).last);
+      await tester.pumpAndSettle();
+      expect(_visibleOrder(tester), contains('Failed'));
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('a resolved period remains accessible and scoped to the week', (
+    tester,
+  ) async {
+    await _pump(tester, [
+      _goal('Plan', 1),
+      _goal(
+        'Other week',
+        2,
+        status: GoalStatus.completed,
+      ).copyWith(weekNumber: 2),
+    ]);
+    expect(find.text('Goal history'), findsNothing);
+    await tester.tap(find.text('Plan'));
+    await tester.pump();
+    expect(find.text('Goal reached'), findsOneWidget);
+    await tester.tap(find.text('Plan'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 850));
+    await tester.pumpAndSettle();
+    expect(find.text('No pending goals'), findsOneWidget);
+    expect(find.text('0 completed'), findsOneWidget);
+    expect(find.text('Plan'), findsNothing);
+    await tester.tap(find.text('Goal history'));
+    await tester.pumpAndSettle();
+    expect(find.text('Plan'), findsOneWidget);
+    expect(find.text('Other week'), findsNothing);
+    await tester.drag(find.text('Plan'), const Offset(0, 650));
+    await tester.pumpAndSettle();
+    expect(find.text('Plan'), findsNothing);
+  });
 }

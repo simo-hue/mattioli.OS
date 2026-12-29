@@ -14,6 +14,7 @@ import '../../../models/macro_goal.dart';
 import '../../../providers/macro_goals_provider.dart';
 import '../../../providers/macro_goal_categories_provider.dart';
 import '../../widgets/macro_goals/goal_item_widget.dart';
+import '../../widgets/macro_goals/goal_vault.dart';
 import '../../widgets/macro_goals/add_goal_bar.dart';
 import '../../widgets/macro_goals/macro_goals_stats_view.dart';
 import '../../../core/haptics.dart';
@@ -1177,30 +1178,10 @@ class _GoalsList extends ConsumerWidget {
       );
     }
 
-    final items = _buildItems(goals);
-
-    return ReorderableListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-      physics: const BouncingScrollPhysics(),
-      proxyDecorator: (child, index, animation) => child,
-      buildDefaultDragHandles: false,
-      itemCount: items.length,
-      onReorderItem: (oldIndex, newIndex) {
-        // Programmatic reordering is handled by the provider state change
-      },
-      itemBuilder: (context, index) {
-        final item = items[index];
-        if (item is _CategoryGap) {
-          return SizedBox(key: ValueKey('gap-${item.id}'), height: 16);
-        }
-        if (item is _SectionHeader) {
-          return _buildSectionHeader(
-            context,
-            item.status,
-            ValueKey('header-${item.status.name}'),
-          );
-        }
-        final goal = item as MacroGoal;
+    return GoalVaultList(
+      goals: goals,
+      period: viewState,
+      rowBuilder: (goal) {
         if (goal.id == 'tutorial_fake_goal') {
           return GoalItemWidget(
             key: ValueKey(goal.id),
@@ -1216,78 +1197,4 @@ class _GoalsList extends ConsumerWidget {
       },
     );
   }
-
-  Widget _buildSectionHeader(BuildContext context, GoalStatus status, Key key) {
-    final label = status == GoalStatus.completed
-        ? context.t.macroGoals.completed
-        : context.t.macroGoals.failed;
-    final color = status == GoalStatus.completed
-        ? const Color(0xFF10B981).withValues(alpha: 0.7)
-        : context.appColors.destructive.withValues(alpha: 0.7);
-
-    return Padding(
-      key: key,
-      padding: const EdgeInsets.only(top: 24, bottom: 12),
-      child: Row(
-        children: [
-          Expanded(
-            child: Container(height: 1, color: color.withValues(alpha: 0.2)),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            label,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: color,
-              letterSpacing: 1.5,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Container(height: 1, color: color.withValues(alpha: 0.2)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  List<dynamic> _buildItems(List<MacroGoal> goals) {
-    final result = <dynamic>[];
-    bool shownCompleted = false;
-    bool shownFailed = false;
-    String? currentActiveCategory;
-
-    for (final goal in goals) {
-      if (goal.status == GoalStatus.active) {
-        final cat = goal.categoryGroupKey;
-        if (currentActiveCategory != null && currentActiveCategory != cat) {
-          result.add(_CategoryGap(cat));
-        }
-        currentActiveCategory = cat;
-      }
-
-      if (goal.status == GoalStatus.completed && !shownCompleted) {
-        result.add(_SectionHeader(GoalStatus.completed));
-        shownCompleted = true;
-      }
-      if (goal.status == GoalStatus.failed && !shownFailed) {
-        result.add(_SectionHeader(GoalStatus.failed));
-        shownFailed = true;
-      }
-      result.add(goal);
-    }
-    return result;
-  }
-}
-
-class _CategoryGap {
-  final String id;
-  _CategoryGap(this.id);
-}
-
-class _SectionHeader {
-  final GoalStatus status;
-  _SectionHeader(this.status);
 }

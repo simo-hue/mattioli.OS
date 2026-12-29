@@ -16,6 +16,7 @@ import '../../models/macro_goal.dart';
 import '../../providers/macro_goals_provider.dart';
 import '../../providers/macro_goal_categories_provider.dart';
 import '../widgets/macro_goals/goal_item_widget.dart';
+import '../widgets/macro_goals/goal_vault.dart';
 import '../widgets/macro_goals/add_goal_bar.dart';
 import 'statistics_screen.dart';
 import '../../core/haptics.dart';
@@ -703,30 +704,10 @@ class _GoalsList extends ConsumerWidget {
       );
     }
 
-    final items = _buildItems(goals);
-
-    return ReorderableListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-      physics: const BouncingScrollPhysics(),
-      proxyDecorator: (child, index, animation) => child,
-      buildDefaultDragHandles: false,
-      itemCount: items.length,
-      onReorderItem: (oldIndex, newIndex) {
-        // Programmatic reordering is handled by the provider state change
-      },
-      itemBuilder: (context, index) {
-        final item = items[index];
-        if (item is _CategoryGap) {
-          return SizedBox(key: ValueKey('gap-${item.id}'), height: 16);
-        }
-        if (item is _SectionHeader) {
-          return _buildSectionHeader(
-            context,
-            item.status,
-            ValueKey('header-${item.status.name}'),
-          );
-        }
-        final goal = item as MacroGoal;
+    return GoalVaultList(
+      goals: goals,
+      period: viewState,
+      rowBuilder: (goal) {
         if (goal.id == 'tutorial_fake_goal') {
           return GoalItemWidget(
             key: ValueKey(goal.id),
@@ -739,74 +720,4 @@ class _GoalsList extends ConsumerWidget {
       },
     );
   }
-
-  Widget _buildSectionHeader(BuildContext context, GoalStatus status, Key key) {
-    final label = status == GoalStatus.completed
-        ? context.t.macroGoals.completed
-        : context.t.macroGoals.failed;
-    final count = goals.where((goal) => goal.status == status).length;
-    return Padding(
-      key: key,
-      padding: const EdgeInsets.fromLTRB(6, 18, 6, 6),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: context.appColors.mutedForeground,
-              ),
-            ),
-          ),
-          Text(
-            '$count',
-            style: TextStyle(
-              fontSize: 13,
-              color: context.appColors.mutedForeground,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  List<dynamic> _buildItems(List<MacroGoal> goals) {
-    final result = <dynamic>[];
-    bool shownCompleted = false;
-    bool shownFailed = false;
-    String? currentActiveCategory;
-
-    for (final goal in goals) {
-      if (goal.status == GoalStatus.active) {
-        final cat = goal.categoryGroupKey;
-        if (currentActiveCategory != null && currentActiveCategory != cat) {
-          result.add(_CategoryGap(cat));
-        }
-        currentActiveCategory = cat;
-      }
-
-      if (goal.status == GoalStatus.completed && !shownCompleted) {
-        result.add(_SectionHeader(GoalStatus.completed));
-        shownCompleted = true;
-      }
-      if (goal.status == GoalStatus.failed && !shownFailed) {
-        result.add(_SectionHeader(GoalStatus.failed));
-        shownFailed = true;
-      }
-      result.add(goal);
-    }
-    return result;
-  }
-}
-
-class _CategoryGap {
-  final String id;
-  _CategoryGap(this.id);
-}
-
-class _SectionHeader {
-  final GoalStatus status;
-  _SectionHeader(this.status);
 }

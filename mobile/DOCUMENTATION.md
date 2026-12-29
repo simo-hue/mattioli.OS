@@ -2695,7 +2695,19 @@ Implementation and verification complete. The local comparison gallery is availa
   - *Details*: iOS refreshes cached data immediately after a remote pull commits. Edits flush when the app leaves the foreground. Silent notifications wait for the sync result with a 25-second timeout and one completion per notification.
   - *Tech Notes*: Registered the CloudKit channel during implicit engine startup, enabled background fetch alongside remote notifications, and adopted the shared automatic sync scheduler. The midnight check remains independent at one minute. No database or account-mode changes. All 1,243 mobile tests passed.
 
+- [2026-12-28 22:03 CET]: Mobile and Watch version 1.4.8 (59)
+  - *Details*: Increased the patch version and build from 1.4.7 (58). The accompanying Mac update is 1.4.1 (31).
+  - *Tech Notes*: Regenerated Flutter configuration and verified all six iOS and watchOS Xcode targets in Debug, Profile and Release.
+
 - [2026-12-29 14:33 CET]: Inline period selector for watchOS Goals
   - *Details*: Moved the period selector between the Goals title and add button to make more room for the list. The header uses compact labels in all five languages. The selection menu, VoiceOver and new-goal form retain full period names.
   - *Tech Notes*: The SwiftUI selector keeps a 44-point touch target and remains available at the goal limit. Extended the period-switching UI test to check header alignment, spacing and accessibility labels. No dependencies or data changes.
   - *Verification*: All five watchOS UI tests passed on both the 40 mm SE 3 and 49 mm Ultra 3 simulators running watchOS 26.4. Checked weekly headers in English, Italian, Spanish, German and Arabic at both sizes.
+
+- [2026-12-29 15:32 CET]: Goals Vault and pending goals view
+  - *Details*: Modern and Classic now group pending goals by category. A stacked history card shows the completion count and opens a draggable sheet with editable completed and failed goals for the selected period. The card appears once the period has history. Status taps retain their 800 ms correction window, haptics and visual feedback.
+  - *Tech Notes*: Shared GoalVaultList and GoalVaultCard use the existing period provider and persistence. Summit is the provisional vaultStyleProvider default, with Orbit and Folio available for comparison. Added five locales’ history strings. No dependency, storage or API changes. Comparison panels are in docs/goal-vault. Run `flutter test test/support/goal_vault_capture.dart` for the individual sample captures under build/goal-vault. All 127 macro goal and preview tests passed. Static analysis of the changed Dart files passed.
+
+- [2026-12-29 15:48 CET]: Summit selected for Goals history
+  - *Details*: Summit is now the sole history card in Modern and Classic, in both light and dark modes. The earlier comparison images remain in docs/goal-vault for reference.
+  - *Tech Notes*: Removed Orbit, Folio, the preview style provider and the unused total count. Updated the capture harness for Summit only. All 119 remaining macro goal and capture tests passed. Static analysis passed and all 12 Summit PNGs matched the approved captures byte for byte.

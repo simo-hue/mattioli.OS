@@ -54,7 +54,13 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
     with SingleTickerProviderStateMixin {
   bool _isPressed = false;
   GoalStatus? _visualStatusOverride;
+  static const _commitDelay = Duration(milliseconds: 800);
   Timer? _debounceTimer;
+  late final _departure = AnimationController(
+    vsync: this,
+    duration: _commitDelay,
+  );
+
   ProviderContainer? _container;
 
   @override
@@ -91,9 +97,17 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
 
     // Debounce the actual provider update and reorder animation
     _debounceTimer?.cancel();
-    _debounceTimer = Timer(const Duration(milliseconds: 800), () {
+    if (widget.goal.status == GoalStatus.active &&
+        _visualStatusOverride != GoalStatus.active &&
+        !MediaQuery.disableAnimationsOf(context)) {
+      _departure.forward(from: 0);
+    } else {
+      _departure.reset();
+    }
+    _debounceTimer = Timer(_commitDelay, () {
       if (!mounted) return;
 
+      _departure.reset();
       // Actually update the status in the provider (triggers reorder)
       ref
           .read(macroGoalsProvider.notifier)
@@ -120,6 +134,7 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
           .updateStatus(widget.goal.id, pendingStatus);
     }
     _debounceTimer?.cancel();
+    _departure.dispose();
     super.dispose();
   }
 
@@ -366,6 +381,44 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
 
   @override
   Widget build(BuildContext context) {
+    final row = _buildRow(context);
+    if (widget.goal.status != GoalStatus.active) return row;
+    return AnimatedBuilder(
+      animation: _departure,
+      child: row,
+      builder: (context, child) {
+        final exit = const Interval(
+          .74,
+          1,
+          curve: Curves.easeInOutCubic,
+        ).transform(_departure.value);
+        return ClipRect(
+          child: Align(
+            alignment: Alignment.topCenter,
+            heightFactor: 1 - exit,
+            child: Opacity(opacity: 1 - exit, child: child),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _revealCheck(Widget check) {
+    if (_visualStatusOverride == null ||
+        MediaQuery.disableAnimationsOf(context)) {
+      return check;
+    }
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 230),
+      curve: Curves.easeOut,
+      child: check,
+      builder: (_, value, child) =>
+          ClipRect(clipper: _CheckClip(value), child: child),
+    );
+  }
+
+  Widget _buildRow(BuildContext context) {
     final goal = widget.goal;
     final status = _visualStatusOverride ?? goal.status;
     final categoriesAsync = ref.watch(macroGoalCategoriesProvider);
@@ -397,10 +450,12 @@ class _GoalItemWidgetState extends ConsumerState<GoalItemWidget>
       if (isCompleted) {
         checkBg = context.appColors.success;
         checkBorder = checkBg;
-        icon = Icon(
-          Icons.check_rounded,
-          color: context.appColors.background,
-          size: 19,
+        icon = _revealCheck(
+          Icon(
+            Icons.check_rounded,
+            color: context.appColors.background,
+            size: 19,
+          ),
         );
       } else if (isFailed) {
         checkBg = context.appColors.destructive;
@@ -611,4 +666,14 @@ class _GoalReachedBadge extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CheckClip extends CustomClipper<Rect> {
+  const _CheckClip(this.fraction);
+  final double fraction;
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTWH(0, 0, size.width * fraction, size.height);
+  @override
+  bool shouldReclip(_CheckClip oldClipper) => fraction != oldClipper.fraction;
 }

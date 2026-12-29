@@ -40,7 +40,9 @@ extension _ClassicGoalLayout on _GoalItemWidgetState {
       if (isCompleted) {
         checkBg = const Color(0xFF10B981);
         checkBorder = const Color(0xFF10B981);
-        icon = Icon(Icons.check, color: context.appColors.background, size: 12);
+        icon = _revealCheck(
+          Icon(Icons.check, color: context.appColors.background, size: 12),
+        );
       } else if (isFailed) {
         checkBg = context.appColors.destructive;
         checkBorder = context.appColors.destructive;

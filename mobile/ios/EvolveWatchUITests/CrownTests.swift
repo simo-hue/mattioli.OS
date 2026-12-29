@@ -64,9 +64,18 @@ import XCTest
         try launch(page: 1)
         XCTAssertTrue(app.staticTexts["Goal 1"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Monthly goal"].exists)
-        app.buttons["goals.period"].tap()
+        let title = app.staticTexts["Goals"]
+        let selector = app.buttons["goals.period"]
+        let add = app.buttons["New goal"]
+        XCTAssertLessThanOrEqual(title.frame.maxX, selector.frame.minX)
+        XCTAssertLessThanOrEqual(selector.frame.maxX, add.frame.minX)
+        XCTAssertEqual(title.frame.midY, selector.frame.midY, accuracy: 2)
+        XCTAssertEqual(add.frame.midY, selector.frame.midY, accuracy: 2)
+        XCTAssertEqual(selector.label, "This week")
+        selector.tap()
         app.buttons["This month"].tap()
         XCTAssertTrue(app.staticTexts["Monthly goal"].waitForExistence(timeout: 3))
+        XCTAssertEqual(selector.label, "This month")
         XCTAssertFalse(app.staticTexts["Goal 1"].exists)
     }
 

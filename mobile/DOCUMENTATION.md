@@ -2694,3 +2694,8 @@ Implementation and verification complete. The local comparison gallery is availa
 - [2026-12-28 21:56 CET]: Faster Private iCloud updates from the Mac
   - *Details*: iOS refreshes cached data immediately after a remote pull commits. Edits flush when the app leaves the foreground. Silent notifications wait for the sync result with a 25-second timeout and one completion per notification.
   - *Tech Notes*: Registered the CloudKit channel during implicit engine startup, enabled background fetch alongside remote notifications, and adopted the shared automatic sync scheduler. The midnight check remains independent at one minute. No database or account-mode changes. All 1,243 mobile tests passed.
+
+- [2026-12-29 14:33 CET]: Inline period selector for watchOS Goals
+  - *Details*: Moved the period selector between the Goals title and add button to make more room for the list. The header uses compact labels in all five languages. The selection menu, VoiceOver and new-goal form retain full period names.
+  - *Tech Notes*: The SwiftUI selector keeps a 44-point touch target and remains available at the goal limit. Extended the period-switching UI test to check header alignment, spacing and accessibility labels. No dependencies or data changes.
+  - *Verification*: All five watchOS UI tests passed on both the 40 mm SE 3 and 49 mm Ultra 3 simulators running watchOS 26.4. Checked weekly headers in English, Italian, Spanish, German and Arabic at both sizes.

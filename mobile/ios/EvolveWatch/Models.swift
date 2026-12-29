@@ -37,6 +37,16 @@ enum Period: String, CaseIterable, Codable {
         }
     }
 
+    var shortTitle: String {
+        switch self {
+        case .weekly: return L.week
+        case .monthly: return L.month
+        case .quarterly: return L.quarter
+        case .annual: return L.year
+        case .lifetime: return L.life
+        }
+    }
+
     // Stored weekly goals use the Monday of a Monday–Sunday week.
     func key(_ date: Date) -> String {
         let day = Day.key(date)

@@ -16,9 +16,11 @@ struct Goals: View {
         let closed = current.filter { $0.status != "active" }
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
-                HStack {
+                HStack(spacing: 3) {
                     Text(L.goals).font(.system(.title3, design: .rounded).bold())
-                    Spacer()
+                        .lineLimit(1).minimumScaleFactor(0.5).allowsTightening(true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    periodSelector
                     if data.slots != 0 {
                         Button { creating = true } label: {
                             Label(L.newGoal, systemImage: "plus").labelStyle(.iconOnly)
@@ -27,27 +29,7 @@ struct Goals: View {
                         .frame(width: 44)
                         .tint(.ice)
                     }
-                }.padding(.horizontal, 7)
-                Button { choosingPeriod = true } label: {
-                    HStack {
-                        Text(period.title).multilineTextAlignment(.leading)
-                        Spacer()
-                        Image(systemName: "chevron.down").font(.caption.bold())
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .tint(.ice)
-                .accessibilityIdentifier("goals.period")
-                .confirmationDialog(L.period, isPresented: $choosingPeriod, titleVisibility: .visible) {
-                    ForEach(Period.allCases, id: \.self) { option in
-                        Button(option.title) {
-                            if period != option {
-                                period = option
-                                expanded = false
-                            }
-                        }
-                    }
-                }
+                }.padding(.horizontal, 3)
                 if data.slots == 0 {
                     Text(L.limit).font(.footnote).foregroundStyle(.secondary)
                 }
@@ -73,6 +55,36 @@ struct Goals: View {
             if goal.status != "completed" { Button(L.completed) { change(goal, "completed") } }
             if goal.status != "active" { Button(L.reopen) { change(goal, "active") } }
             if goal.status != "failed" { Button(L.failed, role: .destructive) { change(goal, "failed") } }
+        }
+    }
+
+    private var periodSelector: some View {
+        Button { choosingPeriod = true } label: {
+            HStack(spacing: 2) {
+                Text(period.shortTitle).font(.footnote.weight(.medium))
+                    .fontWidth(.condensed)
+                    .lineLimit(1).minimumScaleFactor(0.6).allowsTightening(true)
+                Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+            }
+            .padding(.horizontal, 4)
+            .frame(minWidth: 58, maxWidth: .infinity, minHeight: 34)
+            .foregroundStyle(Color.ice)
+            .background(Color.ice.opacity(0.22), in: Capsule())
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(period.title)
+        .accessibilityIdentifier("goals.period")
+        .confirmationDialog(L.period, isPresented: $choosingPeriod, titleVisibility: .visible) {
+            ForEach(Period.allCases, id: \.self) { option in
+                Button(option.title) {
+                    if period != option {
+                        period = option
+                        expanded = false
+                    }
+                }
+            }
         }
     }
 
